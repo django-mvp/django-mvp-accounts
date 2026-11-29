@@ -2,18 +2,20 @@
 {% comment %}
   allauth fills `actions` once per button and reads them back as a list, so
   each is drawn in the footer. `title` is a slot, not an attribute, so the
-  heading is written here rather than through the card's `title`.
+  heading is written into the header's own slot rather than its `title`.
 {% endcomment %}
-<c-mvp.card>
-  <h2 class="card-title">
+<c-card>
+  <c-card.header>
     {% slot title %}
     {% endslot %}
-  </h2>
-  {% slot body %}
-  {% endslot %}
+  </c-card.header>
+  <c-card.body>
+    {% slot body %}
+    {% endslot %}
+  </c-card.body>
   {% if slots.actions %}
-    <c-slot name="footer">
+    <c-card.footer>
       {% for action in slots.actions %}{{ action }}{% endfor %}
-    </c-slot>
+    </c-card.footer>
   {% endif %}
-</c-mvp.card>
+</c-card>

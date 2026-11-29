@@ -22,6 +22,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The Account Center cards, the API token pages and every allauth panel failed to render with
+  django-mvp 0.41.0, which removed `<c-mvp.card>`. They are now built from django-mvp's card parts,
+  `<c-card.header>`, `<c-card.body>` and `<c-card.footer>`, and look as they did before.
+
+### Changed
+
+- **Breaking:** requires django-mvp 0.41.0, up from 0.40.0. Add `"mvp_layout"` to
+  `INSTALLED_APPS`, below `"daisy_cotton"`, as django-mvp 0.41.0 asks. Without it every page
+  that draws a card fails to render.
+
 ## [v0.5.1] - 2026-11-28
 
 ## [v0.5.0] - 2026-11-06

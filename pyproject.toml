@@ -4,7 +4,7 @@ description = "Sign-up, sign-in, account management and API access for django-mv
 # Pre-viable. The first published release is 0.1.0, cut once the Essential
 # goals in GOALS.md are delivered; until then the version stays in 0.0.x and
 # nothing is uploaded to the package index.
-version = "0.5.0"
+version = "0.5.2"
 authors = [
     { name = "Samuel Jennings", email = "samuel.scott.jennings@gmail.com" },
 ]
@@ -13,7 +13,7 @@ readme = "README.md"
 requires-python = ">=3.12,<4.0"
 # A hard dependency, not an integration: this package's markup sits in
 # django-mvp's layout and theme, and arrives unstyled without it.
-dependencies = ["django>=5.2", "django-mvp>=0.34.0"]
+dependencies = ["django>=5.2", "django-mvp>=0.41.0,<0.42"]
 keywords = ["django", "django-mvp", "allauth", "authentication", "accounts", "api-tokens"]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -51,10 +51,13 @@ dev = [
     # The sign-in page layout the demo project draws its entrance pages in.
     "daisy-cotton-ext>=0.5.0",
     "mvp-shared[dev,test]",
+    # Drives the browser tests. The shared bundle brings it too, named here
+    # because the suite imports it.
+    "pytest-playwright",
 ]
 
 [tool.uv.sources]
-mvp-shared = { git = "https://github.com/django-mvp/shared.git", tag = "v0.6.0" }
+mvp-shared = { git = "https://github.com/django-mvp/shared.git", tag = "v0.7.0" }
 
 # django-cotton is deliberately absent from the dependency list. django-mvp
 # pins it exactly, and a second constraint here could only ever fight that one.
@@ -84,6 +87,15 @@ addopts = [
     "--tb=short",
     "-ra",
 ]
+markers = [
+    "e2e: Tests that drive a real browser through Playwright",
+    "slow: Tests that take over a second or start a subprocess",
+]
+# pytest-playwright's sync API keeps an event loop on the main thread, which
+# trips Django's async-safety guard as a false positive during pytest-django's
+# database setup for a live_server test. This package has no async views, so
+# the guard is switched off for the run.
+env = ["DJANGO_ALLOW_ASYNC_UNSAFE=1"]
 
 [tool.coverage.report]
 skip_empty = true
@@ -148,6 +160,7 @@ non-mirror-paths = [
     "tests/test_account_center.py",
     "tests/test_app.py",
     "tests/test_components/",
+    "tests/test_conftest.py",
     "tests/test_connections_page.py",
     "tests/test_demo.py",
     "tests/test_elements.py",
@@ -159,6 +172,7 @@ non-mirror-paths = [
     "tests/test_security_key_pages.py",
     "tests/test_sessions_page.py",
     "tests/test_social_entrance_pages.py",
+    "tests/test_tokens/test_created_token_e2e.py",
     "tests/test_two_factor_pages.py",
     "tests/test_two_factor_sign_in.py",
     "tests/test_without_allauth.py",

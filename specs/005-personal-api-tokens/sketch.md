@@ -31,7 +31,7 @@ django-allauth is installed.
 | Need | Component | Where it is already used |
 |---|---|---|
 | Page heading with one action | `c-mvp.page.title`, `actions` slot, `inline_actions` | django-mvp's list pages put "Add" there |
-| A titled block | `c-mvp.card`, with its `badges` and `footer` slots | the Account Center cards, and every allauth panel in this package |
+| A titled block | `c-card`, with `c-card.header` (and its `badges` slot), `c-card.body` and `c-card.footer` | the Account Center cards, and every allauth panel in this package |
 | The list | `c-table` | the same `table` markup inside a scrolling wrapper as the sessions page |
 | Nothing to list | `c-mvp.page.list.empty` | django-mvp's list pages |
 | A form drawn from a Django form | `c-mvp.form` with `form-obj` | django-mvp's create and update pages |

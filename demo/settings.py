@@ -59,6 +59,9 @@ INSTALLED_APPS = [
     "knox",
     "mvp",
     "daisy_cotton",
+    # Stacks the parts of django-mvp's card, dialog and sheet, and draws the
+    # sidebar toggles in their headers. django-mvp needs it below daisy_cotton.
+    "mvp_layout",
     # The sign-in page layout demo/templates/mvp_accounts/entrance/base.html uses.
     # After mvp, so the shell's own components of the same name are the ones found.
     "daisy_cotton_ext",

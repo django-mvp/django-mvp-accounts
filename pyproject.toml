@@ -13,7 +13,7 @@ readme = "README.md"
 requires-python = ">=3.12,<4.0"
 # A hard dependency, not an integration: this package's markup sits in
 # django-mvp's layout and theme, and arrives unstyled without it.
-dependencies = ["django>=5.2", "django-mvp>=0.40.0"]
+dependencies = ["django>=5.2", "django-mvp>=0.41.0"]
 keywords = ["django", "django-mvp", "allauth", "authentication", "accounts", "api-tokens"]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -57,7 +57,7 @@ dev = [
 ]
 
 [tool.uv.sources]
-mvp-shared = { git = "https://github.com/django-mvp/shared.git", tag = "v0.6.0" }
+mvp-shared = { git = "https://github.com/django-mvp/shared.git", tag = "v0.7.0" }
 
 # django-cotton is deliberately absent from the dependency list. django-mvp
 # pins it exactly, and a second constraint here could only ever fight that one.

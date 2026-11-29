@@ -22,6 +22,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Requires django-mvp 0.41, which builds a card from header, body and footer parts. The
+  Account Center cards, the API token pages and every allauth panel this package draws use
+  `<c-card>` and its parts in place of `<c-mvp.card>`. django-mvp 0.41 also needs
+  `"mvp_layout"` in `INSTALLED_APPS`, below `"daisy_cotton"`. A project that overrides one
+  of this package's card templates must move it to the new parts as well.
+
 ## [v0.5.1] - 2026-11-28
 
 ## [v0.5.0] - 2026-11-06

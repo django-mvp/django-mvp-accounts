@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.5.2] - 2026-11-29
+
 ### Changed
 
 - Requires django-mvp 0.41, which builds a card from header, body and footer parts. The

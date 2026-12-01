@@ -57,6 +57,8 @@ INSTALLED_APPS = [
     # The API the demo's tokens reach, and the package that keeps the tokens.
     "rest_framework",
     "knox",
+    # Stores each person's preferences, which django-mvp's preferences page edits.
+    "object_preferences",
     "mvp",
     "daisy_cotton",
     # Stacks the header, body and footer of django-mvp's cards and dialogs.
@@ -80,6 +82,10 @@ INSTALLED_APPS = [
 
 SITE_ID = 1
 
+# django-mvp keeps each person's preferences on the user model, which Django's own
+# auth.User cannot carry.
+AUTH_USER_MODEL = "demo.User"
+
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -89,6 +95,8 @@ MIDDLEWARE = [
     "django.contrib.sites.middleware.CurrentSiteMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # Applies the signed-in person's timezone and language to the request.
+    "mvp.middleware.PreferencesMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "allauth.account.middleware.AccountMiddleware",
     # With activity tracking on, keeps each recorded session's address,

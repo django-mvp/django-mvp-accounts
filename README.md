@@ -185,7 +185,8 @@ With django-allauth installed, this package adds to django-mvp's Account Center:
 
 - **Menu entries** for Email, Password, Phone number, Connected accounts, Two-factor
   authentication and Sessions, listed under an "Account" heading below its Overview entry.
-- **A card for each of those pages** on the Account Center landing page, linking to it.
+- **A card for each of those pages** on the Account Center landing page: an icon, a title and a
+  one-line description, with the whole card linking to the page.
 
 API tokens join the same entries and cards when the project has turned them on, with or
 without allauth (see [API tokens](#api-tokens)).

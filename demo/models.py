@@ -1,7 +1,17 @@
-"""Models the demo keeps phone numbers and sent messages in."""
+"""Models the demo keeps its users, phone numbers and sent messages in."""
 
 from django.conf import settings
+from django.contrib.auth.models import AbstractUser
 from django.db import models
+from mvp.models import PreferencesMixin
+
+
+class User(PreferencesMixin, AbstractUser):
+    """The demo's user: Django's own, plus the preferences django-mvp keeps."""
+
+    class Meta:
+        verbose_name = "user"
+        verbose_name_plural = "users"
 
 
 class PhoneNumber(models.Model):

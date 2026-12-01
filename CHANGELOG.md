@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `<c-card>` and its parts in place of `<c-mvp.card>`. django-mvp 0.41 also needs
   `"mvp_layout"` in `INSTALLED_APPS`, below `"daisy_cotton"`. A project that overrides one
   of this package's card templates must move it to the new parts as well.
+- Each card on the Account Center landing page is a link as a whole: an icon, a title and a short description, with no button. The cards for Email, Password, Phone number, Connected accounts, Two-factor authentication, Sessions and API tokens no longer carry a "Manage …" or "Change …" button, and their descriptions are shortened to one line.
 
 ## [v0.5.1] - 2026-11-28
 

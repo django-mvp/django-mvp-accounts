@@ -96,7 +96,7 @@ class TestManagementPages(ManagementPageAssertions):
 
         html = response.content.decode()
         assert sidebar_menus(html)[0] == "Account navigation"
-        assert NAVIGATION not in html
+        assert "Main navigation" not in sidebar_menus(html)
 
     def test_change_email(self, signed_in_client, rebuild_urls) -> None:
         with rebuild_urls(ACCOUNT_CHANGE_EMAIL=True):

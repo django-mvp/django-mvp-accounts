@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Requires django-mvp 0.42.
 - Each card on the Account Center landing page is a link as a whole: an icon, a title and a short description, with no button. The cards for Email, Password, Phone number, Connected accounts, Two-factor authentication, Sessions and API tokens no longer carry a "Manage …" or "Change …" button, and their descriptions are shortened to one line.
 
 ## [v0.5.2] - 2026-11-29

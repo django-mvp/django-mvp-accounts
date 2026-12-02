@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.5.4] - 2026-12-02
+
 ### Changed
 
 - Requires django-mvp 0.45 (`>=0.45.0,<0.46`), which brings django-mvp-layout 0.4.

@@ -8,8 +8,8 @@
   {{ block.super }}
   {% url "account_email" as email_url %}
   {% if email_url %}
-    <c-card>
-      <c-card.header title="{% trans "Email" %}" icon="email" href="{{ email_url }}" />
+    <c-card href="{{ email_url }}" label="{% trans "Email" %}">
+      <c-card.header title="{% trans "Email" %}" icon="email" />
       <c-card.body>
         <c-mvp.text>{% trans "Add, verify and choose your email addresses." %}</c-mvp.text>
       </c-card.body>
@@ -17,8 +17,8 @@
   {% endif %}
   {% url "account_change_password" as password_url %}
   {% if password_url %}
-    <c-card>
-      <c-card.header title="{% trans "Password" %}" icon="password" href="{{ password_url }}" />
+    <c-card href="{{ password_url }}" label="{% trans "Password" %}">
+      <c-card.header title="{% trans "Password" %}" icon="password" />
       <c-card.body>
         <c-mvp.text>{% trans "Change or set the password you sign in with." %}</c-mvp.text>
       </c-card.body>
@@ -26,8 +26,8 @@
   {% endif %}
   {% url "account_change_phone" as phone_url %}
   {% if phone_url %}
-    <c-card>
-      <c-card.header title="{% trans "Phone number" %}" icon="phone" href="{{ phone_url }}" />
+    <c-card href="{{ phone_url }}" label="{% trans "Phone number" %}">
+      <c-card.header title="{% trans "Phone number" %}" icon="phone" />
       <c-card.body>
         <c-mvp.text>{% trans "Add or change your phone number." %}</c-mvp.text>
       </c-card.body>
@@ -35,8 +35,8 @@
   {% endif %}
   {% url "socialaccount_connections" as connections_url %}
   {% if connections_url %}
-    <c-card>
-      <c-card.header title="{% trans "Connected accounts" %}" icon="link" href="{{ connections_url }}" />
+    <c-card href="{{ connections_url }}" label="{% trans "Connected accounts" %}">
+      <c-card.header title="{% trans "Connected accounts" %}" icon="link" />
       <c-card.body>
         <c-mvp.text>{% trans "Connect or remove the accounts you sign in with." %}</c-mvp.text>
       </c-card.body>
@@ -44,8 +44,8 @@
   {% endif %}
   {% url "mfa_index" as two_factor_url %}
   {% if two_factor_url %}
-    <c-card>
-      <c-card.header title="{% trans "Two-factor authentication" %}" icon="lock" href="{{ two_factor_url }}" />
+    <c-card href="{{ two_factor_url }}" label="{% trans "Two-factor authentication" %}">
+      <c-card.header title="{% trans "Two-factor authentication" %}" icon="lock" />
       <c-card.body>
         <c-mvp.text>{% trans "Add a second step to signing in." %}</c-mvp.text>
       </c-card.body>
@@ -53,8 +53,8 @@
   {% endif %}
   {% url "usersessions_list" as sessions_url %}
   {% if sessions_url %}
-    <c-card>
-      <c-card.header title="{% trans "Sessions" %}" icon="login" href="{{ sessions_url }}" />
+    <c-card href="{{ sessions_url }}" label="{% trans "Sessions" %}">
+      <c-card.header title="{% trans "Sessions" %}" icon="login" />
       <c-card.body>
         <c-mvp.text>{% trans "See where you're signed in and sign out elsewhere." %}</c-mvp.text>
       </c-card.body>
@@ -63,8 +63,8 @@
   {% url "account_api_tokens" as tokens_url %}
   {% may_use_api_tokens as tokens_allowed %}
   {% if tokens_url and tokens_allowed %}
-    <c-card>
-      <c-card.header title="{% trans "API tokens" %}" icon="key" href="{{ tokens_url }}" />
+    <c-card href="{{ tokens_url }}" label="{% trans "API tokens" %}">
+      <c-card.header title="{% trans "API tokens" %}" icon="key" />
       <c-card.body>
         <c-mvp.text>{% trans "Create and revoke tokens for scripts and tools." %}</c-mvp.text>
       </c-card.body>

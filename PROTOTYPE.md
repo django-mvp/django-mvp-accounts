@@ -24,13 +24,20 @@ MCP server with django-mcpz.
   client metadata from dynamic registration is unverified, and an authorization
   server should say so to the person). Nobody verifies a client. django-mcpz
   records how it identified itself (`Client.kind`) and whether it returns to
-  this computer (`redirect_is_local`), and the badge says which of three it is:
-  - the host that publishes its name, for a client known by its metadata
-    document's address;
-  - "On this computer", for one that registered itself and returns to
-    localhost;
-  - "Unconfirmed name", for one that registered itself and returns to another
-    site. Only this one gets the warning on the consent page.
+  the person's own computer (`redirect_is_local`). The badge says which of
+  three it is, and opens a short explanation when pressed:
+  - **the publisher's host, green**, for a client whose ID is the HTTPS address
+    of a metadata document. django-mcpz fetches that document from the address,
+    checks that the document names the same address, and only sends the
+    browser to a redirect address the document lists. Posing as claude.ai
+    would mean serving a file from claude.ai.
+  - **"Local agent"**, for a client that returns to localhost: an app running
+    on the computer the person connected it from, such as a command-line
+    agent.
+  - **the redirect host, amber with a warning sign**, for a client that
+    registered itself and returns to another site. Its name is the one it gave.
+    The code only ever goes to that host, so the host is what tells a real app
+    from a look-alike.
 - **Connected apps pages** (GitHub's Authorized OAuth Apps, Google's
   third-party apps with account access): each app with when it was granted,
   when it was last used, and one control that revokes everything at once.
@@ -47,11 +54,10 @@ MCP server with django-mcpz.
     group by name.
   - Components:
     - `<c-mvp_accounts.assistant.connection>`: one connection as a
-      `c-mvp.list.row`, with Disconnect in the row's actions. Slots `badges`,
-      `details`, `actions` and the default slot; `plain` draws it without
-      actions.
-    - `<c-mvp_accounts.assistant.source>`: the badge saying where the name
-      comes from, on the list, the disconnect page and the consent page.
+      `c-mvp.list.row`: the name, a `c-badge` in a `c-mvp.dropdown` that
+      explains it, when it connected and was last active, and Disconnect in
+      the row's actions. Slots `badges`, `details`, `actions` and the default
+      slot. `plain` draws it without actions.
   - Templates: django-mcpz's `base`, `authorize` and `error` on the project's
     entrance layout. `authorize` has an empty `consent.access` block inside its
     form. The Account Center page draws each row from
@@ -97,7 +103,6 @@ All checked at 390 and 1280 pixels wide.
 | `mvp_accounts/integrations/mcp/templates/mvp_accounts/assistant/index.html` | same path |
 | `mvp_accounts/integrations/mcp/templates/mvp_accounts/assistant/connection.html` | same path |
 | `mvp_accounts/integrations/mcp/templates/cotton/mvp_accounts/assistant/connection.html` | same path |
-| `mvp_accounts/integrations/mcp/templates/cotton/mvp_accounts/assistant/source.html` | same path |
 | `mvp_accounts/integrations/mcp/templates/mvp_accounts/assistant/how_to_connect.html` | same path, probably a Cotton component |
 | `mvp_accounts/integrations/mcp/templates/mvp_accounts/assistant/disconnect.html` | same path |
 
@@ -116,7 +121,8 @@ All checked at 390 and 1280 pixels wide.
 
 - The how-to-connect steps for Claude, ChatGPT and command-line tools need
   checking against the current clients.
-- The icon names `assistant`, `plug`, `published`, `computer` and `disconnect`
+- The icon names `assistant`, `plug`, `published`, `local-agent` and
+  `disconnect` (`bi-plug`)
   are mapped in the demo's settings. The rebuild documents them for projects.
 - No tests, no docs.
 
@@ -132,7 +138,9 @@ All checked at 390 and 1280 pixels wide.
   tool. A project that wants it extends the row template and the consent
   page's `consent.access` block.
 - 2026-12-08, Sam: each connection is a component a project can change or
-  extend, and badges are components.
+  extend. Badges are `c-badge`, with no component of their own. No "Returns
+  to" line on a row: the badge carries the host, and pressing it explains.
+  "Local agent", not "On this computer".
 - 2026-12-08, Sam: a log of the assistant's changes, with undo, is not in
   scope. A project that needs one builds it and adds its page to the
   Assistant group.

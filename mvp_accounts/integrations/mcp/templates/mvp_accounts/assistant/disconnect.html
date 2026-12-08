@@ -17,7 +17,7 @@
         <c-button href="{{ assistant_url }}" ghost text="{% trans "Cancel" %}" />
         <c-slot name="end">
           <c-mvp.form method="post" action="{{ request.path }}">
-            <c-button type="submit" variant="error" text="{% trans "Disconnect" %}" data-confirm-disconnect />
+            <c-button type="submit" variant="error" icon="disconnect" text="{% trans "Disconnect" %}" data-confirm-disconnect />
           </c-mvp.form>
         </c-slot>
       </c-card.footer>

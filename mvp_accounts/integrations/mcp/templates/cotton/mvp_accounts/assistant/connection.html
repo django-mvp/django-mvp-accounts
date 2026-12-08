@@ -1,4 +1,4 @@
-{# @description One connected assistant, as a list row: its name and where that name comes from, where it returns to, when it connected and was last active, and Disconnect in the row's actions. #}
+{# @description One connected assistant, as a list row: its name, a badge saying where it comes from that opens an explanation, when it connected and was last active, and Disconnect in the row's actions. #}
 {# @prop connection:object | required | description:"A Connection from mvp_accounts.integrations.mcp.connections." #}
 {# @prop plain:boolean | description:"Draw the row without its actions, as on the page that confirms Disconnect." #}
 {# @slot:badges <c-badge size="sm" text="Read-only" /> — Optional. More badges after the name. #}
@@ -14,16 +14,36 @@
   <div class="list-col-grow flex min-w-0 flex-col gap-1">
     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
       <h3 class="font-semibold break-words" data-connection-name>{{ connection.name }}</h3>
-      <c-mvp_accounts.assistant.source :source="connection.source" :publisher="connection.publisher" />
+      <c-mvp.dropdown halign="start" content_class="w-80 p-3 text-sm leading-snug whitespace-normal" data-source="{{ connection.source }}">
+        <c-slot name="button">
+          <button type="button" tabindex="0" class="cursor-pointer" aria-label="{% blocktrans with name=connection.name %}About {{ name }}'s connection{% endblocktrans %}">
+            {% if connection.source == "published" %}
+              <c-badge size="sm" variant="success" soft class="gap-1"><c-icon name="published" aria-hidden="true" />{{ connection.publisher }}</c-badge>
+            {% elif connection.source == "local" %}
+              <c-badge size="sm" soft class="gap-1"><c-icon name="local-agent" aria-hidden="true" />{% trans "Local agent" %}</c-badge>
+            {% else %}
+              <c-badge size="sm" variant="warning" soft class="gap-1"><c-icon name="warning" aria-hidden="true" />{{ connection.redirect_hosts|join:", " }}</c-badge>
+            {% endif %}
+          </button>
+        </c-slot>
+        <p data-source-detail>
+          {% if connection.source == "published" %}
+            {% blocktrans trimmed with host=connection.publisher hosts=connection.redirect_hosts|join:", " %}
+              {{ host }} publishes this assistant's name, and the addresses it may return to, on its own site. Only {{ host }} can change them. It returns to {{ hosts }}.
+            {% endblocktrans %}
+          {% elif connection.source == "local" %}
+            {% blocktrans trimmed with hosts=connection.redirect_hosts|join:", " %}
+              This assistant returns to {{ hosts }}, an address on the computer you connected it from. So it is an app running on that computer, such as a command-line agent.
+            {% endblocktrans %}
+          {% else %}
+            {% blocktrans trimmed with hosts=connection.redirect_hosts|join:", " %}
+              We could not confirm this assistant's name: it registered itself, and the name is the one it gave. It returns to {{ hosts }}. If you don't use that site, disconnect it.
+            {% endblocktrans %}
+          {% endif %}
+        </p>
+      </c-mvp.dropdown>
       {{ badges }}
     </div>
-    <p class="text-sm break-words" data-redirect-host>
-      {% if connection.is_local %}
-        {% blocktrans trimmed with hosts=connection.redirect_hosts|join:", " %}Returns to {{ hosts }}{% endblocktrans %}
-      {% else %}
-        {% trans "Returns to" %} <span class="font-medium">{{ connection.redirect_hosts|join:", " }}</span>
-      {% endif %}
-    </p>
     <p class="flex flex-wrap gap-x-3 text-xs opacity-70">
       <span data-connected>{% trans "Connected" %} <time datetime="{{ connection.connected_at|date:"c" }}">{{ connection.connected_at|date:"DATETIME_FORMAT" }}</time></span>
       <span>{% trans "Active" %} <time datetime="{{ connection.last_active_at|date:"c" }}">{% blocktrans with ago=connection.last_active_at|timesince %}{{ ago }} ago{% endblocktrans %}</time></span>

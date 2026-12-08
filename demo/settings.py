@@ -219,8 +219,8 @@ EASY_ICONS = {
             "assistant": "bi bi-robot",
             "plug": "bi bi-plug",
             "published": "bi bi-patch-check",
-            "computer": "bi bi-laptop",
-            "disconnect": "bi bi-x-circle",
+            "local-agent": "bi bi-terminal",
+            "disconnect": "bi bi-plug",
         },
     },
 }

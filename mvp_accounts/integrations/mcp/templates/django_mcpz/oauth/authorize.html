@@ -17,11 +17,19 @@
     <div class="min-w-0 flex-1">
       <div class="flex flex-wrap items-center gap-2">
         <strong class="break-words">{{ client }}</strong>
-        <c-mvp_accounts.assistant.source source="{{ client|client_source:redirect_is_local }}" publisher="{{ client|publisher }}" />
+        {% with source=client|client_source:redirect_is_local %}
+          {% if source == "published" %}
+            <c-badge size="sm" variant="success" soft class="gap-1" data-source="published"><c-icon name="published" aria-hidden="true" />{{ client|publisher }}</c-badge>
+          {% elif source == "local" %}
+            <c-badge size="sm" soft class="gap-1" data-source="local"><c-icon name="local-agent" aria-hidden="true" />{% trans "Local agent" %}</c-badge>
+          {% else %}
+            <c-badge size="sm" variant="warning" soft class="gap-1" data-source="self_registered"><c-icon name="warning" aria-hidden="true" />{% trans "Unconfirmed name" %}</c-badge>
+          {% endif %}
+        {% endwith %}
       </div>
       <p class="text-sm opacity-70 break-words" data-redirect-host>
         {% if redirect_is_local %}
-          {% trans "Returns to an app on this computer" %}
+          {% blocktrans trimmed with host=redirect_host %}Returns to <strong>{{ host }}</strong>, on the computer you're using{% endblocktrans %}
         {% else %}
           {% blocktrans trimmed with host=redirect_host %}Returns to <strong>{{ host }}</strong>{% endblocktrans %}
         {% endif %}

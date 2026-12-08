@@ -1,0 +1,31 @@
+{% extends "mvp/account/base.html" %}
+{% load i18n %}
+{% block account.content %}
+  {% url "account_assistant" as assistant_url %}
+  <c-mvp.page>
+    <c-mvp.page.title :title="page.title" />
+    <c-card>
+      <c-card.body>
+        <div class="grid gap-4 sm:grid-cols-3">
+          <c-mvp.data_field label="{% trans "Assistant" %}">
+            {{ connection.name }}
+            {% if not connection.verified %}<c-badge size="sm" variant="warning" soft text="{% trans "Not verified" %}" />{% endif %}
+          </c-mvp.data_field>
+          <c-mvp.data_field label="{% trans "Returns to" %}">{{ connection.redirect_hosts|join:", " }}</c-mvp.data_field>
+          <c-mvp.data_field label="{% trans "Connected" %}">
+            <time datetime="{{ connection.connected_at|date:"c" }}">{{ connection.connected_at|date:"DATETIME_FORMAT" }}</time>
+          </c-mvp.data_field>
+        </div>
+        <c-alert variant="warning" icon="warning" role="note">
+          <span>{% blocktrans trimmed with name=connection.name %}{{ name }} loses access at once, everywhere it is connected. What it has already read stays with it. To use it again, connect it again.{% endblocktrans %}</span>
+        </c-alert>
+      </c-card.body>
+      <c-card.footer>
+        <c-mvp.form method="post" action="{{ request.path }}">
+          <c-button type="submit" variant="error" text="{% trans "Disconnect" %}" data-confirm-disconnect />
+        </c-mvp.form>
+        <c-button href="{{ assistant_url }}" ghost text="{% trans "Cancel" %}" />
+      </c-card.footer>
+    </c-card>
+  </c-mvp.page>
+{% endblock account.content %}

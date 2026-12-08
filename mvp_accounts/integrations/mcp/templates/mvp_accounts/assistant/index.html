@@ -1,0 +1,103 @@
+{% extends "mvp/account/base.html" %}
+{% load i18n %}
+{% comment %}
+  The Account Center's AI assistant page: each connected assistant with what it
+  may do, and how to connect one. A project adds its own sections in
+  `assistant.extra`, and its own pages to the Account Center's Assistant group.
+{% endcomment %}
+{% block account.content %}
+  {% include "mvp_accounts/assistant/styles.html" %}
+  <c-mvp.page>
+    <c-mvp.page.title :title="page.title" :lead="page.title_args.lead" />
+
+    <c-card data-connections>
+      <c-card.header title="{% trans "Connected assistants" %}" icon="assistant">
+        {% if connections %}
+          <c-slot name="badges"><c-badge size="sm" class="badge-ghost" text="{{ connections|length }}" /></c-slot>
+        {% endif %}
+      </c-card.header>
+      <c-card.body>
+        {% if connections %}
+          <ul class="flex flex-col" role="list">
+            {% for connection in connections %}
+              <li id="connection-{{ connection.pk }}" class="flex flex-col gap-3 py-4 {% if not forloop.first %}border-t border-base-300{% endif %}" data-connection>
+                <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <h3 class="font-semibold break-words" data-connection-name>{{ connection.name }}</h3>
+                      {% if connection.verified %}
+                        <c-badge size="sm" variant="success" soft data-verified>{% blocktrans with host=connection.publisher %}Verified · {{ host }}{% endblocktrans %}</c-badge>
+                      {% else %}
+                        <c-badge size="sm" variant="warning" soft text="{% trans "Not verified" %}" data-not-verified />
+                      {% endif %}
+                      {% if connection.can_change %}
+                        <c-badge size="sm" variant="primary" outline text="{% trans "Read and change" %}" data-access />
+                      {% else %}
+                        <c-badge size="sm" outline text="{% trans "Read-only" %}" data-access />
+                      {% endif %}
+                    </div>
+                    <dl class="assistant-facts mt-2 text-sm">
+                      <dt>{% trans "Returns to" %}</dt>
+                      <dd class="break-words" data-redirect-host>
+                        {% if connection.is_local %}
+                          {% trans "An app on this computer" %}
+                          <span class="opacity-70">({{ connection.redirect_hosts|join:", " }})</span>
+                        {% else %}
+                          {{ connection.redirect_hosts|join:", " }}
+                        {% endif %}
+                      </dd>
+                      <dt>{% trans "Connected" %}</dt>
+                      <dd data-connected><time datetime="{{ connection.connected_at|date:"c" }}">{{ connection.connected_at|date:"DATETIME_FORMAT" }}</time></dd>
+                      <dt>{% trans "Last active" %}</dt>
+                      <dd><time datetime="{{ connection.last_active_at|date:"c" }}">{% blocktrans with ago=connection.last_active_at|timesince %}{{ ago }} ago{% endblocktrans %}</time></dd>
+                    </dl>
+                  </div>
+                  <div class="flex shrink-0 gap-2">
+                    {% blocktrans asvar disconnect_label with name=connection.name %}Disconnect {{ name }}{% endblocktrans %}
+                    <c-button href="{% url "account_assistant_disconnect" connection.pk %}" size="sm" variant="error" outline
+                              aria-label="{{ disconnect_label }}" text="{% trans "Disconnect" %}" data-disconnect />
+                  </div>
+                </div>
+                <form method="post" action="{% url "account_assistant_access" connection.pk %}" class="flex flex-col gap-2 sm:flex-row sm:items-center" data-access-form>
+                  {% csrf_token %}
+                  <fieldset class="flex flex-wrap gap-x-5 gap-y-2">
+                    <legend class="sr-only">{% blocktrans with name=connection.name %}What {{ name }} may do{% endblocktrans %}</legend>
+                    <label class="flex cursor-pointer items-center gap-2 text-sm">
+                      <input type="radio" class="radio radio-sm radio-primary" name="access" value="read" {% if not connection.can_change %}checked{% endif %} onchange="this.form.requestSubmit()" />
+                      {% trans "Read-only" %}
+                    </label>
+                    <label class="flex cursor-pointer items-center gap-2 text-sm">
+                      <input type="radio" class="radio radio-sm radio-primary" name="access" value="change" {% if connection.can_change %}checked{% endif %} onchange="this.form.requestSubmit()" />
+                      {% trans "Read and change" %}
+                    </label>
+                  </fieldset>
+                  <noscript><c-button type="submit" size="xs" text="{% trans "Save" %}" /></noscript>
+                </form>
+              </li>
+            {% endfor %}
+          </ul>
+          {% if names_repeat %}
+            <c-mvp.text muted tight size="sm">
+              {% trans "Two assistants with the same name are told apart by where they return to. One you don't recognise? Disconnect it." %}
+            </c-mvp.text>
+          {% endif %}
+        {% else %}
+          <c-mvp.page.list.empty icon="assistant"
+                                 heading="{% trans "No assistant is connected" %}"
+                                 message="{% trans "Connect your own AI assistant to talk through what is in your account." %}" />
+        {% endif %}
+      </c-card.body>
+    </c-card>
+
+    {% if server_url %}
+      <c-card data-how-to-connect>
+        <c-card.header title="{% trans "Connect an assistant" %}" icon="plug" />
+        <c-card.body>
+          {% include "mvp_accounts/assistant/how_to_connect.html" %}
+        </c-card.body>
+      </c-card>
+    {% endif %}
+
+    {% block assistant.extra %}{% endblock assistant.extra %}
+  </c-mvp.page>
+{% endblock account.content %}

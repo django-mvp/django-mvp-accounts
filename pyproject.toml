@@ -35,6 +35,9 @@ classifiers = [
 # What the API tokens page runs on. Neither is a runtime dependency: a project
 # with no API installs neither and gets no tokens page.
 api = ["djangorestframework>=3.16,<4", "django-rest-knox>=5.0,<6"]
+# The consent page and the Account Center's assistant pages for a project that
+# serves an MCP server with django-mcpz.
+mcp = ["django-mcpz>=1.2,<2"]
 
 [project.urls]
 Homepage = "https://github.com/django-mvp/django-mvp-accounts"
@@ -47,6 +50,7 @@ Issues = "https://github.com/django-mvp/django-mvp-accounts/issues"
 # pytest, pytest-django, pytest-xdist, factory-boy, coverage and django-stubs.
 dev = [
     "django-allauth[mfa]>=65.19.4,<66",
+    "django-mcpz>=1.2,<2",
     "django-mvp-accounts[api]",
     # The sign-in page layout the demo project draws its entrance pages in.
     "daisy-cotton-ext>=0.5.0",

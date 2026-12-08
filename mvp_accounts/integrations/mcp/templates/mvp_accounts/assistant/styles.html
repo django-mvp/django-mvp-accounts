@@ -1,0 +1,14 @@
+{% comment %}
+  What the packaged stylesheet doesn't emit: the chosen option's outline, and the
+  facts about a connection as label-value pairs from a small width up.
+{% endcomment %}
+<style>
+  .assistant-choice:has(input:checked) { border-color: var(--color-primary); background: color-mix(in oklab, var(--color-primary) 6%, transparent); }
+  .assistant-facts { display: grid; grid-template-columns: 1fr; gap: 0.125rem 1rem; }
+  .assistant-facts dt { opacity: .7; }
+  .assistant-facts dd + dt { margin-top: .375rem; }
+  @media (min-width: 40rem) {
+    .assistant-facts { grid-template-columns: max-content 1fr; }
+    .assistant-facts dd + dt { margin-top: 0; }
+  }
+</style>

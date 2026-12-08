@@ -34,6 +34,9 @@ INSTALLED_APPS = [
     # Ahead of allauth so its layouts and elements win, and ahead of mvp so its
     # Account Center overview is the one Django finds first.
     "mvp_accounts",
+    # The consent page and the AI assistant pages. Ahead of django_mcpz.oauth,
+    # so its consent and error templates are the ones Django finds.
+    "mvp_accounts.integrations.mcp",
     "allauth",
     "allauth.account",
     "allauth.socialaccount",
@@ -59,6 +62,9 @@ INSTALLED_APPS = [
     "knox",
     # Stores each person's preferences, which django-mvp's preferences page edits.
     "object_preferences",
+    # The demo's MCP server, and its OAuth authorization server.
+    "django_mcpz",
+    "django_mcpz.oauth",
     "mvp",
     "daisy_cotton",
     # Stacks the header, body and footer of django-mvp's cards and dialogs.
@@ -209,6 +215,9 @@ EASY_ICONS = {
             # A provider button draws the icon named after its provider id. The
             # package ships none: the project supplies one per provider it lists.
             "dummy": "bi bi-person-badge",
+            # Names the AI assistant pages draw; a project maps them to its own pack.
+            "assistant": "bi bi-robot",
+            "plug": "bi bi-plug",
         },
     },
 }
@@ -234,3 +243,13 @@ USE_I18N = True
 LANGUAGE_CODE = "en-us"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# What the consent page says each choice lets an assistant do. A project writes
+# these for its own records; the package's own sentences are the fallback.
+MVP_ACCOUNTS_ASSISTANT = {
+    "server_url_name": "mcp",
+    "wording": {
+        "read_only": "It can read your profile and notes, and can't add, change or archive anything.",
+        "change": "It can also add notes and change your display name when you ask it to.",
+    },
+}

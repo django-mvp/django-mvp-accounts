@@ -14,8 +14,6 @@ from django.db.models import Q
 from django.utils import timezone
 from django_mcpz.oauth.models import AccessToken, AuthorizationCode, Client, RefreshToken
 
-from mvp_accounts.integrations.mcp.access import choice_for, scope_for
-
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 
@@ -24,7 +22,6 @@ class Connection:
     client: Client
     connected_at: datetime
     last_active_at: datetime
-    choice: str
     redirect_hosts: list[str] = field(default_factory=list)
 
     @property
@@ -38,24 +35,39 @@ class Connection:
         return self.redirect_hosts[0] if self.redirect_hosts else self.client.client_id
 
     @property
-    def verified(self) -> bool:
-        """A client known by its metadata document's address, rather than one that registered itself."""
-        return self.client.kind == Client.Kind.METADATA
-
-    @property
-    def publisher(self) -> str:
-        """The host the client's metadata document is served from."""
-        if not self.verified:
-            return ""
-        return urlsplit(self.client.client_id).hostname or ""
-
-    @property
     def is_local(self) -> bool:
         return all(host in LOCAL_HOSTS for host in self.redirect_hosts)
 
     @property
-    def can_change(self) -> bool:
-        return self.choice == "change"
+    def source(self) -> str:
+        """Where the assistant's name comes from: see ``client_source``."""
+        return client_source(self.client, local=self.is_local)
+
+    @property
+    def publisher(self) -> str:
+        return publisher(self.client)
+
+
+def publisher(client: Client) -> str:
+    """The host a client's metadata document is served from, or "" for one that registered itself."""
+    if client.kind != Client.Kind.METADATA:
+        return ""
+    return urlsplit(client.client_id).hostname or ""
+
+
+def client_source(client: Client, *, local: bool) -> str:
+    """Where a client's name comes from, as django-mcpz records it.
+
+    - ``"published"``: the client ID is the address of a metadata document,
+      fetched by django-mcpz, so the name is what that site publishes.
+    - ``"local"``: the client registered itself and sends the browser back to
+      this computer, so it is an app the person runs.
+    - ``"self_registered"``: the client registered itself and sends the browser
+      to some other site, so its name is only what it calls itself.
+    """
+    if client.kind == Client.Kind.METADATA:
+        return "published"
+    return "local" if local else "self_registered"
 
 
 def _live_tokens(user):
@@ -87,7 +99,6 @@ def connections_for(user) -> list[Connection]:
                 client=code.client,
                 connected_at=connected,
                 last_active_at=connected,
-                choice=choice_for(code.scope),
                 redirect_hosts=[host],
             )
         elif host not in connection.redirect_hosts:
@@ -99,22 +110,11 @@ def connections_for(user) -> list[Connection]:
         )
         if newest is not None:
             connection.last_active_at = newest.created_at
-            connection.choice = choice_for(newest.scope)
     return sorted(by_client.values(), key=lambda c: c.connected_at, reverse=True)
 
 
 def connection_for(user, client_pk) -> Connection | None:
     return next((c for c in connections_for(user) if c.pk == int(client_pk)), None)
-
-
-def set_choice(user, client: Client, choice: str) -> None:
-    """Change what a connection may do, on every token it can still use."""
-    scope = scope_for(choice)
-    access, refresh = _live_tokens(user)
-    with transaction.atomic():
-        access.filter(client=client).update(scope=scope)
-        refresh.filter(client=client).update(scope=scope)
-        AuthorizationCode.objects.filter(user=user, client=client).update(scope=scope)
 
 
 def disconnect(user, client: Client) -> None:

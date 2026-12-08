@@ -3,9 +3,7 @@
 import msgspec
 
 from django_mcpz.oauth.auth import oauth_auth
-from django_mcpz.server import MCPServer, ToolError
-
-from mvp_accounts.integrations.mcp.access import may_change, refusal
+from django_mcpz.server import MCPServer
 
 server = MCPServer(
     name="django-mvp-accounts-demo",
@@ -16,11 +14,11 @@ server = MCPServer(
 )
 
 
-@server.tool(description="Who the assistant is connected as, and whether it may change anything.", read_only=True)
+@server.tool(description="Who the assistant is connected as.", read_only=True)
 def whoami(request) -> dict:
-    """Who the assistant is connected as, and whether it may change anything."""
+    """Who the assistant is connected as."""
     user = request.user
-    return {"email": user.email, "name": user.get_full_name(), "may_change": may_change(request)}
+    return {"email": user.email, "name": user.get_full_name()}
 
 
 class FirstName(msgspec.Struct):
@@ -31,8 +29,6 @@ class FirstName(msgspec.Struct):
 def set_first_name(request, params: FirstName) -> dict:
     """Change the person's first name."""
     first_name = params.first_name
-    if not may_change(request):
-        raise ToolError(refusal())
     request.user.first_name = first_name
     request.user.save(update_fields=["first_name"])
     return {"first_name": first_name}

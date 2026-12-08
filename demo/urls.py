@@ -14,7 +14,7 @@ urlpatterns = [
     path("account/tokens/", include("mvp_accounts.tokens.urls")),
     path("account/assistant/", include("mvp_accounts.integrations.mcp.urls")),
     path("mcp", server, name="mcp"),
-    path("oauth/", include("mvp_accounts.integrations.mcp.oauth_urls")),
+    path("oauth/", include("django_mcpz.oauth.urls")),
     path("", include("django_mcpz.oauth.wellknown")),
     path("", include("mvp.urls")),
     path("__reload__/", include("django_browser_reload.urls")),

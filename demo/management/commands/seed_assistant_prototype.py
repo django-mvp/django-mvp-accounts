@@ -3,7 +3,7 @@
 regular.user has four connections, two of them named "Claude", told apart by
 where they return to, plus two approvals that are no connection: one whose code
 was never exchanged and one whose tokens were all revoked. regular.user2 has
-nothing. Also prints consent-page links for a verified, an unverified and a
+nothing. Also prints consent-page links for a published, a self-registered and a
 local client, and one that fails.
 """
 
@@ -104,7 +104,7 @@ class Command(BaseCommand):
         connect(clients["perplexity"], "read", timedelta(minutes=3), timedelta(minutes=3), used=False)
 
         self.stdout.write(f"regular.user@example.com: 4 connections. regular.user2@example.com: none. Password: {PASSWORD}")
-        for label, key in [("verified", "claude"), ("not verified", "lookalike"), ("local app", "claude_code")]:
+        for label, key in [("published", "claude"), ("registered itself", "lookalike"), ("local app", "claude_code")]:
             self.stdout.write(f"consent ({label}): {consent_url(clients[key])}")
         self.stdout.write(f"consent (error): {BASE}/oauth/authorize?client_id=unknown-client&response_type=code")
 

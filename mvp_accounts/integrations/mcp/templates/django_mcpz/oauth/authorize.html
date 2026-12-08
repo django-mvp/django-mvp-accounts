@@ -1,9 +1,9 @@
 {% extends "django_mcpz/oauth/base.html" %}
 {% load i18n mvp_accounts_assistant %}
 {% comment %}
-  The consent page. The person's choice travels as "access" and becomes the
-  code's scope (mvp_accounts.integrations.mcp.views.authorize). The address the
-  browser goes back to is shown, because an assistant names itself.
+  The consent page. The address the browser goes back to is shown, because a
+  client that registered itself names itself. A project that offers a choice of
+  access adds it in `consent.access`, inside the form, and handles it itself.
 {% endcomment %}
 {% block title %}{% blocktrans trimmed with name=client %}Connect {{ name }}?{% endblocktrans %}{% endblock title %}
 {% block heading %}
@@ -17,11 +17,7 @@
     <div class="min-w-0 flex-1">
       <div class="flex flex-wrap items-center gap-2">
         <strong class="break-words">{{ client }}</strong>
-        {% if client|self_registered %}
-          <c-badge size="sm" variant="warning" soft text="{% trans "Not verified" %}" data-not-verified />
-        {% else %}
-          <c-badge size="sm" variant="success" soft data-verified>{% blocktrans with host=client|publisher %}Verified · {{ host }}{% endblocktrans %}</c-badge>
-        {% endif %}
+        <c-mvp_accounts.assistant.source source="{{ client|client_source:redirect_is_local }}" publisher="{{ client|publisher }}" />
       </div>
       <p class="text-sm opacity-70 break-words" data-redirect-host>
         {% if redirect_is_local %}
@@ -33,7 +29,7 @@
     </div>
   </div>
 
-  {% if client|self_registered %}
+  {% if client|client_source:redirect_is_local == "self_registered" %}
     <c-alert variant="warning" soft icon="warning">
       <span>
         {% blocktrans trimmed %}
@@ -46,27 +42,11 @@
 
   <form method="post" class="flex flex-col gap-4" data-consent-form>
     {% csrf_token %}
-    <fieldset class="flex flex-col gap-2">
-      <legend class="mb-2 font-semibold">{% trans "What may it do?" %}</legend>
-      <label class="assistant-choice flex cursor-pointer items-start gap-3 rounded-box border border-base-300 p-3">
-        <c-form.radio name="access" value="read" variant="primary" class="mt-0.5" checked />
-        <span class="flex flex-col">
-          <span class="font-medium">{% trans "Read-only" %}</span>
-          <span class="text-sm opacity-70" data-read-only-wording>{% assistant_wording "read_only" %}</span>
-        </span>
-      </label>
-      <label class="assistant-choice flex cursor-pointer items-start gap-3 rounded-box border border-base-300 p-3">
-        <c-form.radio name="access" value="change" variant="primary" class="mt-0.5" />
-        <span class="flex flex-col">
-          <span class="font-medium">{% trans "Read and change" %}</span>
-          <span class="text-sm opacity-70">{% assistant_wording "change" %}</span>
-        </span>
-      </label>
-    </fieldset>
+    {% block consent.access %}{% endblock consent.access %}
 
     <p class="text-sm opacity-70">
       {% blocktrans trimmed with email=user.email|default:user %}
-        You're signed in as {{ email }}. You can change this, or disconnect it, at any time under Account, AI assistant.
+        You're signed in as {{ email }}. You can disconnect it at any time under Account, AI assistant.
       {% endblocktrans %}
     </p>
 

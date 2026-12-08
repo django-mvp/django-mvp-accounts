@@ -218,6 +218,9 @@ EASY_ICONS = {
             # Names the AI assistant pages draw; a project maps them to its own pack.
             "assistant": "bi bi-robot",
             "plug": "bi bi-plug",
+            "published": "bi bi-patch-check",
+            "computer": "bi bi-laptop",
+            "disconnect": "bi bi-x-circle",
         },
     },
 }
@@ -244,12 +247,4 @@ LANGUAGE_CODE = "en-us"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# What the consent page says each choice lets an assistant do. A project writes
-# these for its own records; the package's own sentences are the fallback.
-MVP_ACCOUNTS_ASSISTANT = {
-    "server_url_name": "mcp",
-    "wording": {
-        "read_only": "It can read your profile and notes, and can't add, change or archive anything.",
-        "change": "It can also add notes and change your display name when you ask it to.",
-    },
-}
+MVP_ACCOUNTS_ASSISTANT = {"server_url_name": "mcp"}

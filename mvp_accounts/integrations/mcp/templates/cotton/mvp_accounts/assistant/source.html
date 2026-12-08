@@ -1,0 +1,12 @@
+{# @description Where an assistant's name comes from, as a badge: the site that publishes it, an app on this computer, or a name the assistant gave itself. #}
+{# @prop source:select['published','local','self_registered'] | required | description:"From Connection.source, or the client_source filter on the consent page." #}
+{# @prop publisher:text | description:"The host that publishes the name, for a published client." #}
+{% load i18n %}
+<c-vars source publisher />
+{% if source == "published" %}
+  <c-badge size="sm" variant="success" soft class="gap-1" title="{% blocktrans with host=publisher %}Name published by {{ host }}{% endblocktrans %}" data-source="published"><c-icon name="published" aria-hidden="true" />{{ publisher }}</c-badge>
+{% elif source == "local" %}
+  <c-badge size="sm" soft class="gap-1" data-source="local"><c-icon name="computer" aria-hidden="true" />{% trans "On this computer" %}</c-badge>
+{% else %}
+  <c-badge size="sm" variant="warning" soft class="gap-1" title="{% trans "This assistant registered itself, so its name is only what it calls itself." %}" data-source="self_registered"><c-icon name="warning" aria-hidden="true" />{% trans "Unconfirmed name" %}</c-badge>
+{% endif %}

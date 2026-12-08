@@ -9,6 +9,5 @@ from mvp_accounts.integrations.mcp import views
 
 urlpatterns = [
     path("", views.AssistantView.as_view(), name="account_assistant"),
-    path("<int:pk>/access/", views.AccessView.as_view(), name="account_assistant_access"),
     path("<int:pk>/disconnect/", views.DisconnectView.as_view(), name="account_assistant_disconnect"),
 ]

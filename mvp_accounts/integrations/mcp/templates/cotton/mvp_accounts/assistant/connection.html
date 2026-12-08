@@ -1,0 +1,39 @@
+{# @description One connected assistant, as a list row: its name and where that name comes from, where it returns to, when it connected and was last active, and Disconnect in the row's actions. #}
+{# @prop connection:object | required | description:"A Connection from mvp_accounts.integrations.mcp.connections." #}
+{# @prop plain:boolean | description:"Draw the row without its actions, as on the page that confirms Disconnect." #}
+{# @slot:badges <c-badge size="sm" text="Read-only" /> — Optional. More badges after the name. #}
+{# @slot:details <span>12 notes added</span> — Optional. More facts on the row's last line. #}
+{# @slot:actions <c-mvp.list.row.action text="Change access" href="..." /> — Optional. More actions, before Disconnect. #}
+{# @slot <form>...</form> — Optional. Anything under the row's facts, such as a project's own form. #}
+{% load i18n %}
+<c-vars connection plain="" badges="" details="" actions="" />
+{% url "account_assistant_disconnect" connection.pk as disconnect_url %}
+{% blocktrans asvar row_label with name=connection.name %}{{ name }}{% endblocktrans %}
+<c-mvp.list.row id="connection-{{ connection.pk }}" label="{{ row_label }}" lead="{{ connection.redirect_hosts|join:", " }}" face_class="items-start" data-connection>
+  <div class="grid size-9 shrink-0 place-items-center rounded-box bg-base-200 text-lg" aria-hidden="true"><c-icon name="assistant" /></div>
+  <div class="list-col-grow flex min-w-0 flex-col gap-1">
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <h3 class="font-semibold break-words" data-connection-name>{{ connection.name }}</h3>
+      <c-mvp_accounts.assistant.source :source="connection.source" :publisher="connection.publisher" />
+      {{ badges }}
+    </div>
+    <p class="text-sm break-words" data-redirect-host>
+      {% if connection.is_local %}
+        {% blocktrans trimmed with hosts=connection.redirect_hosts|join:", " %}Returns to {{ hosts }}{% endblocktrans %}
+      {% else %}
+        {% trans "Returns to" %} <span class="font-medium">{{ connection.redirect_hosts|join:", " }}</span>
+      {% endif %}
+    </p>
+    <p class="flex flex-wrap gap-x-3 text-xs opacity-70">
+      <span data-connected>{% trans "Connected" %} <time datetime="{{ connection.connected_at|date:"c" }}">{{ connection.connected_at|date:"DATETIME_FORMAT" }}</time></span>
+      <span>{% trans "Active" %} <time datetime="{{ connection.last_active_at|date:"c" }}">{% blocktrans with ago=connection.last_active_at|timesince %}{{ ago }} ago{% endblocktrans %}</time></span>
+      {{ details }}
+    </p>
+    {% if slot.strip %}<div class="mt-2">{{ slot }}</div>{% endif %}
+  </div>
+  {% if not plain %}<c-slot name="actions">
+    {{ actions }}
+    {% blocktrans asvar disconnect_label with name=connection.name %}Disconnect {{ name }}{% endblocktrans %}
+    <c-mvp.list.row.action text="{% trans "Disconnect" %}" icon="disconnect" href="{{ disconnect_url }}" danger label="{{ disconnect_label }}" data-disconnect />
+  </c-slot>{% endif %}
+</c-mvp.list.row>

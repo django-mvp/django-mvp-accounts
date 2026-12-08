@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The Account Center cards (email, password, phone number, connected accounts, two-factor authentication, sessions and API tokens) are links again, and a click anywhere on a card opens its page. Since django-mvp 0.41 a card's header no longer takes a link, so the cards drew their titles and descriptions with no link at all.
+
 ## [v0.5.5] - 2026-12-06
 
 ### Changed

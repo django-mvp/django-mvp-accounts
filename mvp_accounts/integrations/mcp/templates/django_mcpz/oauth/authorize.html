@@ -3,7 +3,7 @@
 {% comment %}
   The consent page. The address the browser goes back to is shown, because a
   client that registered itself names itself. A project that offers a choice of
-  access adds it in `consent.access`, inside the form, and handles it itself.
+  access adds it in `consent.access` inside the form. It handles the choice itself.
 {% endcomment %}
 {% block title %}{% blocktrans trimmed with name=client %}Connect {{ name }}?{% endblocktrans %}{% endblock title %}
 {% block heading %}
@@ -29,9 +29,9 @@
       </div>
       <p class="text-sm opacity-70 break-words" data-redirect-host>
         {% if redirect_is_local %}
-          {% blocktrans trimmed with host=redirect_host %}Returns to <strong>{{ host }}</strong>, on the computer you're using{% endblocktrans %}
+          {% blocktrans trimmed with host=redirect_host %}Reports back to <strong>{{ host }}</strong> on the computer you're using{% endblocktrans %}
         {% else %}
-          {% blocktrans trimmed with host=redirect_host %}Returns to <strong>{{ host }}</strong>{% endblocktrans %}
+          {% blocktrans trimmed with host=redirect_host %}Reports back to <strong>{{ host }}</strong>{% endblocktrans %}
         {% endif %}
       </p>
     </div>
@@ -41,8 +41,8 @@
     <c-alert variant="warning" soft icon="warning">
       <span>
         {% blocktrans trimmed %}
-          This assistant registered itself, so its name is only what it calls itself.
-          Carry on only if you started connecting it and the address above is the one you expect.
+          We could not confirm this assistant's name. It registered itself with a name of its own choosing.
+          Only carry on if you started connecting it and you expect the site above.
         {% endblocktrans %}
       </span>
     </c-alert>

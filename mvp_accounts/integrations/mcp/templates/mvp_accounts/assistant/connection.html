@@ -6,7 +6,7 @@
     {% block connection.badges %}<c-badge size="sm" text="Read-only" />{% endblock %}
     {% block connection.extra %}<form method="post" action="...">...</form>{% endblock %}
 
-  Django finds the project's copy first, and its {% extends %} reaches this one.
+  Django finds the project's copy first. Its {% extends %} reaches this one.
 {% endcomment %}
 <c-mvp_accounts.assistant.connection :connection="connection">
   <c-slot name="badges">{% block connection.badges %}{% endblock connection.badges %}</c-slot>

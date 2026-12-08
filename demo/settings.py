@@ -216,7 +216,7 @@ EASY_ICONS = {
             # package ships none: the project supplies one per provider it lists.
             "dummy": "bi bi-person-badge",
             # Names the AI assistant pages draw; a project maps them to its own pack.
-            "assistant": "bi bi-robot",
+            "assistant": "bi bi-stars",
             "plug": "bi bi-plug",
             "published": "bi bi-patch-check",
             "local-agent": "bi bi-terminal",

@@ -54,7 +54,7 @@ MCP server with django-mcpz.
     group by name.
   - Components:
     - `<c-mvp_accounts.assistant.connection>`: one connection as a
-      `c-mvp.list.row`: the name, a `c-badge` in a `c-mvp.dropdown` that
+      `c-mvp.list.row`: a `c-avatar` with the name's first letter, the name, a `c-badge` in a `c-mvp.dropdown` that
       explains it, when it connected and was last active, and Disconnect in
       the row's actions. Slots `badges`, `details`, `actions` and the default
       slot. `plain` draws it without actions.
@@ -121,7 +121,7 @@ All checked at 390 and 1280 pixels wide.
 
 - The how-to-connect steps for Claude, ChatGPT and command-line tools need
   checking against the current clients.
-- The icon names `assistant`, `plug`, `published`, `local-agent` and
+- The icon names `assistant` (`bi-stars`), `plug`, `published`, `local-agent` and
   `disconnect` (`bi-plug`)
   are mapped in the demo's settings. The rebuild documents them for projects.
 - No tests, no docs.
@@ -140,7 +140,9 @@ All checked at 390 and 1280 pixels wide.
 - 2026-12-08, Sam: each connection is a component a project can change or
   extend. Badges are `c-badge`, with no component of their own. No "Returns
   to" line on a row: the badge carries the host, and pressing it explains.
-  "Local agent", not "On this computer".
+  "Local agent", not "On this computer". "Reports back to" wherever the
+  redirect host is named. The row's avatar is the name's first letter, and the
+  assistant icon is sparkles, not a robot.
 - 2026-12-08, Sam: a log of the assistant's changes, with undo, is not in
   scope. A project that needs one builds it and adds its page to the
   Assistant group.

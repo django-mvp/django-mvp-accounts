@@ -10,7 +10,7 @@
 {% url "account_assistant_disconnect" connection.pk as disconnect_url %}
 {% blocktrans asvar row_label with name=connection.name %}{{ name }}{% endblocktrans %}
 <c-mvp.list.row id="connection-{{ connection.pk }}" label="{{ row_label }}" lead="{{ connection.redirect_hosts|join:", " }}" face_class="items-start" data-connection>
-  <div class="grid size-9 shrink-0 place-items-center rounded-box bg-base-200 text-lg" aria-hidden="true"><c-icon name="assistant" /></div>
+  <c-avatar placeholder="{{ connection.name|first|upper }}" content_class="w-12 rounded-box bg-base-300 text-base-content text-lg font-semibold" aria-hidden="true" />
   <div class="list-col-grow flex min-w-0 flex-col gap-1">
     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
       <h3 class="font-semibold break-words" data-connection-name>{{ connection.name }}</h3>
@@ -28,16 +28,16 @@
         </c-slot>
         <p data-source-detail>
           {% if connection.source == "published" %}
-            {% blocktrans trimmed with host=connection.publisher hosts=connection.redirect_hosts|join:", " %}
-              {{ host }} publishes this assistant's name, and the addresses it may return to, on its own site. Only {{ host }} can change them. It returns to {{ hosts }}.
+            {% blocktrans trimmed with host=connection.publisher %}
+              {{ host }} publishes this assistant's name and where it reports back to. Nobody else can change them.
             {% endblocktrans %}
           {% elif connection.source == "local" %}
-            {% blocktrans trimmed with hosts=connection.redirect_hosts|join:", " %}
-              This assistant returns to {{ hosts }}, an address on the computer you connected it from. So it is an app running on that computer, such as a command-line agent.
+            {% blocktrans trimmed %}
+              This assistant runs on the computer you connected it from, such as a command-line agent. It reports back to that computer, not to a website.
             {% endblocktrans %}
           {% else %}
             {% blocktrans trimmed with hosts=connection.redirect_hosts|join:", " %}
-              We could not confirm this assistant's name: it registered itself, and the name is the one it gave. It returns to {{ hosts }}. If you don't use that site, disconnect it.
+              We could not confirm this assistant's name. It registered itself with a name of its own choosing. It reports back to {{ hosts }}. If you don't use that site, disconnect it.
             {% endblocktrans %}
           {% endif %}
         </p>

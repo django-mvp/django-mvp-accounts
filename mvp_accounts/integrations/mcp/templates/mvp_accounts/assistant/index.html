@@ -1,10 +1,10 @@
 {% extends "mvp/account/base.html" %}
 {% load i18n %}
 {% comment %}
-  The Account Center's AI assistant page: each connected assistant, and how to
+  The Account Center's AI assistant page: each connected assistant and how to
   connect one. Each row is mvp_accounts/assistant/connection.html, which a
   project extends to add to it. A project adds its own sections in
-  `assistant.extra`, and its own pages to the Account Center's Assistant group.
+  `assistant.extra` and its own pages to the Account Center's Assistant group.
 {% endcomment %}
 {% block account.content %}
   <c-mvp.page>
@@ -25,7 +25,7 @@
           </c-list>
           {% if names_repeat %}
             <c-mvp.text muted tight size="sm">
-              {% trans "Two assistants with the same name are told apart by where they return to. One you don't recognise? Disconnect it." %}
+              {% trans "Some of these share a name. The badge beside each one shows where it reports back to. Disconnect any you don't recognise." %}
             </c-mvp.text>
           {% endif %}
         {% else %}

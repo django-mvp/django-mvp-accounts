@@ -1,0 +1,227 @@
+"""The mirror of ``mvp_accounts/integrations/mcp/connections.py``."""
+
+from datetime import timedelta
+
+import pytest
+from django.utils import timezone
+
+from mvp_accounts.integrations.mcp.clients import ClientKind
+from mvp_accounts.integrations.mcp.connections import Connection
+from tests.factories import (
+    AccessTokenFactory,
+    AuthorizationCodeFactory,
+    ClientFactory,
+    RefreshTokenFactory,
+    UserFactory,
+)
+
+HOUR = timedelta(hours=1)
+DAY = timedelta(days=1)
+
+
+def approve(user, client, *, exchanged=True, created_at=None, redirect_uri=None):
+    """Approve ``client`` for ``user`` and, by default, exchange the code."""
+    when = created_at or timezone.now() - DAY
+    fields = {"redirect_uri": redirect_uri} if redirect_uri else {}
+    return AuthorizationCodeFactory(
+        user=user,
+        client=client,
+        created_at=when,
+        used_at=when if exchanged else None,
+        **fields,
+    )
+
+
+def issue(code, *, created_at=None, **fields):
+    """Issue an access token and its refresh token from ``code``."""
+    when = created_at or timezone.now() - HOUR
+    access = AccessTokenFactory(
+        user=code.user, client=code.client, code=code, created_at=when, **fields
+    )
+    refresh = RefreshTokenFactory(
+        user=code.user,
+        client=code.client,
+        code=code,
+        access_token=access,
+        created_at=when,
+    )
+    return access, refresh
+
+
+@pytest.fixture
+def person(db):
+    return UserFactory()
+
+
+class TestForUser:
+    def test_a_client_holding_a_live_access_token_is_listed(self, person) -> None:
+        client = ClientFactory()
+        issue(approve(person, client))
+
+        assert [c.client for c in Connection.for_user(person)] == [client]
+
+    def test_an_approval_whose_code_was_never_exchanged_is_not_listed(
+        self, person
+    ) -> None:
+        approve(person, ClientFactory(), exchanged=False)
+
+        assert Connection.for_user(person) == []
+
+    def test_a_client_whose_tokens_are_revoked_is_not_listed(self, person) -> None:
+        access, refresh = issue(approve(person, ClientFactory()))
+        access.revoke()
+        refresh.revoke()
+
+        assert Connection.for_user(person) == []
+
+    def test_a_client_whose_tokens_have_expired_is_not_listed(self, person) -> None:
+        past = timezone.now() - HOUR
+        access, refresh = issue(approve(person, ClientFactory()))
+        type(access).objects.filter(pk=access.pk).update(expires_at=past)
+        type(refresh).objects.filter(pk=refresh.pk).update(expires_at=past)
+
+        assert Connection.for_user(person) == []
+
+    def test_an_expired_access_token_with_a_live_refresh_token_is_listed(
+        self, person
+    ) -> None:
+        client = ClientFactory()
+        access, _ = issue(approve(person, client))
+        type(access).objects.filter(pk=access.pk).update(
+            expires_at=timezone.now() - HOUR
+        )
+
+        assert [c.client for c in Connection.for_user(person)] == [client]
+
+    def test_a_used_refresh_token_does_not_keep_a_client_listed(self, person) -> None:
+        access, refresh = issue(approve(person, ClientFactory()))
+        type(access).objects.filter(pk=access.pk).update(
+            expires_at=timezone.now() - HOUR
+        )
+        type(refresh).objects.filter(pk=refresh.pk).update(used_at=timezone.now())
+
+        assert Connection.for_user(person) == []
+
+    def test_a_client_approved_twice_is_one_connection(self, person) -> None:
+        client = ClientFactory()
+        issue(approve(person, client))
+        issue(approve(person, client, created_at=timezone.now() - HOUR))
+
+        assert [c.client for c in Connection.for_user(person)] == [client]
+
+    def test_another_persons_connections_are_not_listed(self, person) -> None:
+        issue(approve(UserFactory(), ClientFactory()))
+
+        assert Connection.for_user(person) == []
+
+    def test_the_newest_connection_comes_first(self, person) -> None:
+        old, new = ClientFactory(), ClientFactory()
+        issue(approve(person, old, created_at=timezone.now() - 3 * DAY))
+        issue(approve(person, new, created_at=timezone.now() - DAY))
+
+        assert [c.client for c in Connection.for_user(person)] == [new, old]
+
+
+class TestMoments:
+    def test_connected_is_when_the_first_approval_completed(self, person) -> None:
+        client = ClientFactory()
+        first = timezone.now() - 5 * DAY
+        issue(approve(person, client, created_at=first))
+        issue(approve(person, client, created_at=timezone.now() - DAY))
+
+        [connection] = Connection.for_user(person)
+
+        assert connection.connected_at == first
+
+    def test_last_active_is_the_newest_token_issued(self, person) -> None:
+        client = ClientFactory()
+        newest = timezone.now() - timedelta(minutes=5)
+        issue(approve(person, client), created_at=timezone.now() - 2 * HOUR)
+        issue(approve(person, client), created_at=newest)
+
+        [connection] = Connection.for_user(person)
+
+        assert connection.last_active_at == newest
+
+
+class TestGet:
+    def test_it_returns_the_persons_connection_to_a_client(self, person) -> None:
+        client = ClientFactory()
+        issue(approve(person, client))
+
+        assert Connection.get(person, client.pk).client == client
+
+    def test_it_returns_nothing_for_a_client_that_is_not_a_connection(
+        self, person
+    ) -> None:
+        assert Connection.get(person, ClientFactory().pk) is None
+
+    def test_it_returns_nothing_for_another_persons_connection(self, person) -> None:
+        client = ClientFactory()
+        issue(approve(UserFactory(), client))
+
+        assert Connection.get(person, client.pk) is None
+
+    def test_a_key_given_as_text_is_understood(self, person) -> None:
+        client = ClientFactory()
+        issue(approve(person, client))
+
+        assert Connection.get(person, str(client.pk)).pk == client.pk
+
+
+class TestConnection:
+    def test_a_named_client_is_named(self, person) -> None:
+        issue(approve(person, ClientFactory(name="Helper")))
+
+        [connection] = Connection.for_user(person)
+
+        assert connection.name == "Helper"
+
+    def test_a_client_with_no_name_is_named_by_the_host_it_returns_to(
+        self, person
+    ) -> None:
+        client = ClientFactory(name="")
+        issue(approve(person, client, redirect_uri="https://claude-connect.app/cb"))
+
+        [connection] = Connection.for_user(person)
+
+        assert connection.name == "claude-connect.app"
+
+    def test_every_host_the_client_returned_to_is_kept_once(self, person) -> None:
+        client = ClientFactory()
+        for path in ("one", "two"):
+            issue(approve(person, client, redirect_uri=f"https://a.example/{path}"))
+        issue(approve(person, client, redirect_uri="https://b.example/one"))
+
+        [connection] = Connection.for_user(person)
+
+        assert sorted(connection.redirect_hosts) == ["a.example", "b.example"]
+
+    def test_a_published_client_reads_as_published_with_its_publisher(
+        self, person, published_client
+    ) -> None:
+        issue(approve(person, published_client))
+
+        [connection] = Connection.for_user(person)
+
+        assert connection.kind is ClientKind.PUBLISHED
+        assert connection.publisher == "assistant.example.com"
+        assert not connection.is_local
+
+    def test_a_client_returning_to_this_computer_is_local(self, person) -> None:
+        issue(approve(person, ClientFactory(), redirect_uri="http://localhost:9/cb"))
+
+        [connection] = Connection.for_user(person)
+
+        assert connection.kind is ClientKind.LOCAL
+        assert connection.is_local
+
+    def test_a_client_returning_to_another_site_is_self_registered(
+        self, person, registered_client
+    ) -> None:
+        issue(approve(person, registered_client))
+
+        [connection] = Connection.for_user(person)
+
+        assert connection.kind is ClientKind.SELF_REGISTERED
+        assert connection.publisher == ""

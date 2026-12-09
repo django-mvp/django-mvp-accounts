@@ -598,14 +598,7 @@ before Disconnect. What you put in the component without a slot goes under the r
 display, `timesince`, and the full moment is in each `<time>` element's `datetime` attribute.
 
 To add to every row, override `mvp_accounts/assistant/connection.html` in your project and extend
-it. The blocks are `connection.badges`, `connection.details`, `connection.actions` and
-`connection.extra`, which fill the component's `badges`, `details` and `actions` slots and its
-default slot:
-
-```django
-{% extends "mvp_accounts/assistant/connection.html" %}
-{% block connection.badges %}<c-badge size="sm" text="Read-only" />{% endblock %}
-```
+it, as shown under "Extend the AI assistant pages" below.
 
 The app also draws django-mcpz's consent page and its error page on your entrance layout, so a
 person who is sent to approve an assistant sees a page like the sign-in page. The consent page names
@@ -623,20 +616,76 @@ redirect host is self-registered. `ClientKind.publisher(client)` returns the hos
 published client's document.
 
 A project that offers a choice of access fills the `consent.access` block, which sits inside the
-form. Extend the consent page in your own `templates/django_mcpz/oauth/authorize.html`:
+form. Whatever the block holds is posted with the Allow and Don't allow buttons, and your server
+decides what to do with it. The example is under "Extend the AI assistant pages" below.
+
+### Extend the AI assistant pages
+
+Each example below is the one the package's tests run against a project of their own.
+
+#### Add to every connection row
+
+Override `mvp_accounts/assistant/connection.html` in your project and extend it. The blocks are
+`connection.badges`, `connection.details`, `connection.actions` and `connection.extra`. They fill
+the row component's `badges`, `details` and `actions` slots and its default slot. Disconnect stays
+on every row, after what you add to `connection.actions`.
+
+```django
+{% extends "mvp_accounts/assistant/connection.html" %}
+{% block connection.badges %}<span data-project-badge>Read-only</span>{% endblock connection.badges %}
+{% block connection.details %}<span data-project-detail>Region: EU</span>{% endblock connection.details %}
+{% block connection.actions %}<a href="/support/" data-project-action>Report a problem</a>{% endblock connection.actions %}
+{% block connection.extra %}<p data-project-extra>Ask your administrator for help.</p>{% endblock connection.extra %}
+```
+
+#### Use the connection row on your own page
+
+The row is the `<c-mvp_accounts.assistant.connection>` component, which takes the connection as
+`:connection`. Fill its slots. Pass `plain` to leave out the actions, Disconnect and the `actions`
+slot with them:
+
+```django
+<c-mvp_accounts.assistant.connection :connection="connection">
+  <c-slot name="badges"><span data-project-badge>Read-only</span></c-slot>
+  <c-slot name="details"><span data-project-detail>Region: EU</span></c-slot>
+  <c-slot name="actions"><a href="/support/" data-project-action>Report a problem</a></c-slot>
+  <p data-project-extra>Ask your administrator for help.</p>
+</c-mvp_accounts.assistant.connection>
+```
+
+#### Add a choice to the consent page
+
+Extend django-mcpz's consent page in your own `templates/django_mcpz/oauth/authorize.html` and fill
+`consent.access`, which is inside the form:
 
 ```django
 {% extends "django_mcpz/oauth/authorize.html" %}
 {% block consent.access %}
-  <select name="level">
+  <select name="level" data-project-access>
     <option value="read">Read only</option>
     <option value="write">Read and write</option>
   </select>
 {% endblock consent.access %}
 ```
 
-Whatever the block holds is posted with the Allow and Don't allow buttons. Your server decides what
-to do with it.
+#### Add a page to the Integrations section
+
+Append your own entry to the Account Center's menu, in the section the AI assistant entry is in:
+
+```python
+from mvp.menus import AccountCenterMenu
+
+from mvp_accounts.menus import AccountEntry
+
+AccountCenterMenu.append(
+    AccountEntry(
+        name="project_page",
+        view_name="project-page",
+        extra_context={"label": "Project page", "icon": "assistant"},
+    ),
+    section="integrations",
+)
+```
 
 Without django-mcpz installed, and without the app in `INSTALLED_APPS`, the package imports, the
 Account Center renders and nothing about assistants appears.

@@ -36,6 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The AI assistant page and the consent page list the tools an assistant can use, each marked "Reads only" or "Makes changes". The list is the server's own tool list for the signed-in person, so a tool whose permission refuses them is left out. The tools are drawn by the `<c-mvp_accounts.assistant.tools>` component, and `ConfiguredServer.tools(request)` returns them from code. Write each tool's title and description for the people who read them.
 
+- The README has four worked examples for extending the AI assistant pages: adding to every connection row, using the row component on your own page, adding a choice to the consent page, and adding a page to the Integrations section. The package's tests run each example, and a test checks that every block, component and menu section an example names exists.
+
 ### Changed
 
 - Requires django-mvp 0.48 (`>=0.48.0,<0.49`).

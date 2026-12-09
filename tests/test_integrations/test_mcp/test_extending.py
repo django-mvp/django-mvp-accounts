@@ -14,9 +14,11 @@ from django.urls import resolve, reverse
 from django_mcpz.oauth.models import AuthorizationCode
 from mvp.menus import AccountCenterMenu
 
+from mvp_accounts.integrations.mcp.connections import Connection
 from mvp_accounts.menus import AccountEntry
 from tests.factories import ClientFactory, UserFactory
 from tests.test_integrations.test_mcp.test_connections import approve, issue
+from tests.test_integrations.test_mcp.test_docs import readme_example
 from tests.test_integrations.test_mcp.test_menus import entry_of
 
 OVERRIDES = Path(__file__).parents[2] / "templates_mcp_override"
@@ -117,3 +119,22 @@ class TestProjectSection:
         ours = entry_of(menu, "project_page")[1]
         theirs = entry_of(menu, "assistant_connections")[1]
         assert ours.name == theirs.name == "section-integrations"
+
+
+class TestReadmeComponentExample:
+    def test_the_documented_slots_draw_in_the_row_beside_disconnect(
+        self, render, db, published_client
+    ) -> None:
+        person = UserFactory()
+        issue(approve(person, published_client))
+        connection = Connection.for_user(person)[0]
+
+        html = render(
+            readme_example("Use the connection row on your own page"),
+            connection=connection,
+        )
+
+        row = BeautifulSoup(html, "html.parser").select_one("[data-connection]")
+        for hook in ("badge", "detail", "action", "extra"):
+            assert row.select(f"[data-project-{hook}]"), hook
+        assert row.select("[data-disconnect]")

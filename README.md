@@ -597,8 +597,9 @@ The page lists each connection as a row, drawn by the `<c-mvp_accounts.assistant
 component, which takes the connection as `:connection`. Its slots are `badges`, for more badges
 after the name, `details`, for more facts on the row's last line, and `actions`, for more actions
 before Disconnect. What you put in the component without a slot goes under the row's facts. Pass
-`plain` to draw the row without its actions. "Connected" and "Active" show Django's time since
-display, `timesince`, and the full moment is in each `<time>` element's `datetime` attribute.
+`plain` to draw the row without its actions. "Connected" shows the date and time the assistant connected and "Active" shows Django's time since
+display, `timesince`. The full moment is in each `<time>` element's `datetime` attribute. The badge
+button's accessible name is "About <name>'s connection".
 
 To add to every row, override `mvp_accounts/assistant/connection.html` in your project and extend
 it, as shown under "Extend the AI assistant pages" below.

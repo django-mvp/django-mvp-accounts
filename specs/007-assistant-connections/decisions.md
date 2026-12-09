@@ -104,3 +104,23 @@ names the package or django-mvp already document.
 No roadmap item covers this feature, and no goal names AI assistants. G2 and G3 cover what it adds
 to the package: pages in the host project's look, gated on installation. Whether the roadmap or the
 goals should gain an entry for it is left to the next roadmap review.
+
+## D13 — The tools and how-to-connect templates become components
+
+The prototype draws `how_to_connect.html` and `tools.html` with `{% include %}`. The repository's
+Django standard (section 6) says a reused piece of template in a Cotton repository is a component,
+never an include partial, and the tools list is drawn on two pages. Both move to
+`cotton/mvp_accounts/assistant/` with their markup unchanged, so the screens do not change.
+`mvp_accounts/assistant/connection.html` stays an included template because FR-019 makes it the
+file a project overrides and extends, which a component cannot be.
+**ADR:** none — local to this feature, nothing downstream inherits it.
+
+## D14 — The tool list calls a copy of the server with its `auth` replaced
+
+django-mcpz 1.2.0 lists tools only inside the server's view, after its `auth` check, and the
+OAuth check wants a bearer token a signed-in page does not have. The listing therefore goes
+through a shallow copy of the server whose public `auth` attribute accepts the request, called
+with a `tools/list` request for the signed-in person (research R10). The permission test on each
+tool still runs against that person. No token is issued or written and no private attribute is
+read, so the maintainer's ruling that nothing is asked of django-mcpz upstream holds.
+**ADR:** none — local to this feature, one function in `servers.py`.

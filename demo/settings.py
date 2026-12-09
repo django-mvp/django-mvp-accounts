@@ -191,7 +191,6 @@ CRISPY_TEMPLATE_PACK = "daisyui"
 FLEX_MENUS = {
     "renderers": {
         "sidebar": "mvp.renderers.SidebarRenderer",
-        "dock": "mvp.renderers.MobileFooterNavRenderer",
     },
     "log_url_failures": DEBUG,
 }

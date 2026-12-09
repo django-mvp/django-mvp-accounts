@@ -1,0 +1,26 @@
+{% extends "mvp/account/base.html" %}
+{% load i18n %}
+{% block account.content %}
+  {% url "account_assistant" as assistant_url %}
+  <c-mvp.page>
+    <c-mvp.page.title :title="page.title" />
+    <c-card>
+      <c-card.body>
+        <c-alert variant="warning" soft icon="warning" role="note" data-disconnect-warning>
+          <span>{% blocktrans trimmed with name=connection.name %}{{ name }} loses access immediately everywhere it is connected. Anything it has already read stays in its context. To reconnect {{ name }}, follow the steps under Connect an assistant.{% endblocktrans %}</span>
+        </c-alert>
+        <c-list class="-mx-4">
+          <c-mvp_accounts.assistant.connection :connection="connection" plain />
+        </c-list>
+      </c-card.body>
+      <c-card.footer>
+        <c-button href="{{ assistant_url }}" ghost text="{% trans "Cancel" %}" />
+        <c-slot name="end">
+          <c-mvp.form method="post" action="{{ request.path }}">
+            <c-button type="submit" variant="error" icon="disconnect" text="{% trans "Disconnect" %}" data-confirm-disconnect />
+          </c-mvp.form>
+        </c-slot>
+      </c-card.footer>
+    </c-card>
+  </c-mvp.page>
+{% endblock account.content %}

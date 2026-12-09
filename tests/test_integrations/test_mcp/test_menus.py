@@ -56,3 +56,14 @@ class TestAssistantEntry:
         )
 
         assert not entry.selected
+
+    def test_it_is_current_on_the_disconnect_page(self, rf, db) -> None:
+        path = reverse("account_assistant_disconnect", args=[1])
+        request = rf.get(path)
+        request.user = UserFactory()
+        request.resolver_match = resolve(path)
+
+        menu = AccountCenterMenu.process(request)
+
+        entry, _section = entry_of(menu, "assistant_connections")
+        assert entry.selected

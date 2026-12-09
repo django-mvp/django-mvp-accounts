@@ -2,7 +2,9 @@
 
 from datetime import timedelta
 
+import pytest
 from bs4 import BeautifulSoup
+from django.contrib.messages import SUCCESS, get_messages
 from django.urls import reverse
 from django.utils import timezone
 
@@ -63,3 +65,86 @@ class TestAssistantViewConnections:
         assert response.status_code == 200
         assert soup.select("[data-connections]")
         assert not soup.select("[data-connections-list]")
+
+
+class TestDisconnectView:
+    @pytest.fixture
+    def connected(self, signed_in_client):
+        """A client the signed-in person has connected, with its two tokens."""
+        client = ClientFactory()
+        tokens = issue(approve(signed_in_client.user, client))
+        return client, tokens
+
+    def test_someone_not_signed_in_is_sent_to_sign_in(self, client, db) -> None:
+        path = reverse("account_assistant_disconnect", args=[1])
+
+        response = client.get(path)
+
+        assert response.status_code == 302
+        assert response["Location"] == f"{reverse('account_login')}?next={path}"
+
+    def test_get_shows_the_confirmation_with_the_connection_plain(
+        self, signed_in_client, connected
+    ) -> None:
+        mcp_client, tokens = connected
+        path = reverse("account_assistant_disconnect", args=[mcp_client.pk])
+
+        response = signed_in_client.get(path)
+
+        soup = BeautifulSoup(response.content, "html.parser")
+        assert response.status_code == 200
+        assert soup.select("[data-confirm-disconnect]")
+        assert soup.select(f"#connection-{mcp_client.pk}")
+        assert not soup.select("[data-disconnect]")
+        assert "no-store" in response["Cache-Control"]
+        for token in tokens:
+            token.refresh_from_db()
+            assert token.revoked_at is None
+
+    def test_cancel_leads_back_to_the_page(self, signed_in_client, connected) -> None:
+        mcp_client, _tokens = connected
+        path = reverse("account_assistant_disconnect", args=[mcp_client.pk])
+
+        response = signed_in_client.get(path)
+
+        hrefs = [
+            a.get("href")
+            for a in BeautifulSoup(response.content, "html.parser").select("a")
+        ]
+        assert reverse("account_assistant") in hrefs
+
+    def test_post_revokes_and_returns_to_the_page_with_a_success_message(
+        self, signed_in_client, connected
+    ) -> None:
+        mcp_client, tokens = connected
+        path = reverse("account_assistant_disconnect", args=[mcp_client.pk])
+
+        response = signed_in_client.post(path)
+
+        assert response.status_code == 302
+        assert response["Location"] == reverse("account_assistant")
+        assert [m.level for m in get_messages(response.wsgi_request)] == [SUCCESS]
+        for token in tokens:
+            token.refresh_from_db()
+            assert token.revoked_at is not None
+
+    @pytest.mark.parametrize("method", ["get", "post"])
+    def test_another_persons_connection_is_not_found(
+        self, signed_in_client, method
+    ) -> None:
+        other = ClientFactory()
+        tokens = issue(approve(UserFactory(), other))
+        path = reverse("account_assistant_disconnect", args=[other.pk])
+
+        response = getattr(signed_in_client, method)(path)
+
+        assert response.status_code == 404
+        for token in tokens:
+            token.refresh_from_db()
+            assert token.revoked_at is None
+
+    @pytest.mark.parametrize("method", ["get", "post"])
+    def test_an_unknown_connection_is_not_found(self, signed_in_client, method) -> None:
+        path = reverse("account_assistant_disconnect", args=[9999])
+
+        assert getattr(signed_in_client, method)(path).status_code == 404

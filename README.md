@@ -503,6 +503,11 @@ The `account_assistant` route is the page itself, served by `AssistantView` to a
 person. Anyone else is sent to sign in. Leave the URLs out and the Account Center simply has no
 entry for it.
 
+The `account_assistant_disconnect` route, `<pk>/disconnect/`, is served by `DisconnectView`. A
+GET asks the person to confirm, and a POST disconnects the assistant and returns to the AI
+assistant page with a success message. A connection that is not the signed-in person's, or does not
+exist, is a 404.
+
 The app looks for your MCP server by the URL name it is routed under, `mcp` unless you say
 otherwise. Set `MVP_ACCOUNTS_MCP_ENDPOINT`, which `servers.endpoint_name()` reads, when your
 server has another name:
@@ -556,6 +561,10 @@ signed in or refreshed. It can be later than the assistant's last request and ne
 the `client`, its `name` (the host it returns to when it gave none), `kind`, `publisher`,
 `redirect_hosts`, `connected_at` and `last_active_at`. A client counts when the person holds an
 unrevoked, unexpired access token from it, or an unrevoked, unused, unexpired refresh token.
+`connection.disconnect()` revokes, in one transaction, every access and refresh token the client
+holds for that person. A token that was already revoked keeps its first time, tokens of other
+clients and of other people are not touched, and nothing else is written. The assistant's next
+request is refused and its refresh token can no longer be exchanged.
 
 The page lists each connection as a row, drawn by the `<c-mvp_accounts.assistant.connection>`
 component, which takes the connection as `:connection`. Its slots are `badges`, for more badges

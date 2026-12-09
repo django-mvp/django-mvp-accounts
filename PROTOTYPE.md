@@ -66,7 +66,10 @@ MCP server with django-mcpz.
     extends to fill `connection.badges`, `connection.details`,
     `connection.actions` and `connection.extra`. A disconnect confirmation and
     the how-to-connect section.
-- Settings: `MVP_ACCOUNTS_ASSISTANT = {"server_url_name": ...}`.
+- Settings: `MVP_ACCOUNTS_MCP_ENDPOINT`, the URL name of the project's MCP
+  endpoint, `"mcp"` by default. The AI assistant page finds the server through
+  it, for its address and its tools. (The prototype's code still calls it
+  `MVP_ACCOUNTS_ASSISTANT["server_url_name"]`.)
 - The project uses django-mcpz's own OAuth URLs, unchanged.
 - Demo: `demo/assistant.py`, an MCP server with one tool that reads and one
   that changes, mounted at `/mcp`.
@@ -90,10 +93,9 @@ models: it reads and revokes django-mcpz's own clients and tokens.
 
 Stories, in build order:
 
-1. **A developer adds assistant connections to a project.** The update to
-   django-mvp 0.48.0 first. Then the `mcp` extra,
+1. **A developer adds assistant connections to a project.** The `mcp` extra,
    the `mvp_accounts.integrations.mcp` app placed ahead of `django_mcpz.oauth`,
-   the URL include, the `MVP_ACCOUNTS_ASSISTANT` setting and the icon names.
+   the URL include, the `MVP_ACCOUNTS_MCP_ENDPOINT` setting and the icon names.
    Includes the amendment to `CONSTITUTION.md` Article XIV.
 2. **A person approves an assistant on the consent page.** django-mcpz's
    `authorize`, `base` and `error` templates on the entrance layout, with the
@@ -118,17 +120,21 @@ Stories, in build order:
    the consent page's `consent.access` block, documented with an example.
 
 **Depends on:** django-mcpz 1.2 or later and django-mvp 0.48.0 or later. The
-update to django-mvp 0.48.0 comes first, in story 1. That release brings:
+update to django-mvp 0.48.0 is merged before the build starts
+(https://github.com/django-mvp/django-mvp-accounts/pull/102). That release
+brings:
 
 - the list row's ⋯ menu with normal-size items for a mouse
   (https://github.com/django-mvp/django-mvp/pull/833).
 - the Account Center's named sections, which the AI assistant entry goes in
   (https://github.com/django-mvp/django-mvp/pull/830).
-- a breaking change: the mobile dock is removed. The demo's settings still
-  name the `"dock"` renderer (`mvp.renderers.MobileFooterNavRenderer`) and
-  must drop it.
+- a breaking change: the mobile dock is removed.
 
-No resolve work outside the feature.
+## Resolve work outside the feature
+
+- **Remove the `"dock"` renderer from the demo's settings**
+  (`mvp.renderers.MobileFooterNavRenderer`), which django-mvp 0.48.0 no
+  longer has. Not part of the feature: its own issue and resolve run.
 
 ## Shared pieces
 
@@ -143,11 +149,6 @@ No resolve work outside the feature.
   `c-mvp.list.row`, used on the AI assistant page (through
   `mvp_accounts/assistant/connection.html`) and on the disconnect page with
   `plain`. Built in story 3, reused in story 4.
-- **Time since, in one unit.** The `ago` filter in
-  `templatetags/mvp_accounts_assistant.py`. Django's `timesince` with
-  `depth=1` comes close but counts weeks and months, which Sam does not want.
-  Built in story 3.
-
 - **The list of tools.** The `assistant_tools` tag and
   `mvp_accounts/assistant/tools.html`, used on the AI assistant page and the
   consent page. Built in story 6.
@@ -209,8 +210,6 @@ person's tokens for one client.
   client twice is still one connection and disconnecting it revokes both.
 - Disconnecting goes through a confirmation page, like revoking an API token.
   The warning comes first, then the connection, then Cancel and Disconnect.
-- "Active" shows one unit only: minutes under an hour, hours under a day, then
-  days.
 - One line under the list: "Disconnect any assistants you don't recognise."
 - The demo's SQLite database runs in WAL mode with immediate transactions.
   allauth's user sessions write on every request and concurrent requests
@@ -224,23 +223,24 @@ Each with the story that does it properly.
   django-mcpz records no last use of an OAuth token. Story 3 either keeps this
   and words it honestly, or asks django-mcpz to record last use upstream.
 - **The tool list reads `server._tools`,** a private attribute of django-mcpz's
-  `MCPServer`. Story 6 asks django-mcpz for a public way to list the tools a
-  request may use, or calls its `tools/list` handling, before this ships.
+  `MCPServer`. Story 6 reads it through django-mcpz's own `tools/list`
+  handling instead. If that cannot work, Sam decides before anything is asked
+  of django-mcpz upstream.
 - **Tool titles** come from each tool's `title`. A project's tools need
   titles and descriptions written for the person, not the assistant. Story 6
   documents this.
 - **No tests.** Every story writes its own. The browser checks used for the
   prototype are a guide to what to cover: the hidden approvals, the badge per
   source, disconnect revoking both tokens, the empty state, the consent pages.
-- **No docs.** Story 1 documents the setup and the icon names. Story 6
+- **No docs.** Story 1 documents the setup and the icon names. Story 7
   documents extending a row and the consent page.
 - **The how-to-connect steps** for Claude, ChatGPT and command-line tools need
   checking against the current apps. Story 5.
 - **The icon names** `assistant` (`bi-stars`), `plug`, `published`,
   `local-agent` and `disconnect` (`bi-plug`) are mapped only in the demo's
   settings. Story 1 documents them for projects.
-- **No system check** for a missing `MVP_ACCOUNTS_ASSISTANT["server_url_name"]`.
-  Without it the how-to-connect section silently disappears. Story 5.
+- **No system check** for a `MVP_ACCOUNTS_MCP_ENDPOINT` that names no URL.
+  Without one the how-to-connect section silently disappears. Story 5.
 - **The demo's database settings** (WAL) are a demo fix. Story 1 decides
   whether the demo keeps them.
 
@@ -265,8 +265,13 @@ Each with the story that does it properly.
   person decide whether to keep it.
 - 2026-12-08, Sam: the row's avatar is the name's first letter and the
   assistant icon is sparkles, not a robot. Disconnect uses the plug icon.
-- 2026-12-09, Sam: "Active" in one unit only (minutes, hours, days), no weeks.
-  One help line under the list.
+- 2026-12-09, Sam: "Active" and "Connected" use Django's own time-since
+  display, as it renders. No filter of the package's own. One help line under
+  the list.
+- 2026-12-09, Sam: the setting is `MVP_ACCOUNTS_MCP_ENDPOINT`, the MCP
+  endpoint's URL name, `"mcp"` by default.
+- 2026-12-09, Sam: removing the demo's `"dock"` renderer is not a story of
+  this feature. It is its own resolve run.
 - 2026-12-08, Sam: a log of the assistant's changes, with undo, is not in
   scope. A project that needs one builds it and adds its page to the
   Integrations section.

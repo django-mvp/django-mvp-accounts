@@ -46,8 +46,8 @@ says so.
 | `django_mcpz/oauth/base.html` | 2 | nothing |
 | `django_mcpz/oauth/authorize.html` | 2 | the badge reads the shared mapping (T007); the tools block is added in story 6; the "Connected through" line reads `redirect_host`; `consent.access` block stays inside the form |
 | `django_mcpz/oauth/error.html` | 2 | nothing |
-| `cotton/mvp_accounts/assistant/connection.html` | 3 | the dropdown reads the shared mapping; the `ago` filter becomes `timesince` |
-| `mvp_accounts/assistant/connection.html` | 3 | nothing (the time-since change is in the component) |
+| `cotton/mvp_accounts/assistant/connection.html` | 3 | the dropdown reads the shared mapping; "Active" uses `timesince` and "Connected" shows the date; the badge button carries an `aria-label` naming the assistant |
+| `mvp_accounts/assistant/connection.html` | 3 | nothing (the time and date changes are in the component) |
 | `mvp_accounts/assistant/index.html` | 3 | comment rewritten to name the Integrations section; each story restores its own part of the file (see *Story order*) |
 | `mvp_accounts/assistant/disconnect.html` | 4 | nothing |
 | `mvp_accounts/assistant/how_to_connect.html` | 5 | its markup goes inline in `index.html`, unchanged (one caller) |

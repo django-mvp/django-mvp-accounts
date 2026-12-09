@@ -53,7 +53,8 @@ Each entry answers a question the plan needs; the planning notes are answered at
 - **R6 Live tokens.** An access token counts when `revoked_at` is null and `expires_at` is in the
   future; a refresh token when `revoked_at` and `used_at` are null and `expires_at` is in the future.
   A code with neither is never a connection.
-- **R7 Time since.** Django's `timesince` filter, as it renders; the package adds no filter.
+- **R7 Time since.** "Active" uses Django's `timesince` filter, as it renders; "Connected" is the
+  `date` filter with `DATETIME_FORMAT`. The package adds no filter.
 - **R8 What already exists.** See *What already exists* below.
 - **R9 Test settings.** `tests/settings.py` gains the two django-mcpz apps; a second settings file
   omits all three apps to prove the package works without them, as the repository does for allauth,
@@ -85,7 +86,7 @@ Each entry answers a question the plan needs; the planning notes are answered at
 
 | New piece | Searched | Found |
 |---|---|---|
-| Time since | Django | `timesince` filter. No new filter. |
+| Time since, date | Django | `timesince` and `date` filters. No new filter. |
 | Local host list | installed package | `django_mcpz.oauth.conf.LOCAL_HOSTS`. Imported. |
 | Finding the server from a path | installed package | `django_mcpz.oauth.discovery.resolve_mcp_server`. Used. |
 | Listing the tools | installed package | the server's own `tools/list` handling. Used through its view. |

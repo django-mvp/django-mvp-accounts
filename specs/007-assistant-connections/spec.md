@@ -65,8 +65,10 @@ django-mcpz (FR-003).
   this person's most recent token from this client was issued, which is when the assistant last
   signed in or refreshed. The page and the documentation present it as that. Nothing is asked of
   django-mcpz upstream for it.
-- Q: How are "Connected" and "Active" shown? → A: With Django's own time-since display, as it
-  renders, weeks and months included. The package adds no time filter of its own.
+- Q: How are "Connected" and "Active" shown? → A: "Connected" shows the date and time the
+  assistant connected, in the project's date and time format. "Active" shows Django's own
+  time-since display, as it renders, weeks and months included. The package adds no time filter
+  of its own.
 - Q: Where does a client's name come from, and how is that shown? → A: From what django-mcpz
   records: a client identified by the address of a metadata document is published by that
   document's host; a client that registered itself and only returns to the person's own computer
@@ -217,7 +219,8 @@ empty state.
    keep it, and names the host involved.
 8. **Given** a connection, **When** the row renders, **Then** "connected" is when its first
    approval was completed and "last active" is when this person's most recent token from that
-   client was issued, both shown with Django's own time-since display.
+   client was issued, with "connected" shown as a date and time and "last active" with Django's own time-since
+   display.
 9. **Given** a client that gave no name, **When** its row renders, **Then** it is named by the
    website it returns to.
 10. **Given** a person with no connections, **When** they open the page, **Then** it shows an empty
@@ -443,7 +446,8 @@ Each was checked against the code it depends on: django-mcpz 1.2.0's `oauth.view
 - **FR-012**: Each connection MUST show its name, its kind and host with an explanation the person
   can open, when it connected and when it was last active. "Connected" is when its first approval
   was completed; "last active" is when this person's most recent token from that client was
-  issued. Both MUST use Django's own time-since display. A client with no name MUST be named by
+  issued. "Connected" MUST show that date and time, and "last active" MUST use Django's own
+  time-since display. Each is in a `<time>` element whose `datetime` holds the full moment. A client with no name MUST be named by
   the website it returns to.
 - **FR-013**: Each connection MUST be drawn by the component `<c-mvp_accounts.assistant.connection>`,
   built on django-mvp's list row, with `badges`, `details` and `actions` slots, a default slot,

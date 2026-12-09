@@ -62,6 +62,14 @@ class TestConnectionComponent:
             connection.last_active_at,
         ]
 
+    def test_the_badge_button_is_named_for_the_assistant(
+        self, render, connection
+    ) -> None:
+        html = render(COMPONENT.format(attrs="/>"), connection=connection)
+
+        button = soup(html).select_one("[data-source] button")
+        assert connection.name in button["aria-label"]
+
     def test_it_offers_disconnect(self, render, connection) -> None:
         html = render(COMPONENT.format(attrs="/>"), connection=connection)
 

@@ -176,8 +176,7 @@ connections, `connected_at` and `last_active_at`, a client with no name named by
 
 The look, rows 4 to 6. The row's Disconnect link reverses a route that T012 adds, with `{% url ... as %}`, so it is empty until then. The component draws a `c-mvp.list.row` with slots `badges`, `details`,
 `actions`, the default slot and `plain`. The two filters of the prototype that turned a moment
-into "n days ago" are not carried across: "Connected" and "Active" are `{{ moment|timesince }}`
-with `ago` text from the translation as the prototype words it. `index.html` gets its connections
+into "n days ago" are not carried across: "Active" is `{{ moment|timesince }}` with `ago` text from the translation as the prototype words it, and "Connected" is the date and time, `{{ moment|date:"DATETIME_FORMAT" }}`. `index.html` gets its connections
 card and its empty state back, exactly as the prototype has them. `AssistantView` passes
 `connections` (acceptance 1, 10, 11). Tests: the demo's four rows by `data-` attribute, the empty
 state, the rest of the page rendering with none, the badge explanation present on each row, the

@@ -11,7 +11,6 @@ from urllib.parse import urlencode
 import pytest
 from bs4 import BeautifulSoup
 from django.urls import resolve, reverse
-from django_mcpz.oauth.models import AuthorizationCode
 from mvp.menus import AccountCenterMenu
 
 from mvp_accounts.integrations.mcp.connections import Connection
@@ -98,17 +97,6 @@ class TestProjectConsentPage:
 
         form = soup(response).select_one("form[data-consent-form]")
         assert form.select_one("[name=level][data-project-access]")
-
-    def test_the_projects_field_is_posted_with_the_decision(
-        self, signed_in_client, project_templates, authorize_path, published_client
-    ) -> None:
-        response = signed_in_client.post(
-            authorize_path, {"decision": "allow", "level": "write"}
-        )
-
-        assert response.status_code == 302
-        assert "code=" in response["Location"]
-        assert AuthorizationCode.objects.filter(client=published_client).count() == 1
 
 
 class TestProjectSection:

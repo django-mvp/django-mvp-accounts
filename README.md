@@ -557,6 +557,14 @@ computer, or a name the assistant gave itself, which comes with a warning) and t
 browser goes back to. It posts the person's choice to django-mcpz, which handles it. The error page
 links to the AI assistant page.
 
+`mvp_accounts.integrations.mcp.clients.ClientKind` decides where an assistant's name comes from, and
+the consent page and each connection's row read the same answer. `ClientKind.of(client,
+redirect_hosts)` returns `PUBLISHED` for a client whose ID is the address of a document its own site
+publishes, `LOCAL` for one that registered itself and returns only to hosts django-mcpz counts as
+local (`localhost`, `127.0.0.1`, `::1`), and `SELF_REGISTERED` for any other. A client with no
+redirect host is self-registered. `ClientKind.publisher(client)` returns the host that serves a
+published client's document.
+
 A project that offers a choice of access fills the `consent.access` block, which sits inside the
 form. Extend the consent page in your own `templates/django_mcpz/oauth/authorize.html`:
 

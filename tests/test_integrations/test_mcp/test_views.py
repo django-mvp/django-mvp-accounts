@@ -14,6 +14,10 @@ from tests.test_integrations.test_mcp.test_connections import approve, issue
 from tests.test_integrations.test_mcp.test_servers import build_server
 
 
+def soup_of(response) -> BeautifulSoup:
+    return BeautifulSoup(response.content, "html.parser")
+
+
 class TestAssistantView:
     def test_someone_not_signed_in_is_sent_to_sign_in(self, client, db) -> None:
         path = reverse("account_assistant")
@@ -44,11 +48,11 @@ class TestAssistantViewConnections:
 
         response = signed_in_client.get(reverse("account_assistant"))
 
-        rows = BeautifulSoup(response.content, "html.parser").select(
-            "[data-connection]"
-        )
+        page = soup_of(response)
+        rows = page.select("[data-connections-list] [data-connection]")
         assert [row["id"] for row in rows] == [f"connection-{c.pk}" for c in clients]
         assert [c.client for c in response.context["connections"]] == clients
+        assert not soup_of(response).select("[data-empty]")
 
     def test_another_persons_connection_is_not_a_row(self, signed_in_client) -> None:
         issue(approve(UserFactory(), ClientFactory()))
@@ -66,6 +70,7 @@ class TestAssistantViewConnections:
         soup = BeautifulSoup(response.content, "html.parser")
         assert response.status_code == 200
         assert soup.select("[data-connections]")
+        assert soup.select("[data-empty]")
         assert not soup.select("[data-connections-list]")
 
 
@@ -95,7 +100,14 @@ class TestDisconnectView:
 
         soup = BeautifulSoup(response.content, "html.parser")
         assert response.status_code == 200
-        assert soup.select("[data-confirm-disconnect]")
+        [form] = [
+            f
+            for f in soup.select("form[method=post]")
+            if f.select("[data-confirm-disconnect]")
+        ]
+        assert form["action"] == path
+        assert form.select("button[type=submit]")
+        assert soup.select("[data-disconnect-warning]")
         assert soup.select(f"#connection-{mcp_client.pk}")
         assert not soup.select("[data-disconnect]")
         assert "no-store" in response["Cache-Control"]
@@ -109,11 +121,8 @@ class TestDisconnectView:
 
         response = signed_in_client.get(path)
 
-        hrefs = [
-            a.get("href")
-            for a in BeautifulSoup(response.content, "html.parser").select("a")
-        ]
-        assert reverse("account_assistant") in hrefs
+        [cancel] = soup_of(response).select("a[data-cancel]")
+        assert cancel["href"] == reverse("account_assistant")
 
     def test_post_revokes_and_returns_to_the_page_with_a_success_message(
         self, signed_in_client, connected

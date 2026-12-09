@@ -64,6 +64,15 @@ class TestProjectRow:
             ]
 
 
+class TestProjectAssistantPage:
+    def test_the_projects_section_is_on_the_page(
+        self, signed_in_client, project_templates
+    ) -> None:
+        response = signed_in_client.get(reverse("account_assistant"))
+
+        assert soup(response).select("[data-project-section]")
+
+
 class TestProjectConsentPage:
     @pytest.fixture
     def authorize_path(self, published_client):

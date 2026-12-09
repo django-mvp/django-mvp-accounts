@@ -10,44 +10,13 @@ from django_mcpz.oauth.auth import oauth_auth
 from mvp_accounts.integrations.mcp.clients import ClientKind
 from mvp_accounts.integrations.mcp.connections import Connection
 from tests.factories import (
-    AccessTokenFactory,
-    AuthorizationCodeFactory,
+    DAY,
+    HOUR,
     ClientFactory,
-    RefreshTokenFactory,
     UserFactory,
+    approve,
+    issue,
 )
-
-HOUR = timedelta(hours=1)
-DAY = timedelta(days=1)
-
-
-def approve(user, client, *, exchanged=True, created_at=None, redirect_uri=None):
-    """Approve ``client`` for ``user`` and, by default, exchange the code."""
-    when = created_at or timezone.now() - DAY
-    fields = {"redirect_uri": redirect_uri} if redirect_uri else {}
-    return AuthorizationCodeFactory(
-        user=user,
-        client=client,
-        created_at=when,
-        used_at=when if exchanged else None,
-        **fields,
-    )
-
-
-def issue(code, *, created_at=None, **fields):
-    """Issue an access token and its refresh token from ``code``."""
-    when = created_at or timezone.now() - HOUR
-    access = AccessTokenFactory(
-        user=code.user, client=code.client, code=code, created_at=when, **fields
-    )
-    refresh = RefreshTokenFactory(
-        user=code.user,
-        client=code.client,
-        code=code,
-        access_token=access,
-        created_at=when,
-    )
-    return access, refresh
 
 
 @pytest.fixture
@@ -304,7 +273,7 @@ class TestDisconnect:
     def test_the_revoked_access_token_is_refused_by_the_mcp_server_check(
         self, person, rf
     ) -> None:
-        access, _refresh = issue(approve(person, ClientFactory()))
+        access, refresh = issue(approve(person, ClientFactory()))
         request = rf.get(
             "/mcp", secure=True, HTTP_AUTHORIZATION=f"Bearer {access.value}"
         )
@@ -320,7 +289,7 @@ class TestDisconnect:
     def test_the_revoked_refresh_token_cannot_be_exchanged(
         self, person, client
     ) -> None:
-        _access, refresh = issue(approve(person, ClientFactory()))
+        refresh = issue(approve(person, ClientFactory()))[1]
         connection = Connection.get(person, refresh.client.pk)
         data = {
             "grant_type": "refresh_token",

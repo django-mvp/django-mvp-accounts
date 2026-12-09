@@ -81,11 +81,11 @@ class TestWithoutMcp:
         assert result["imported"] == []
 
     def test_the_account_center_renders(self, result) -> None:
-        status, _page = result["account_center"]
+        status = result["account_center"][0]
         assert status == 200
 
     def test_the_account_center_has_no_assistant_entry(self, result) -> None:
-        _status, page = result["account_center"]
+        page = result["account_center"][1]
         assert f'href="{ASSISTANT_PATH}"' not in page
 
 

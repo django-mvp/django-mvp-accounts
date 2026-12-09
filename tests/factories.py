@@ -3,6 +3,7 @@
 import os
 from datetime import timedelta
 from importlib import import_module
+from pathlib import Path
 
 import factory
 from allauth.account.models import EmailAddress
@@ -21,12 +22,14 @@ from django.contrib.auth import (
 )
 from django.utils import timezone
 from django_mcpz import tokens
+from django_mcpz.oauth.auth import oauth_auth
 from django_mcpz.oauth.models import (
     AccessToken,
     AuthorizationCode,
     Client,
     RefreshToken,
 )
+from django_mcpz.server import Icon, MCPServer
 from factory.django import DjangoModelFactory
 from fido2 import cbor
 from fido2.utils import websafe_encode
@@ -36,6 +39,9 @@ from knox.models import get_token_model
 from demo.models import PhoneNumber
 
 PASSWORD = "password"
+HOUR = timedelta(hours=1)
+DAY = timedelta(days=1)
+README = Path(__file__).parents[1] / "README.md"
 
 
 def registration_response(passkey: bool) -> dict:
@@ -292,3 +298,80 @@ class RefreshTokenFactory(AccessTokenFactory):
     )
     expires_at = factory.LazyFunction(lambda: timezone.now() + timedelta(days=30))
     used_at = None
+
+
+def approve(user, client, *, exchanged=True, created_at=None, redirect_uri=None):
+    """Approve ``client`` for ``user`` and, by default, exchange the code."""
+    when = created_at or timezone.now() - DAY
+    fields = {"redirect_uri": redirect_uri} if redirect_uri else {}
+    return AuthorizationCodeFactory(
+        user=user,
+        client=client,
+        created_at=when,
+        used_at=when if exchanged else None,
+        **fields,
+    )
+
+
+def issue(code, *, created_at=None, **fields):
+    """Issue an access token and its refresh token from ``code``."""
+    when = created_at or timezone.now() - HOUR
+    access = AccessTokenFactory(
+        user=code.user, client=code.client, code=code, created_at=when, **fields
+    )
+    refresh = RefreshTokenFactory(
+        user=code.user,
+        client=code.client,
+        code=code,
+        access_token=access,
+        created_at=when,
+    )
+    return access, refresh
+
+
+def build_server(title: str | None = "Notes") -> MCPServer:
+    """Return a server behind the OAuth check, with an icon, and four tools."""
+    server = MCPServer(
+        name="notes",
+        title=title,
+        version="1",
+        auth=oauth_auth,
+        icons=[Icon(path="/icon.png")],
+    )
+
+    @server.tool(
+        title="Read notes",
+        description="Lists notes.",
+        read_only=True,
+        icons=[Icon(path="/read.png")],
+    )
+    def read_notes(request) -> dict:
+        return {}
+
+    @server.tool(description="Adds a note.")
+    def add_note(request) -> dict:
+        return {}
+
+    @server.tool(title="Staff only", description="Hidden.", permission=lambda r: False)
+    def staff_only(request) -> dict:
+        return {}
+
+    return server
+
+
+def entry_of(menu, name: str):
+    """Return the visible entry called ``name`` and the section it is drawn in."""
+    for child in menu.visible_children:
+        if child.name == name:
+            return child, None
+        for entry in child.visible_children:
+            if entry.name == name:
+                return entry, child
+    raise AssertionError(f"no entry called {name}")
+
+
+def readme_example(heading: str) -> str:
+    """Return the first fenced block under the README heading ``heading``."""
+    text = README.read_text()
+    after = text.split(f"#### {heading}\n", 1)[1]
+    return after.split("```", 2)[1].split("\n", 1)[1]

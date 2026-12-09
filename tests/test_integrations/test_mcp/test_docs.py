@@ -15,6 +15,7 @@ from mvp.menus import AccountCenterMenu
 
 import mvp_accounts.integrations.mcp as mcp_app
 from demo import settings as demo_settings
+from tests.factories import readme_example
 
 TEMPLATES = Path(mcp_app.__file__).parent / "templates"
 LITERAL_NAME = re.compile(r'(?:<c-icon\s+name|\bicon)="([\w-]+)"')
@@ -44,7 +45,6 @@ class TestIconNames:
         assert name in demo_settings.EASY_ICONS["default"]["icons"]
 
 
-README = Path(mcp_app.__file__).parents[3] / "README.md"
 OVERRIDES = Path(__file__).parents[2] / "templates_mcp_override"
 BLOCK = re.compile(r"{%\s*block\s+([\w.]+)")
 EXTENDS = re.compile(r'{%\s*extends\s+"([^"]+)"')
@@ -55,13 +55,6 @@ EXAMPLES = {
     "consent": "Add a choice to the consent page",
     "section": "Add a page to the Integrations section",
 }
-
-
-def readme_example(heading: str) -> str:
-    """Return the first fenced block under the README heading ``heading``."""
-    text = README.read_text()
-    after = text.split(f"#### {heading}\n", 1)[1]
-    return after.split("```", 2)[1].split("\n", 1)[1]
 
 
 def package_blocks() -> set[str]:

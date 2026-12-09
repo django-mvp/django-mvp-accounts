@@ -16,10 +16,14 @@ from mvp.menus import AccountCenterMenu
 
 from mvp_accounts.integrations.mcp.connections import Connection
 from mvp_accounts.menus import AccountEntry
-from tests.factories import ClientFactory, UserFactory
-from tests.test_integrations.test_mcp.test_connections import approve, issue
-from tests.test_integrations.test_mcp.test_docs import readme_example
-from tests.test_integrations.test_mcp.test_menus import entry_of
+from tests.factories import (
+    ClientFactory,
+    UserFactory,
+    approve,
+    entry_of,
+    issue,
+    readme_example,
+)
 
 OVERRIDES = Path(__file__).parents[2] / "templates_mcp_override"
 CHALLENGE = "a" * 43

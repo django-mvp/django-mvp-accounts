@@ -9,9 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from mvp_accounts.integrations.mcp import servers
-from tests.factories import ClientFactory, UserFactory
-from tests.test_integrations.test_mcp.test_connections import approve, issue
-from tests.test_integrations.test_mcp.test_servers import build_server
+from tests.factories import ClientFactory, UserFactory, approve, build_server, issue
 
 
 def soup_of(response) -> BeautifulSoup:
@@ -116,7 +114,7 @@ class TestDisconnectView:
             assert token.revoked_at is None
 
     def test_cancel_leads_back_to_the_page(self, signed_in_client, connected) -> None:
-        mcp_client, _tokens = connected
+        mcp_client = connected[0]
         path = reverse("account_assistant_disconnect", args=[mcp_client.pk])
 
         response = signed_in_client.get(path)

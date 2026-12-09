@@ -14,8 +14,7 @@ from django.urls import reverse
 from django_mcpz.oauth.models import AuthorizationCode
 
 from mvp_accounts.integrations.mcp import servers
-from tests.factories import ClientFactory
-from tests.test_integrations.test_mcp.test_servers import build_server
+from tests.factories import ClientFactory, build_server
 
 CHALLENGE = "a" * 43
 

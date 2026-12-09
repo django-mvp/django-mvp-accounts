@@ -13,8 +13,7 @@ from django.template import engines
 from django.template.loader import render_to_string
 
 from mvp_accounts.integrations.mcp.connections import Connection
-from tests.factories import UserFactory
-from tests.test_integrations.test_mcp.test_connections import approve, issue
+from tests.factories import UserFactory, approve, issue
 
 COMPONENT = "<c-mvp_accounts.assistant.connection :connection='connection' {attrs}>"
 EXTENDING = (

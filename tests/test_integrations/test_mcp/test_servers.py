@@ -13,11 +13,11 @@ from django_mcpz.oauth.models import (
     Client,
     RefreshToken,
 )
-from django_mcpz.server import Icon, MCPServer
+from django_mcpz.server import MCPServer
 
 import mvp_accounts.integrations.mcp as mcp_app
 from mvp_accounts.integrations.mcp import servers
-from tests.factories import UserFactory
+from tests.factories import UserFactory, build_server
 
 
 class TestEndpointName:
@@ -69,36 +69,6 @@ class TestConfiguredServerDetails:
 
 
 HOST = "assistant.example.org"
-
-
-def build_server(title: str | None = "Notes") -> MCPServer:
-    """Return a server behind the OAuth check, with an icon, and four tools."""
-    server = MCPServer(
-        name="notes",
-        title=title,
-        version="1",
-        auth=oauth_auth,
-        icons=[Icon(path="/icon.png")],
-    )
-
-    @server.tool(
-        title="Read notes",
-        description="Lists notes.",
-        read_only=True,
-        icons=[Icon(path="/read.png")],
-    )
-    def read_notes(request) -> dict:
-        return {}
-
-    @server.tool(description="Adds a note.")
-    def add_note(request) -> dict:
-        return {}
-
-    @server.tool(title="Staff only", description="Hidden.", permission=lambda r: False)
-    def staff_only(request) -> dict:
-        return {}
-
-    return server
 
 
 @pytest.fixture

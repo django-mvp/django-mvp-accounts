@@ -17,8 +17,6 @@ from django_mcpz.server import (
     PROTOCOL_VERSION,
 )
 
-logger = logging.getLogger(__name__)
-
 
 def endpoint_name() -> str:
     """Return the URL name of the project's MCP endpoint.
@@ -90,14 +88,16 @@ class ConfiguredServer:
         try:
             response = listing(self.listing_request(request, path))
             if response.status_code != HTTPStatus.OK:
-                logger.warning(
+                logging.getLogger(__name__).warning(
                     "The tool listing for %s answered %s.", path, response.status_code
                 )
                 return []
             answer = json.loads(response.content)
             return [self.describe(tool) for tool in answer["result"]["tools"]]
         except Exception:
-            logger.warning("The tool listing for %s failed.", path, exc_info=True)
+            logging.getLogger(__name__).warning(
+                "The tool listing for %s failed.", path, exc_info=True
+            )
             return []
 
     def listing_request(self, request: HttpRequest, path: str) -> HttpRequest:

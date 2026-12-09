@@ -42,10 +42,6 @@ TEMPLATES[0]["DIRS"] = [BASE_DIR / "tests" / "templates"]  # noqa: F405
 INSTALLED_APPS = [
     *INSTALLED_APPS,  # noqa: F405
     "allauth.socialaccount.providers.github",
-    # Ahead of django_mcpz.oauth, so its consent pages are the ones found.
-    "mvp_accounts.integrations.mcp",
-    "django_mcpz",
-    "django_mcpz.oauth",
 ]
 
 SOCIALACCOUNT_PROVIDERS = {

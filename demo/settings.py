@@ -34,6 +34,9 @@ INSTALLED_APPS = [
     # Ahead of allauth so its layouts and elements win, and ahead of mvp so its
     # Account Center overview is the one Django finds first.
     "mvp_accounts",
+    # The consent page and the AI assistant pages. Ahead of django_mcpz.oauth,
+    # so its consent and error templates are the ones Django finds.
+    "mvp_accounts.integrations.mcp",
     "allauth",
     "allauth.account",
     "allauth.socialaccount",
@@ -59,6 +62,9 @@ INSTALLED_APPS = [
     "knox",
     # Stores each person's preferences, which django-mvp's preferences page edits.
     "object_preferences",
+    # The demo's MCP server, and its OAuth authorization server.
+    "django_mcpz",
+    "django_mcpz.oauth",
     "mvp",
     "daisy_cotton",
     # Stacks the header, body and footer of django-mvp's cards and dialogs.
@@ -133,6 +139,13 @@ DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": BASE_DIR / "demo.sqlite3",
+        # allauth's user sessions write on every request, so concurrent
+        # requests need WAL and a write lock taken up front.
+        "OPTIONS": {
+            "init_command": "PRAGMA journal_mode=WAL;",
+            "transaction_mode": "IMMEDIATE",
+            "timeout": 20,
+        },
     }
 }
 
@@ -210,6 +223,11 @@ EASY_ICONS = {
             "dummy": "bi bi-person-badge",
             # Names the AI assistant pages draw; a project maps them to its pack.
             "assistant": "bi bi-stars",
+            "plug": "bi bi-plug",
+            "tools": "bi bi-tools",
+            "published": "bi bi-patch-check",
+            "local-agent": "bi bi-terminal",
+            "disconnect": "bi bi-plug",
         },
     },
 }

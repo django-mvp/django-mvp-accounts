@@ -7,7 +7,7 @@ project keeps only the pages a person is meant to open.
 
 from allauth.account.decorators import verified_email_required
 from django.http import HttpResponse
-from django.urls import include, path
+from django.urls import path
 
 from demo.urls import urlpatterns as demo_urlpatterns
 
@@ -21,8 +21,6 @@ def members_only(request):
 urlpatterns = [
     *demo_urlpatterns,
     path("members-only/", members_only, name="members_only"),
-    path("account/assistant/", include("mvp_accounts.integrations.mcp.urls")),
-    path("oauth/", include("django_mcpz.oauth.urls")),
 ]
 
 __all__ = ["urlpatterns"]

@@ -11,7 +11,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Max, Q
 from django.utils import timezone
 from django_mcpz.oauth.models import (
     AccessToken,
@@ -111,15 +111,20 @@ class Connection:
                 )
             elif host not in connection.redirect_hosts:
                 connection.redirect_hosts.append(host)
-        for connection in by_client.values():
-            newest = (
-                access.filter(client=connection.client).order_by("-created_at").first()
-                or refresh.filter(client=connection.client)
-                .order_by("-created_at")
-                .first()
-            )
+        newest_access = dict(
+            access.values("client")
+            .annotate(newest=Max("created_at"))
+            .values_list("client", "newest")
+        )
+        newest_refresh = dict(
+            refresh.values("client")
+            .annotate(newest=Max("created_at"))
+            .values_list("client", "newest")
+        )
+        for client_id, connection in by_client.items():
+            newest = newest_access.get(client_id) or newest_refresh.get(client_id)
             if newest is not None:
-                connection.last_active_at = newest.created_at
+                connection.last_active_at = newest
         return sorted(by_client.values(), key=lambda c: c.connected_at, reverse=True)
 
     @classmethod

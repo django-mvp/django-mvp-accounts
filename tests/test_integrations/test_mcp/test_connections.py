@@ -3,6 +3,8 @@
 from datetime import timedelta
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 from django_mcpz.oauth.auth import oauth_auth
@@ -113,6 +115,20 @@ class TestMoments:
         [connection] = Connection.for_user(person)
 
         assert connection.last_active_at == newest
+
+
+class TestQueryCount:
+    def test_the_queries_do_not_grow_with_the_number_of_assistants(
+        self, person, django_assert_num_queries
+    ) -> None:
+        issue(approve(person, ClientFactory()))
+        with CaptureQueriesContext(connection) as one:
+            Connection.for_user(person)
+        for _ in range(2):
+            issue(approve(person, ClientFactory()))
+
+        with django_assert_num_queries(len(one)):
+            assert len(Connection.for_user(person)) == 3
 
 
 class TestGet:

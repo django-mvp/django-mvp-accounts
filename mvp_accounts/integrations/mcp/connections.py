@@ -7,8 +7,10 @@ it is never a connection.
 
 from dataclasses import dataclass, field
 from datetime import datetime
+from typing import Any
 from urllib.parse import urlsplit
 
+from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 from django_mcpz.oauth.models import (
@@ -29,12 +31,14 @@ class Connection:
 
     Attributes:
         client: The OAuth client.
+        user: The person who connected it.
         connected_at: When the person's first approval of the client was completed.
         last_active_at: When the person's newest token from the client was issued.
         redirect_hosts: Each host the person was sent back to, once each.
     """
 
     client: Client
+    user: Any
     connected_at: datetime
     last_active_at: datetime
     redirect_hosts: list[str] = field(default_factory=list)
@@ -100,6 +104,7 @@ class Connection:
                 connected = code.used_at or code.created_at
                 by_client[code.client_id] = cls(
                     client=code.client,
+                    user=user,
                     connected_at=connected,
                     last_active_at=connected,
                     redirect_hosts=[host],
@@ -121,3 +126,16 @@ class Connection:
     def get(cls, user, pk) -> "Connection | None":
         """Return the person's connection to the client with key ``pk``, if any."""
         return next((c for c in cls.for_user(user) if c.pk == int(pk)), None)
+
+    def disconnect(self) -> None:
+        """Revoke every live token this client holds for the person.
+
+        An access or refresh token that was already revoked keeps its first
+        time. Nothing else is written.
+        """
+        now = timezone.now()
+        with transaction.atomic():
+            for model in (AccessToken, RefreshToken):
+                model.objects.filter(
+                    user=self.user, client=self.client, revoked_at__isnull=True
+                ).update(revoked_at=now)

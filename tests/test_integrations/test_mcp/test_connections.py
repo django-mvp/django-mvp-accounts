@@ -3,7 +3,9 @@
 from datetime import timedelta
 
 import pytest
+from django.urls import reverse
 from django.utils import timezone
+from django_mcpz.oauth.auth import oauth_auth
 
 from mvp_accounts.integrations.mcp.clients import ClientKind
 from mvp_accounts.integrations.mcp.connections import Connection
@@ -225,3 +227,110 @@ class TestConnection:
 
         assert connection.kind is ClientKind.SELF_REGISTERED
         assert connection.publisher == ""
+
+
+class TestDisconnect:
+    def test_every_token_of_both_approvals_is_revoked(self, person) -> None:
+        client = ClientFactory()
+        tokens = [token for _ in range(2) for token in issue(approve(person, client))]
+
+        Connection.get(person, client.pk).disconnect()
+
+        for token in tokens:
+            token.refresh_from_db()
+            assert token.revoked_at is not None
+        assert Connection.for_user(person) == []
+
+    def test_another_clients_tokens_are_untouched(self, person) -> None:
+        client, other = ClientFactory(), ClientFactory()
+        issue(approve(person, client))
+        kept = issue(approve(person, other))
+
+        Connection.get(person, client.pk).disconnect()
+
+        for token in kept:
+            token.refresh_from_db()
+            assert token.revoked_at is None
+
+    def test_another_persons_tokens_for_the_same_client_are_untouched(
+        self, person
+    ) -> None:
+        client = ClientFactory()
+        issue(approve(person, client))
+        kept = issue(approve(UserFactory(), client))
+
+        Connection.get(person, client.pk).disconnect()
+
+        for token in kept:
+            token.refresh_from_db()
+            assert token.revoked_at is None
+
+    def test_a_token_already_revoked_keeps_its_first_time(self, person) -> None:
+        client = ClientFactory()
+        first = timezone.now() - DAY
+        access, refresh = issue(approve(person, client))
+        type(access).objects.filter(pk=access.pk).update(revoked_at=first)
+        connection = Connection.get(person, client.pk)
+
+        connection.disconnect()
+
+        access.refresh_from_db()
+        refresh.refresh_from_db()
+        assert access.revoked_at == first
+        assert refresh.revoked_at is not None
+
+    def test_it_writes_nothing_but_the_revocation_time(self, person) -> None:
+        client = ClientFactory()
+        code = approve(person, client)
+        access, refresh = issue(code)
+        before = {
+            model: list(model.objects.order_by("pk").values())
+            for model in (type(access), type(refresh), type(code), type(client))
+        }
+        connection = Connection.get(person, client.pk)
+
+        connection.disconnect()
+
+        for model, rows in before.items():
+            after = list(model.objects.order_by("pk").values())
+            changed = {
+                key
+                for old, new in zip(rows, after, strict=True)
+                for key in old
+                if old[key] != new[key]
+            }
+            assert changed <= {"revoked_at"}
+
+    def test_the_revoked_access_token_is_refused_by_the_mcp_server_check(
+        self, person, rf
+    ) -> None:
+        access, _refresh = issue(approve(person, ClientFactory()))
+        request = rf.get(
+            "/mcp", secure=True, HTTP_AUTHORIZATION=f"Bearer {access.value}"
+        )
+        assert oauth_auth(request) is None
+
+        Connection.get(person, access.client.pk).disconnect()
+
+        request = rf.get(
+            "/mcp", secure=True, HTTP_AUTHORIZATION=f"Bearer {access.value}"
+        )
+        assert oauth_auth(request).status_code == 401
+
+    def test_the_revoked_refresh_token_cannot_be_exchanged(
+        self, person, client
+    ) -> None:
+        _access, refresh = issue(approve(person, ClientFactory()))
+        connection = Connection.get(person, refresh.client.pk)
+        data = {
+            "grant_type": "refresh_token",
+            "client_id": refresh.client.client_id,
+            "refresh_token": refresh.value,
+        }
+        url = reverse("django_mcpz_oauth:token")
+
+        connection.disconnect()
+
+        response = client.post(url, data)
+        assert response.status_code == 400
+        assert response.json()["error"] == "invalid_grant"

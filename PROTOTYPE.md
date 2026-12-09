@@ -147,8 +147,8 @@ All checked at 390 and 1280 pixels wide.
 - 2026-12-08, Sam: each connection is a component a project can change or
   extend. Badges are `c-badge`, with no component of their own. No "Returns
   to" line on a row: the badge carries the host, and pressing it explains.
-  "Local agent", not "On this computer". "Reports back to" wherever the
-  redirect host is named. The row's avatar is the name's first letter, and the
+  "Local agent", not "On this computer". "Connected through" wherever the
+  redirect host is named: the assistant works from that website. The row's avatar is the name's first letter, and the
   assistant icon is sparkles, not a robot.
 - 2026-12-08, Sam: a log of the assistant's changes, with undo, is not in
   scope. A project that needs one builds it and adds its page to the

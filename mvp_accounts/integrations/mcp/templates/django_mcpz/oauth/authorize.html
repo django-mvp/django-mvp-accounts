@@ -29,9 +29,9 @@
       </div>
       <p class="text-sm opacity-70 break-words" data-redirect-host>
         {% if redirect_is_local %}
-          {% blocktrans trimmed with host=redirect_host %}Reports back to <strong>{{ host }}</strong> on the computer you're using{% endblocktrans %}
+          {% trans "Runs on the computer you're using" %}
         {% else %}
-          {% blocktrans trimmed with host=redirect_host %}Reports back to <strong>{{ host }}</strong>{% endblocktrans %}
+          {% blocktrans trimmed with host=redirect_host %}Connected through <strong>{{ host }}</strong>{% endblocktrans %}
         {% endif %}
       </p>
     </div>
@@ -41,8 +41,8 @@
     <c-alert variant="warning" soft icon="warning">
       <span>
         {% blocktrans trimmed %}
-          We could not confirm this assistant's name. It registered itself with a name of its own choosing.
-          Only carry on if you started connecting it and you expect the site above.
+          We could not confirm this assistant's name.
+          Only carry on if you started connecting it and you recognise the website above.
         {% endblocktrans %}
       </span>
     </c-alert>

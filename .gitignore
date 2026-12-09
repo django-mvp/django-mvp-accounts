@@ -63,3 +63,5 @@ env.bak/
 venv.bak/
 
 dist
+*.sqlite3-wal
+*.sqlite3-shm

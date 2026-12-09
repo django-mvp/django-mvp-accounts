@@ -550,6 +550,13 @@ and when it was last active. django-mcpz does not record each time a token is us
 is when the person's newest token from that assistant was issued, which is when the assistant last
 signed in or refreshed. It can be later than the assistant's last request and never earlier.
 
+`mvp_accounts.integrations.mcp.connections.Connection` is one connected assistant.
+`Connection.for_user(user)` returns the person's connections, newest first, and
+`Connection.get(user, pk)` returns the one to the client with that key, or `None`. A connection has
+the `client`, its `name` (the host it returns to when it gave none), `kind`, `publisher`,
+`redirect_hosts`, `connected_at` and `last_active_at`. A client counts when the person holds an
+unrevoked, unexpired access token from it, or an unrevoked, unused, unexpired refresh token.
+
 The page lists each connection as a row, drawn by the `<c-mvp_accounts.assistant.connection>`
 component, which takes the connection as `:connection`. Its slots are `badges`, for more badges
 after the name, `details`, for more facts on the row's last line, and `actions`, for more actions

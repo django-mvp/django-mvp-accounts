@@ -542,6 +542,9 @@ and there is no `request.mcp_token`, so a rule that should hide a tool belongs i
 permission, and a permission that reads the token leaves the list out. No token is issued and nothing
 is written to django-mcpz's tables.
 
+A restriction set on the whole server in its `auth` callable is not applied to this list, so the page
+shows every signed-in person each tool that the tool's own permission admits.
+
 The page reads the signed-in person from the request, so `django.template.context_processors.request`
 must be in your template engine's `context_processors`. django-mvp's own setup already has it.
 
@@ -667,6 +670,11 @@ Extend django-mcpz's consent page in your own `templates/django_mcpz/oauth/autho
   </select>
 {% endblock consent.access %}
 ```
+
+django-mcpz's authorize view reads only the `decision` field and ignores every other field in the
+form. The `level` field above is therefore not access control. A project that offers a choice must
+read the field in its own view, placed in front of django-mcpz's authorize URL, and enforce the
+choice in its own tool permissions.
 
 #### Add a page to the Integrations section
 

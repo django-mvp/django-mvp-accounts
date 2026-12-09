@@ -265,8 +265,8 @@ Each with the story that does it properly.
   person decide whether to keep it.
 - 2026-12-08, Sam: the row's avatar is the name's first letter and the
   assistant icon is sparkles, not a robot. Disconnect uses the plug icon.
-- 2026-12-09, Sam: "Active" and "Connected" use Django's own time-since
-  display, as it renders. No filter of the package's own. One help line under
+- 2026-12-09, Sam: "Active" uses Django's own time-since display, as it
+  renders. No filter of the package's own. "Connected" shows the date. One help line under
   the list.
 - 2026-12-09, Sam: the setting is `MVP_ACCOUNTS_MCP_ENDPOINT`, the MCP
   endpoint's URL name, `"mcp"` by default.

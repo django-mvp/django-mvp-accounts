@@ -1,0 +1,106 @@
+# Decisions — 007 AI assistant connections
+
+The issue was specified without a round of questions to the maintainer. The prototype on the
+`prototype-assistant-connections` branch and the decisions recorded in its `PROTOTYPE.md` were
+already agreed with him. Each place where the issue and the prototype were silent is listed here
+with the reading chosen.
+
+## The reading the specification is built on
+
+A signed-in person connects their own AI assistant to their account on a project that serves an MCP
+server with django-mcpz. They approve it on django-mcpz's consent page, drawn on the project's
+entrance layout and identifying how the assistant identified itself. They see their connected
+assistants on an AI assistant page in the Account Center's Integrations section, disconnect any of
+them through a confirmation page, find out how to connect one, and see what a connected assistant
+can do. A developer turns it on with the `mcp` extra, the `mvp_accounts.integrations.mcp` app, one
+URL include and the `MVP_ACCOUNTS_MCP_ENDPOINT` setting, and extends the row and the consent page
+through templates and slots. No models: django-mcpz's clients and tokens are read and revoked. The
+work serves G2 and G3. No roadmap item covers it, and no sibling feature request overlaps it.
+
+## D1 — Seven stories, kept as the prototype lists them
+
+The prototype's "Features" section lists seven stories in build order. Each is a distinct thing a
+person sets out to do: approve, see, disconnect, find out how to connect, see what an assistant can
+do; and for a developer, turn it on and extend it. Settings, safeguards and variants (the badge's
+three kinds, the empty state, the system check, the copy control) are scenarios under them, not
+stories. The developer's and the site user's stories stay separate.
+
+## D2 — "Last active" is when the newest token was issued, and nothing is asked upstream
+
+django-mcpz records no use of an OAuth access token. `Client.last_used_at` exists but is per client,
+not per person, and is "when a token was last issued to the client". The page shows, per person and
+client, when the person's newest token from that client was issued, which is when the assistant last
+signed in or refreshed, and the README says so (FR-012, FR-022). Asking django-mcpz to record use
+per token was the prototype's other option. Not chosen: the honest reading is enough for a person
+deciding whether to keep a connection, and the maintainer has asked that nothing be asked of django-mcpz upstream.
+
+## D3 — The tool list goes through django-mcpz's own tool listing
+
+The prototype read `server._tools`. The requirement is the tools the server lists for this person
+(FR-018), read through its own listing. In django-mcpz 1.2.0 the only public way to that listing is
+the server view itself, which authenticates with the server's `auth` callable before it handles
+`tools/list` and checks the protocol headers. That is possible in-process without a private
+attribute (a request built for the signed-in person, a JSON-RPC `tools/list` message, the server's
+`auth` and protocol checks satisfied through its public constructor argument and headers), and
+planning picks the mechanism. It is reported at the specification gate as a risk rather than ruled
+impossible. Nothing is asked of django-mcpz upstream.
+
+## D4 — A missing MCP endpoint hides two sections and warns at start-up
+
+The prototype silently dropped the how-to-connect section when the URL name did not resolve. The
+spec keeps the page working (list and disconnect need no server) and adds a Django system check
+warning (FR-004), as the prototype's "Faked or skipped" list asked of story 5. The tool list on the
+AI assistant page is also absent then, since it reads the same server.
+
+## D5 — The system check belongs to story 1, the visible effect to story 5
+
+The setting is introduced in story 1, so its check is a story 1 scenario. Story 5 covers what the
+person sees when it does not resolve.
+
+## D6 — The constitution amendment also names django-mcpz in Article XII
+
+Article XIV is amended as the issue says. Article XII lists the upstream packages that do the work,
+so django-mcpz joins that list in the same amendment (FR-003). The version is bumped by the
+constitution's own rules: the build decides between MINOR and MAJOR from how much of Article XIV's
+meaning changes.
+
+## D7 — An ADR records that the package provides the AI assistant page
+
+Article XII says a feature upstream does not have is built here only with a record under
+`docs/adr/`. django-mcpz has no page where a person sees and revokes their own connections; its
+admin is for staff. As with the API tokens pages (ADR 0005), a browser page for a person's account
+is outside what django-mcpz sets out to do, so no upstream issue is proposed and FR-024 requires the
+record.
+
+## D8 — "Integration" in CONTEXT.md is reconciled, not dropped
+
+CONTEXT.md lists "Integration" under terms not used, for django-accounts-center's plugin system.
+This feature adds an `integrations/` app path (the maintainer, 2026-12-08) and places its entry in django-mvp's
+Integrations section (the maintainer, 2026-12-09). The glossary keeps avoiding the word for a supported
+package in prose, and says the app path and the Account Center section are the two places it
+appears (FR-023).
+
+## D9 — The demo keeps its SQLite setting
+
+The prototype set WAL mode and immediate transactions on the demo's database because allauth's
+sessions write on every request and concurrent MCP and browser requests locked SQLite. The
+prototype asked story 1 to decide. Kept, in the demo only, with its comment. It asks nothing of a
+project.
+
+## D10 — The error page leads to the AI assistant page, which needs sign-in
+
+The prototype's error page links to the AI assistant page and falls back to `/` if the URL does not
+resolve. django-mcpz's authorize view sends a signed-out person to sign in before it can show the
+error, so the page is only ever drawn for a signed-in person, who can reach the AI assistant page.
+
+## D11 — The `tools` icon is one of the documented names
+
+PROTOTYPE.md lists five icon names; the prototype's templates and demo settings also draw `tools`
+for the "What can my assistant do?" card. FR-021 lists six. `warning` and `copy` are reused from
+names the package or django-mvp already document.
+
+## D12 — No roadmap item, and no new goal
+
+No roadmap item covers this feature, and no goal names AI assistants. G2 and G3 cover what it adds
+to the package: pages in the host project's look, gated on installation. Whether the roadmap or the
+goals should gain an entry for it is left to the next roadmap review.

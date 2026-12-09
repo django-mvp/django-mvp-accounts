@@ -17,6 +17,20 @@
           <c-slot name="badges"><c-badge size="sm" class="badge-ghost" text="{{ connections|length }}" /></c-slot>
         {% endif %}
       </c-card.header>
+      <c-card.body>
+        {% if connections %}
+          <c-list class="-mx-4" data-connections-list>
+            {% for connection in connections %}
+              {% include "mvp_accounts/assistant/connection.html" %}
+            {% endfor %}
+          </c-list>
+          <c-mvp.text muted tight size="sm">{% trans "Disconnect any assistants you don't recognise." %}</c-mvp.text>
+        {% else %}
+          <c-mvp.page.list.empty icon="assistant"
+                                 heading="{% trans "No assistant is connected" %}"
+                                 message="{% trans "Connect your own AI assistant and allow it to control aspects of your account." %}" />
+        {% endif %}
+      </c-card.body>
     </c-card>
 
     {% block assistant.extra %}{% endblock assistant.extra %}

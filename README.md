@@ -550,6 +550,23 @@ and when it was last active. django-mcpz does not record each time a token is us
 is when the person's newest token from that assistant was issued, which is when the assistant last
 signed in or refreshed. It can be later than the assistant's last request and never earlier.
 
+The page lists each connection as a row, drawn by the `<c-mvp_accounts.assistant.connection>`
+component, which takes the connection as `:connection`. Its slots are `badges`, for more badges
+after the name, `details`, for more facts on the row's last line, and `actions`, for more actions
+before Disconnect. What you put in the component without a slot goes under the row's facts. Pass
+`plain` to draw the row without its actions. "Connected" and "Active" show Django's time since
+display, `timesince`, and the full moment is in each `<time>` element's `datetime` attribute.
+
+To add to every row, override `mvp_accounts/assistant/connection.html` in your project and extend
+it. The blocks are `connection.badges`, `connection.details`, `connection.actions` and
+`connection.extra`, which fill the component's `badges`, `details` and `actions` slots and its
+default slot:
+
+```django
+{% extends "mvp_accounts/assistant/connection.html" %}
+{% block connection.badges %}<c-badge size="sm" text="Read-only" />{% endblock %}
+```
+
 The app also draws django-mcpz's consent page and its error page on your entrance layout, so a
 person who is sent to approve an assistant sees a page like the sign-in page. The consent page names
 the assistant, where its name comes from (published by its own site, a program on the person's

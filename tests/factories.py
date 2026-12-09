@@ -330,7 +330,7 @@ def issue(code, *, created_at=None, **fields):
 
 
 def build_server(title: str | None = "Notes") -> MCPServer:
-    """Return a server behind the OAuth check, with an icon, and four tools."""
+    """Return a server behind the OAuth check, with an icon, and three tools."""
     server = MCPServer(
         name="notes",
         title=title,

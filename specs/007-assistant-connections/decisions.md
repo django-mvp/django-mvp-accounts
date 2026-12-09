@@ -142,3 +142,10 @@ CHANGELOG move into the stories that add each name; tests mirror the source tree
 stays inline; the copy control's source is named; tests added and dropped. The unexchanged-code
 window is D15. Editorial notes are swept into plan and tasks.
 **ADR:** none — a review log.
+
+## D17 — The test project's settings change to install the new apps
+
+`tests/settings.py` is a pre-existing test module. It changes only to install django-mcpz and its
+OAuth app (T001); no assertion changes. The demo's own settings take the app in T005, and the test
+settings drop it there so it is installed once.
+**ADR:** none — local to this feature.

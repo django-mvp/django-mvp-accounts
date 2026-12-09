@@ -17,7 +17,8 @@
       <h3 class="font-semibold break-words" data-connection-name>{{ connection.name }}</h3>
       <c-mvp.dropdown halign="start" content_class="w-80 p-3 text-sm leading-snug whitespace-normal" data-source="{{ kind.source }}">
         <c-slot name="button">
-          <button type="button" tabindex="0" class="cursor-pointer" aria-label="{% blocktrans with name=connection.name %}About {{ name }}'s connection{% endblocktrans %}">
+          <button type="button" tabindex="0" class="cursor-pointer">
+            <span class="sr-only">{% trans "Where this assistant comes from:" %}</span>
             <c-badge size="sm" variant="{{ kind.colour }}" soft class="gap-1">
               <c-icon name="{{ kind.icon }}" aria-hidden="true" />
               {% if kind.source == "published" %}

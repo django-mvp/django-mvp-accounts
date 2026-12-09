@@ -109,7 +109,7 @@ Stories, in build order:
    daisy-cotton's `c-steps`, the server address with Copy and the steps for
    Claude, ChatGPT and command-line tools.
 6. **A person sees what a connected assistant can do.** The "What can my
-   assistant do?" card on the AI assistant page, and "What <assistant> will be
+   assistant do?" card on the AI assistant page and "What <assistant> will be
    able to do" on the consent page: each tool this person may use, with
    "Reads only" or "Makes changes". Read from the django-mcpz server's own
    tools and their permission checks, as its `tools/list` returns them.
@@ -280,7 +280,7 @@ Each with the story that does it properly.
   are written with "›", as in Settings › Connectors › Add custom connector.
   Step 3 asks the assistant to list its tools, to confirm it is connected.
 - 2026-12-09, Sam: a person sees what their assistant can do: a "What can my
-  assistant do?" card on the AI assistant page listing every tool, and the
+  assistant do?" card on the AI assistant page listing every tool and the
   same list on the consent page.
 - 2026-12-09, Sam: wording on the disconnect page ("loses access immediately
   everywhere it is connected"), the empty state ("allow it to control aspects

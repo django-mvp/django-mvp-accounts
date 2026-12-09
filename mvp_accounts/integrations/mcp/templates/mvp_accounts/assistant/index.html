@@ -61,18 +61,20 @@
 
             <div class="flex flex-col gap-2" data-clients>
               <c-collapse arrow class="border border-base-300" title="Claude">
-                <p class="text-sm">{% blocktrans trimmed %}On claude.ai or in the Claude app, open <strong>Settings › Connectors › Add custom connector</strong>. Give it a name and paste the address.{% endblocktrans %}</p>
+                <p class="text-sm">{% blocktrans trimmed %}On claude.ai or in the Claude app, open <strong>Customize › Connectors</strong>, press <strong>+ Add</strong>, then <strong>Add custom connector</strong>. Paste the address, press <strong>Continue</strong> and choose <strong>OAuth</strong> as the sign-in method. On a Team or Enterprise plan an owner adds it first, under <strong>Organization settings › Connectors</strong>.{% endblocktrans %}</p>
               </c-collapse>
               <c-collapse arrow class="border border-base-300" title="ChatGPT">
                 <ol class="list-decimal ps-5 text-sm flex flex-col gap-1">
-                  <li>{% blocktrans trimmed %}Open <strong>Settings › Apps and connectors › Advanced settings</strong> and switch on <strong>Developer mode</strong>.{% endblocktrans %}</li>
-                  <li>{% blocktrans trimmed %}Go back to <strong>Settings › Apps and connectors</strong> and press <strong>Create</strong>.{% endblocktrans %}</li>
+                  <li>{% blocktrans trimmed %}On the web, open <strong>Plugins</strong>, press the plus button and choose <strong>Add custom MCP server</strong>.{% endblocktrans %}</li>
                   <li>{% trans "Give it a name, paste the address and choose OAuth for authentication." %}</li>
+                  <li>{% blocktrans trimmed %}Tick <strong>I understand and want to continue</strong>, press <strong>Create as a plugin</strong>, then install the plugin before you use it.{% endblocktrans %}</li>
                 </ol>
               </c-collapse>
               <c-collapse arrow class="border border-base-300" title="{% trans "Claude Code and other command-line tools" %}">
-                <p class="text-sm mb-2">{% trans "Run this in a terminal. Sign in when it asks." %}</p>
+                <p class="text-sm mb-2">{% trans "Run this in a terminal." %}</p>
                 <code class="block break-all rounded-box bg-base-200 p-2 text-xs">claude mcp add --transport http {{ server_title|slugify|default:"site" }} {{ server_url }}</code>
+                <p class="text-sm my-2">{% trans "Then sign in in the browser it opens with this command." %}</p>
+                <code class="block break-all rounded-box bg-base-200 p-2 text-xs">claude mcp login {{ server_title|slugify|default:"site" }}</code>
               </c-collapse>
             </div>
           </div>

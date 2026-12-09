@@ -149,3 +149,21 @@ window is D15. Editorial notes are swept into plan and tasks.
 OAuth app (T001); no assertion changes. The demo's own settings take the app in T005, and the test
 settings drop it there so it is installed once.
 **ADR:** none — local to this feature.
+
+## D18 — The connect instructions were checked against current documentation
+
+Checked on 2026-12-09 against Anthropic's custom connectors page for Claude
+(support.claude.com, "Get started with custom connectors using remote MCP"), the Claude Code
+documentation for MCP servers (code.claude.com/docs/en/mcp), and OpenAI's pages on connecting
+custom MCP servers in ChatGPT (help.openai.com article 12584461 and developers.openai.com, custom
+MCP server guide). All three differed from the prototype's words, so the copy changed and the
+layout did not:
+
+- Claude: the path is Customize › Connectors, then + Add, then Add custom connector, then
+  Continue and a sign-in method. A Team or Enterprise owner adds it first.
+- ChatGPT: apps and connectors are now plugins. The flow is Plugins, the plus button, Add custom
+  MCP server, then a risk tick box, Create as a plugin, and installing it.
+- Command line: `claude mcp add` only registers the server. Signing in is `claude mcp login`.
+
+The ChatGPT menu label should be confirmed in a live account before a release (FR-017).
+**ADR:** none — documentation wording.

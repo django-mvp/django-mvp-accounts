@@ -468,6 +468,65 @@ breaks the sign-in and sign-up pages, and with it on (or the setting turned on) 
 button shows its name alone. This package ships no provider icons and checks for none.
 The OpenID buttons, one for each brand, all use the `openid` icon.
 
+## AI assistant connections
+
+A project that serves an MCP server with [django-mcpz](https://github.com/django-mvp/django-mcpz)
+can let people connect their own AI assistant to it. This package adds an "AI assistant" page to
+the Account Center, under the "Integrations" heading, and draws it in the project's own look.
+Nothing changes for a project that does not turn it on.
+
+To turn it on, install the `mcp` extra:
+
+```bash
+pip install "django-mvp-accounts[mcp]"
+```
+
+Add the app to `INSTALLED_APPS` ahead of `django_mcpz.oauth`, and include its URLs where the
+Account Center lives:
+
+```python
+INSTALLED_APPS = [
+    # ...
+    "mvp_accounts",
+    "mvp_accounts.integrations.mcp",
+    "django_mcpz",
+    "django_mcpz.oauth",
+]
+
+urlpatterns = [
+    # ...
+    path("account/assistant/", include("mvp_accounts.integrations.mcp.urls")),
+]
+```
+
+The `account_assistant` route is the page itself, served by `AssistantView` to a signed-in
+person. Anyone else is sent to sign in. Leave the URLs out and the Account Center simply has no
+entry for it.
+
+The app looks for your MCP server by the URL name it is routed under, `mcp` unless you say
+otherwise. Set `MVP_ACCOUNTS_MCP_ENDPOINT`, which `servers.endpoint_name()` reads, when your
+server has another name:
+
+```python
+MVP_ACCOUNTS_MCP_ENDPOINT = "assistant-server"
+```
+
+A name that does not reverse makes `manage.py check` warn, naming the setting and the name.
+
+The page draws one icon name, `assistant`, which you map to your icon pack in `EASY_ICONS`:
+
+```python
+EASY_ICONS = {
+    "default": {
+        # ...
+        "icons": {"assistant": "bi bi-stars"},
+    },
+}
+```
+
+Without django-mcpz installed, and without the app in `INSTALLED_APPS`, the package imports, the
+Account Center renders and nothing about assistants appears.
+
 ## Emails
 
 Every email allauth sends has an HTML part drawn on django-mvp's email layout,

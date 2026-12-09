@@ -50,8 +50,9 @@ MCP server with django-mcpz.
     unused and unexpired. Disconnecting revokes every token. Nothing else is
     written to django-mcpz's tables.
   - `menus.py`: an **Assistant** group in the Account Center with an
-    **AI assistant** entry. A project adds its own assistant pages to the
-    group by name.
+    **AI assistant** entry. The prototype runs on django-mvp 0.46, before the
+    Account Center had sections. The build puts the entry in the
+    `integrations` section instead (see Decisions).
   - Components:
     - `<c-mvp_accounts.assistant.connection>`: one connection as a
       `c-mvp.list.row`: a `c-avatar` with the name's first letter, the name, a `c-badge` in a `c-mvp.dropdown` that
@@ -89,7 +90,8 @@ models: it reads and revokes django-mcpz's own clients and tokens.
 
 Stories, in build order:
 
-1. **A developer adds assistant connections to a project.** The `mcp` extra,
+1. **A developer adds assistant connections to a project.** The update to
+   django-mvp 0.48.0 first. Then the `mcp` extra,
    the `mvp_accounts.integrations.mcp` app placed ahead of `django_mcpz.oauth`,
    the URL include, the `MVP_ACCOUNTS_ASSISTANT` setting and the icon names.
    Includes the amendment to `CONSTITUTION.md` Article XIV.
@@ -98,7 +100,7 @@ Stories, in build order:
    badge and the "Connected through" line. Screens: the three consent pages
    and the error page below.
 3. **A person sees the assistants connected to their account.** The AI
-   assistant page, the Assistant group in the Account Center, the connection
+   assistant page, its entry in the Account Center's Integrations section, the connection
    row and its badge explanation, the empty state. Screens: the AI assistant
    page with connections and empty.
 4. **A person disconnects an assistant.** The row's Disconnect action, the
@@ -109,10 +111,16 @@ Stories, in build order:
    `mvp_accounts/assistant/connection.html` blocks, the component's slots and
    the consent page's `consent.access` block, documented with an example.
 
-**Depends on:** django-mcpz 1.2 or later and a django-mvp release that
-includes https://github.com/django-mvp/django-mvp/pull/833 (merged, not
-released on 2026-12-09). Without it the row's ⋯ menu shows large items with a
-mouse.
+**Depends on:** django-mcpz 1.2 or later and django-mvp 0.48.0 or later. The
+update to django-mvp 0.48.0 comes first, in story 1. That release brings:
+
+- the list row's ⋯ menu with normal-size items for a mouse
+  (https://github.com/django-mvp/django-mvp/pull/833).
+- the Account Center's named sections, which the AI assistant entry goes in
+  (https://github.com/django-mvp/django-mvp/pull/830).
+- a breaking change: the mobile dock is removed. The demo's settings still
+  name the `"dock"` renderer (`mvp.renderers.MobileFooterNavRenderer`) and
+  must drop it.
 
 No resolve work outside the feature.
 
@@ -243,7 +251,13 @@ Each with the story that does it properly.
   One help line under the list.
 - 2026-12-08, Sam: a log of the assistant's changes, with undo, is not in
   scope. A project that needs one builds it and adds its page to the
-  Assistant group.
+  Integrations section.
+- 2026-12-09, Sam: every assistant entry in the Account Center goes in its
+  `integrations` section ("Integrations"), from django-mvp 0.48.0. The
+  package adds its AI assistant entry with
+  `AccountCenterMenu.append(entry, section="integrations")`, with no
+  Assistant group of its own. A project's own assistant pages go in the same
+  section. The docs show how.
 - 2026-12-09, Sam: the prototype is accepted. The feature goes to
   orchestration.
 

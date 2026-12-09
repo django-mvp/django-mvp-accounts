@@ -102,6 +102,25 @@ class TestConfiguredServerTools:
 
         assert "Staff only" not in titles
 
+    def test_a_permission_that_reads_the_person_lists_the_tool_for_staff_only(
+        self, listing
+    ) -> None:
+        server = build_server()
+
+        @server.tool(
+            title="Staff report",
+            description="Reports.",
+            permission=lambda r: r.user.is_staff,
+        )
+        def staff_report(request) -> dict:
+            return {}
+
+        staff = [t["title"] for t in listing(server, UserFactory(is_staff=True))]
+        other = [t["title"] for t in listing(server, UserFactory(is_staff=False))]
+
+        assert "Staff report" in staff
+        assert "Staff report" not in other
+
     def test_the_resource_names_the_server_to_list(
         self, rf, settings, monkeypatch, db
     ) -> None:

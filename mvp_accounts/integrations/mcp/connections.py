@@ -111,16 +111,14 @@ class Connection:
                 )
             elif host not in connection.redirect_hosts:
                 connection.redirect_hosts.append(host)
-        newest_access = dict(
-            access.values("client")
-            .annotate(newest=Max("created_at"))
-            .values_list("client", "newest")
-        )
-        newest_refresh = dict(
-            refresh.values("client")
-            .annotate(newest=Max("created_at"))
-            .values_list("client", "newest")
-        )
+        newest_access = {
+            row["client"]: row["newest"]
+            for row in access.values("client").annotate(newest=Max("created_at"))
+        }
+        newest_refresh = {
+            row["client"]: row["newest"]
+            for row in refresh.values("client").annotate(newest=Max("created_at"))
+        }
         for client_id, connection in by_client.items():
             newest = newest_access.get(client_id) or newest_refresh.get(client_id)
             if newest is not None:

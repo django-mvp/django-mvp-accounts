@@ -38,6 +38,9 @@ class DisconnectView(LoginRequiredMixin, MVPTemplateView):
     def get_connection(self) -> Connection:
         """Return the signed-in person's connection named in the address.
 
+        Returns:
+            The connection to the client whose key is in the address.
+
         Raises:
             Http404: When the person has no such connection.
         """

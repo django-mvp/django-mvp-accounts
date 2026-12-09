@@ -518,6 +518,12 @@ MVP_ACCOUNTS_MCP_ENDPOINT = "assistant-server"
 
 A name that does not reverse makes `manage.py check` warn, naming the setting and the name.
 
+The page also has a "Connect an assistant" card. It gives the server's absolute address in a
+read-only field with a copy button, the steps to add it, and instructions for Claude, ChatGPT and
+command-line tools such as Claude Code, whose command adds the address. The card names the server
+by its title, or by its name when it has no title. It appears only when the setting names a URL that
+reverses, and the rest of the page is unchanged without it.
+
 The page reads the signed-in person from the request, so `django.template.context_processors.request`
 must be in your template engine's `context_processors`. django-mvp's own setup already has it.
 

@@ -33,6 +33,53 @@
       </c-card.body>
     </c-card>
 
+    {% if server_url %}
+      <c-card data-how-to-connect>
+        <c-card.header title="{% trans "Connect an assistant" %}" icon="plug" />
+        <c-card.body>
+          {% trans "Copy" as copy_label %}
+          {% trans "Copied" as copied_label %}
+          <div class="flex flex-col gap-4">
+            <c-steps vertical class="text-sm" data-steps>
+              <c-steps.step variant="primary" text="{% trans "Copy the address below. Add it to your assistant as a custom connector or MCP server." %}" class="text-start" />
+              <c-steps.step variant="primary" text="{% trans "Your assistant asks this site for access. Sign in if asked and allow it to connect." %}" class="text-start" />
+              <c-steps.step variant="primary" text="{% trans "Ask your assistant to list the tools it can use. That confirms it is connected." %}" class="text-start" />
+            </c-steps>
+            <div x-data="{ copied: false }">
+              <c-form.label for="assistant-server-url">
+                {% if server_title %}{% blocktrans with server=server_title %}{{ server }}'s address for assistants{% endblocktrans %}{% else %}{% trans "The address for assistants" %}{% endif %}
+              </c-form.label>
+              <c-join class="w-full">
+                <c-form.input id="assistant-server-url" value="{{ server_url }}" class="join-item w-full font-mono" x-ref="url" x-on:focus="$el.select()" readonly data-server-url />
+                <c-button type="button" icon="copy" class="join-item"
+                          x-on:click="$refs.url.select(); navigator.clipboard ? navigator.clipboard.writeText($refs.url.value) : document.execCommand('copy'); copied = true">
+                  <span x-text="copied ? '{{ copied_label|escapejs }}' : '{{ copy_label|escapejs }}'">{{ copy_label }}</span>
+                </c-button>
+              </c-join>
+              <span role="status" class="sr-only" x-text="copied ? '{{ copied_label|escapejs }}' : ''"></span>
+            </div>
+
+            <div class="flex flex-col gap-2" data-clients>
+              <c-collapse arrow class="border border-base-300" title="Claude">
+                <p class="text-sm">{% blocktrans trimmed %}On claude.ai or in the Claude app, open <strong>Settings › Connectors › Add custom connector</strong>. Give it a name and paste the address.{% endblocktrans %}</p>
+              </c-collapse>
+              <c-collapse arrow class="border border-base-300" title="ChatGPT">
+                <ol class="list-decimal ps-5 text-sm flex flex-col gap-1">
+                  <li>{% blocktrans trimmed %}Open <strong>Settings › Apps and connectors › Advanced settings</strong> and switch on <strong>Developer mode</strong>.{% endblocktrans %}</li>
+                  <li>{% blocktrans trimmed %}Go back to <strong>Settings › Apps and connectors</strong> and press <strong>Create</strong>.{% endblocktrans %}</li>
+                  <li>{% trans "Give it a name, paste the address and choose OAuth for authentication." %}</li>
+                </ol>
+              </c-collapse>
+              <c-collapse arrow class="border border-base-300" title="{% trans "Claude Code and other command-line tools" %}">
+                <p class="text-sm mb-2">{% trans "Run this in a terminal. Sign in when it asks." %}</p>
+                <code class="block break-all rounded-box bg-base-200 p-2 text-xs">claude mcp add --transport http {{ server_title|slugify|default:"site" }} {{ server_url }}</code>
+              </c-collapse>
+            </div>
+          </div>
+        </c-card.body>
+      </c-card>
+    {% endif %}
+
     {% block assistant.extra %}{% endblock assistant.extra %}
   </c-mvp.page>
 {% endblock account.content %}

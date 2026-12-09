@@ -148,3 +148,59 @@ class TestDisconnectView:
         path = reverse("account_assistant_disconnect", args=[9999])
 
         assert getattr(signed_in_client, method)(path).status_code == 404
+
+
+class TestAssistantViewHowToConnect:
+    def section(self, response):
+        soup = BeautifulSoup(response.content, "html.parser")
+        return soup.select_one("[data-how-to-connect]")
+
+    def test_the_section_shows_the_address_with_a_copy_button(
+        self, signed_in_client
+    ) -> None:
+        response = signed_in_client.get(reverse("account_assistant"))
+
+        section = self.section(response)
+        field = section.select_one("[data-server-url]")
+        assert field["value"] == "http://testserver/mcp"
+        assert section.select("button[type=button]")
+
+    def test_the_address_field_is_labelled_with_the_servers_title(
+        self, signed_in_client
+    ) -> None:
+        response = signed_in_client.get(reverse("account_assistant"))
+
+        section = self.section(response)
+        field = section.select_one("[data-server-url]")
+        label = section.select_one(f"label[for={field['id']}]")
+        assert response.context["server_title"] in label.get_text()
+
+    def test_the_command_line_instructions_add_the_address(
+        self, signed_in_client
+    ) -> None:
+        response = signed_in_client.get(reverse("account_assistant"))
+
+        command = self.section(response).select_one("[data-clients] code")
+        assert "mcp add" in command.get_text()
+        assert response.context["server_url"] in command.get_text()
+
+    def test_a_different_url_name_through_the_setting_gives_its_address(
+        self, signed_in_client, settings
+    ) -> None:
+        settings.MVP_ACCOUNTS_MCP_ENDPOINT = "overview"
+
+        response = signed_in_client.get(reverse("account_assistant"))
+
+        field = self.section(response).select_one("[data-server-url]")
+        assert field["value"] == f"http://testserver{reverse('overview')}"
+
+    def test_with_no_url_the_section_is_absent_and_the_page_renders(
+        self, signed_in_client, settings
+    ) -> None:
+        settings.MVP_ACCOUNTS_MCP_ENDPOINT = "no-such-server"
+
+        response = signed_in_client.get(reverse("account_assistant"))
+
+        assert response.status_code == 200
+        assert self.section(response) is None
+        assert b"data-connections" in response.content

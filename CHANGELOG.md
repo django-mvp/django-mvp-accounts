@@ -32,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The AI assistant page lists the assistants a person has connected, newest first, with the host each returns to, when it was connected and when it was last active, and an explanation behind each badge. Each row is the `<c-mvp_accounts.assistant.connection>` component, with slots `badges`, `details` and `actions`, a default slot under the row's facts and a `plain` option that leaves out the actions. A project adds to every row by extending `mvp_accounts/assistant/connection.html` and filling its `connection.badges`, `connection.details`, `connection.actions` and `connection.extra` blocks.
 
+- The AI assistant page has a "Connect an assistant" card with the server's address, a copy button and instructions for Claude, ChatGPT and command-line tools. It names the server by its title, or its name when it has none, and is left out when `MVP_ACCOUNTS_MCP_ENDPOINT` names no URL.
+
 ### Changed
 
 - Requires django-mvp 0.48 (`>=0.48.0,<0.49`).

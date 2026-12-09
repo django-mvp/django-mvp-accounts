@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An optional AI assistant page for a project that serves an MCP server with django-mcpz. Install the `mcp` extra, add `mvp_accounts.integrations.mcp` to `INSTALLED_APPS` ahead of `django_mcpz.oauth` and include its URLs: the Account Center gets an "AI assistant" entry under "Integrations". `MVP_ACCOUNTS_MCP_ENDPOINT` names the URL your MCP endpoint is routed under (default `mcp`), and `manage.py check` warns when it does not exist. Projects that do not add the app are unchanged.
 - The AI assistant page draws six icon names to map in your `EASY_ICONS`: `assistant`, `plug`, `tools`, `published`, `local-agent` and `disconnect`. The demo project maps them and has a `seed_assistant_connections` command that creates sample connections.
 
+- The consent and error pages of django-mcpz are drawn on the project's entrance layout. The consent page says where the assistant's name comes from and warns about a name the assistant gave itself. A project fills the `consent.access` block, which is inside the form, to offer a choice of access. The error page links to the AI assistant page.
+
 ### Changed
 
 - Requires django-mvp 0.48 (`>=0.48.0,<0.49`).

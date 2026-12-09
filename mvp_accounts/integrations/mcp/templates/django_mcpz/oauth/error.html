@@ -1,0 +1,20 @@
+{% extends "django_mcpz/oauth/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "This assistant can't connect" %}{% endblock title %}
+{% block heading %}{% trans "This assistant can't connect" %}{% endblock heading %}
+{% block consent %}
+  <p>
+    {% blocktrans trimmed %}
+      The assistant that sent you here did so in a way this site does not support.
+      Ask the assistant to try again. See below for details.
+    {% endblocktrans %}
+  </p>
+  <details class="rounded-box border border-base-300 p-3 text-sm" data-error-details>
+    <summary class="cursor-pointer">{% trans "See more" %}</summary>
+    <p class="mt-2 break-words"><code>{{ error }}</code>: {{ description }}</p>
+  </details>
+  {% url "account_assistant" as assistant_url %}
+  <div class="flex justify-end">
+    <c-button href="{{ assistant_url|default:"/" }}" variant="primary" text="{% trans "Go to AI assistant" %}" />
+  </div>
+{% endblock consent %}

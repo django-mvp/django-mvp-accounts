@@ -550,6 +550,29 @@ and when it was last active. django-mcpz does not record each time a token is us
 is when the person's newest token from that assistant was issued, which is when the assistant last
 signed in or refreshed. It can be later than the assistant's last request and never earlier.
 
+The app also draws django-mcpz's consent page and its error page on your entrance layout, so a
+person who is sent to approve an assistant sees a page like the sign-in page. The consent page names
+the assistant, where its name comes from (published by its own site, a program on the person's
+computer, or a name the assistant gave itself, which comes with a warning) and the address the
+browser goes back to. It posts the person's choice to django-mcpz, which handles it. The error page
+links to the AI assistant page.
+
+A project that offers a choice of access fills the `consent.access` block, which sits inside the
+form. Extend the consent page in your own `templates/django_mcpz/oauth/authorize.html`:
+
+```django
+{% extends "django_mcpz/oauth/authorize.html" %}
+{% block consent.access %}
+  <select name="level">
+    <option value="read">Read only</option>
+    <option value="write">Read and write</option>
+  </select>
+{% endblock consent.access %}
+```
+
+Whatever the block holds is posted with the Allow and Don't allow buttons. Your server decides what
+to do with it.
+
 Without django-mcpz installed, and without the app in `INSTALLED_APPS`, the package imports, the
 Account Center renders and nothing about assistants appears.
 

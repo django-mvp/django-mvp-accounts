@@ -105,12 +105,11 @@ No roadmap item covers this feature, and no goal names AI assistants. G2 and G3 
 to the package: pages in the host project's look, gated on installation. Whether the roadmap or the
 goals should gain an entry for it is left to the next roadmap review.
 
-## D13 — The tools and how-to-connect templates become components
+## D13 — The tools template becomes a component, how-to-connect goes inline
 
 The prototype draws `how_to_connect.html` and `tools.html` with `{% include %}`. The repository's
 Django standard (section 6) says a reused piece of template in a Cotton repository is a component,
-never an include partial, and the tools list is drawn on two pages. Both move to
-`cotton/mvp_accounts/assistant/` with their markup unchanged, so the screens do not change.
+never an include partial, and the tools list is drawn on two pages. The tools list moves to `cotton/mvp_accounts/assistant/` with its markup unchanged. `how_to_connect.html` has one caller, so it goes inline in `index.html`, so the screens do not change.
 `mvp_accounts/assistant/connection.html` stays an included template because FR-019 makes it the
 file a project overrides and extends, which a component cannot be.
 **ADR:** none — local to this feature, nothing downstream inherits it.
@@ -124,3 +123,22 @@ with a `tools/list` request for the signed-in person (research R10). The permiss
 tool still runs against that person. No token is issued or written and no private attribute is
 read, so the maintainer's ruling that nothing is asked of django-mcpz upstream holds.
 **ADR:** none — local to this feature, one function in `servers.py`.
+
+## D15 — A code not yet exchanged still works for a short while after Disconnect
+
+Disconnect revokes tokens, as the spec says (FR-015). An authorization code that was approved but
+not yet exchanged is not a token, and can still be exchanged until it expires (at most its
+lifetime, minutes). The design review raised it as a spec matter. Closing it needs a spec change
+(Disconnect also expiring that person's unexchanged codes for the client), so it is reported to the
+maintainer and not built.
+**ADR:** none — a known window, not a decision others inherit.
+
+## D16 — Design review, one round
+
+Eleven findings (one high, five medium, five low). Applied as plan and task edits: the listing
+request carries the real request's host and scheme and a failing listing shows no list; behaviour
+sits on classes; the shared mapping holds colour, icon and data-source value only; README and
+CHANGELOG move into the stories that add each name; tests mirror the source tree; how-to-connect
+stays inline; the copy control's source is named; tests added and dropped. The unexchanged-code
+window is D15. Editorial notes are swept into plan and tasks.
+**ADR:** none — a review log.

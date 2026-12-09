@@ -20,10 +20,10 @@ prototype's code as the record of what the screens need.
 - Python 3.12 or later, Django 5.2 to 6.1, django-mvp 0.48 (the Account Center's `integrations`
   section and `AccountCenterMenu.append(entry, section=...)`), django-cotton, daisy-cotton.
 - New optional dependency: `django-mcpz>=1.2,<2`, as the `mcp` extra and in the dev group.
-- Tests: pytest and pytest-django, `tests/test_mcp/` for this feature, factories in
+- Tests: pytest and pytest-django, `tests/test_integrations/test_mcp/` for this feature, factories in
   `tests/factories.py`. Standards: `docs/contributing/standards/testing.md`, `django.md`.
 - No stylesheet and no script of its own: everything uses classes the packaged stylesheet emits.
-  The copy control is django-mvp's own.
+  The copy control's markup comes from the repository's own `token/created.html`; the duplication is accepted for the port.
 
 ## Constitution Check
 
@@ -47,20 +47,13 @@ says so.
 | `django_mcpz/oauth/authorize.html` | 2 | the badge reads the shared mapping (T007); the tools block is added in story 6; the "Connected through" line reads `redirect_host`; `consent.access` block stays inside the form |
 | `django_mcpz/oauth/error.html` | 2 | nothing |
 | `cotton/mvp_accounts/assistant/connection.html` | 3 | the dropdown reads the shared mapping; the `ago` filter becomes `timesince` |
-| `mvp_accounts/assistant/connection.html` | 3 | `ago` becomes `timesince` |
+| `mvp_accounts/assistant/connection.html` | 3 | nothing (the time-since change is in the component) |
 | `mvp_accounts/assistant/index.html` | 3 | comment rewritten to name the Integrations section; each story restores its own part of the file (see *Story order*) |
 | `mvp_accounts/assistant/disconnect.html` | 4 | nothing |
-| `cotton/mvp_accounts/assistant/how_to_connect.html` | 5 | moved from `mvp_accounts/assistant/` (see below) |
+| `mvp_accounts/assistant/how_to_connect.html` | 5 | its markup goes inline in `index.html`, unchanged (one caller) |
 | `cotton/mvp_accounts/assistant/tools.html` | 6 | moved from `mvp_accounts/assistant/` (see below) |
 
-**Where the look moves.** `how_to_connect.html` and `tools.html` are drawn from the AI assistant
-page with `{% include %}` in the prototype. The repository's Django standard (section 6) says a
-reused piece of template in a Cotton repository is a component, never an include partial, so both
-become components with the same markup: `<c-mvp_accounts.assistant.tools :tools="tools" />` (used
-on two pages) and `<c-mvp_accounts.assistant.how-to-connect :server_url=... />`. Their markup is
-unchanged, so the screens are identical. `mvp_accounts/assistant/connection.html` stays an
-included template: FR-019 makes it the file a project overrides and extends, which a component
-cannot offer.
+**Where the look moves.** `tools.html` is drawn on two pages with `{% include %}` in the prototype. The repository's Django standard (section 6) says a reused piece of template in a Cotton repository is a component, never an include partial, so it becomes `<c-mvp_accounts.assistant.tools :tools="tools" />` with the same markup, annotated with `@description` and `@prop`. `how_to_connect.html` has one caller, so its markup is placed inline in `index.html` where the prototype includes it, unchanged. Both screens are identical to the prototype's. `mvp_accounts/assistant/connection.html` stays an included template: FR-019 makes it the file a project overrides and extends, which a component cannot offer.
 
 ## Design
 
@@ -77,11 +70,14 @@ No name starts with an underscore.
 Django system check registered in `checks.py` and connected in `AppConfig.ready` warns when the
 name does not reverse (FR-004).
 
+### Shape (Article X)
+
+Behaviour lives on classes, not loose functions: `Connection.for_user(user)`, `Connection.get(user, pk)` and `connection.disconnect()`; `ClientKind.of(client, hosts)` and `ClientKind.publisher(client)`; one small class in `servers.py` for the configured server with `name`, `details` and `tools` methods. Template filters are thin wrappers.
+
 ### Kinds of client (story 2)
 
 `clients.py` holds `client_kind(client, redirect_hosts)` returning one of three members of a
-`ClientKind` enum, and one mapping from each member to what it displays (the badge's words, its
-colour name, its icon name, the explanation heading). `LOCAL_HOSTS` is imported from
+`ClientKind` enum, and one mapping from each member to what it displays (its colour name, its icon name and the `data-source` value the tests find rows by: published, local, self_registered; each template keeps its own badge text and explanation, worded exactly as the prototype has them). `LOCAL_HOSTS` is imported from
 `django_mcpz.oauth.conf`. The consent page and the row component both read the mapping through
 one template filter, so the two never disagree (FR-007, SC-003). The prototype's three-branch
 badge, written twice, becomes one mapping.
@@ -118,7 +114,7 @@ that accepts the request, called with a `POST` request carrying the protocol hea
 tool's `title`, `description` and `annotations.readOnlyHint`, already filtered by each tool's
 permission check. Research R10 records the probe: the server refuses the bare call with 401
 because its OAuth check wants a bearer token, and the copy answers 200 listing only the permitted
-tools. No private attribute is read and nothing is issued or written.
+tools. The built request carries the signed-in request's host and scheme (its `HTTP_HOST`, `SERVER_PORT` and secure flag), because the server draws an icon's address from the request and a request built bare is refused with 400 by `ALLOWED_HOSTS`. The server's `auth` callable is not applied, so `request.mcp_token` does not exist: when the listing raises (a tool permission that reads the token, say), the error is logged and the page shows no tool list. No private attribute is read and nothing is issued or written.
 
 ### How-to-connect (story 5)
 
@@ -146,8 +142,7 @@ Per `CONSTITUTION.md`'s quality bar, README and CHANGELOG move in this pull requ
 ## Story order
 
 Foundational, then 1, 2, 3, 4, 5, 6, 7, one at a time in one working tree. `index.html` is copied
-whole in story 3; story 1 needs a page to land on, so T004 copies it with the three cards that
-belong to later stories removed (the connections card's body, how to connect, what it can do), and
+whole in story 3; story 1 needs a page to land on, so T004 copies it with two cards that belong to later stories removed whole (how to connect, what it can do) and the connections card kept with its header and no body, and
 stories 3, 5 and 6 each put their part back exactly as the prototype has it. The file is the
 prototype's when story 6 ends.
 

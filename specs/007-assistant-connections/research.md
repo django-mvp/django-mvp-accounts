@@ -66,7 +66,7 @@ Each entry answers a question the plan needs; the planning notes are answered at
   answers 200 and lists only the permitted tool, with `title`, `description` and
   `annotations.readOnlyHint`. The copy shares the original's tools and changes nothing on it. The
   call needs the `MCP-Protocol-Version` and `Mcp-Method` headers and the two `_meta` fields in
-  the body that the server requires of any client. Nothing private is read.
+  the body that the server requires of any client. The built request must copy the real request's host and scheme, or an icon's address fails `ALLOWED_HOSTS` with 400. Nothing private is read.
 
 ### Planning notes answered
 

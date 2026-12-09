@@ -49,7 +49,6 @@ class AssistantView(LoginRequiredMixin, MVPTemplateView):
         found = connections.connections_for(self.request.user)
         context.update(
             connections=found,
-            names_repeat={c.name for c in found if [d.name for d in found].count(c.name) > 1},
             **server_details(self.request),
         )
         return context

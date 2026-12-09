@@ -114,8 +114,12 @@ All checked at 390 and 1280 pixels wide.
   client twice is still one connection, and disconnecting it revokes both.
 - Disconnecting goes through a confirmation page, like revoking an API token.
   The warning comes first, then the connection, then Cancel and Disconnect.
-- Two connections with the same name get a line saying they are told apart by
-  where they return to.
+- "Active" shows one unit only: minutes under an hour, hours under a day, then
+  days.
+- One line under the list: "Disconnect any assistants you don't recognise."
+- The demo's SQLite database runs in WAL mode with immediate transactions.
+  allauth's user sessions write on every request, and concurrent requests
+  otherwise lock it.
 
 ## Faked or skipped
 
@@ -125,6 +129,9 @@ All checked at 390 and 1280 pixels wide.
   `disconnect` (`bi-plug`)
   are mapped in the demo's settings. The rebuild documents them for projects.
 - No tests, no docs.
+- The row's actions menu uses large items in the mouse dropdown. That comes
+  from django-mvp's list row and is fixed there:
+  https://github.com/django-mvp/django-mvp/issues/832
 
 ## Decisions
 

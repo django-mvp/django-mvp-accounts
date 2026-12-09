@@ -23,11 +23,7 @@
               {% include "mvp_accounts/assistant/connection.html" %}
             {% endfor %}
           </c-list>
-          {% if names_repeat %}
-            <c-mvp.text muted tight size="sm">
-              {% trans "Some of these share a name. The badge beside each one shows where it reports back to. Disconnect any you don't recognise." %}
-            </c-mvp.text>
-          {% endif %}
+          <c-mvp.text muted tight size="sm">{% trans "Disconnect any assistants you don't recognise." %}</c-mvp.text>
         {% else %}
           <c-mvp.page.list.empty icon="assistant"
                                  heading="{% trans "No assistant is connected" %}"

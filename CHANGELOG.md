@@ -34,6 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The AI assistant page has a "Connect an assistant" card with the server's address, a copy button and instructions for Claude, ChatGPT and command-line tools. It names the server by its title, or its name when it has none, and is left out when `MVP_ACCOUNTS_MCP_ENDPOINT` names no URL.
 
+- The AI assistant page and the consent page list the tools an assistant can use, each marked "Reads only" or "Makes changes". The list is the server's own tool list for the signed-in person, so a tool whose permission refuses them is left out. The tools are drawn by the `<c-mvp_accounts.assistant.tools>` component, and `ConfiguredServer.tools(request)` returns them from code. Write each tool's title and description for the people who read them.
+
 ### Changed
 
 - Requires django-mvp 0.48 (`>=0.48.0,<0.49`).

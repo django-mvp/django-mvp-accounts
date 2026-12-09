@@ -52,6 +52,13 @@
     </c-alert>
   {% endif %}
 
+  {% assistant_tools resource as tools %}
+  {% if tools %}
+    <c-collapse arrow class="border border-base-300 text-sm" title="{% blocktrans with name=client %}What {{ name }} will be able to do{% endblocktrans %}" data-consent-tools>
+      <c-mvp_accounts.assistant.tools :tools="tools" />
+    </c-collapse>
+  {% endif %}
+
   <form method="post" class="flex flex-col gap-4" data-consent-form>
     {% csrf_token %}
     {% block consent.access %}{% endblock consent.access %}

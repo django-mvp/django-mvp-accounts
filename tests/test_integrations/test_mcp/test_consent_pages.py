@@ -13,7 +13,9 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django_mcpz.oauth.models import AuthorizationCode
 
+from mvp_accounts.integrations.mcp import servers
 from tests.factories import ClientFactory
+from tests.test_integrations.test_mcp.test_servers import build_server
 
 CHALLENGE = "a" * 43
 
@@ -160,6 +162,43 @@ class TestConsentPage:
 
         assert response.status_code == 302
         assert response["Location"].startswith(reverse("account_login"))
+
+
+class TestConsentPageTools:
+    def block(self, response):
+        return parse(response).select_one("[data-consent-tools]")
+
+    def test_each_tool_is_listed_marked_by_whether_it_changes(
+        self, signed_in_client, authorize_url, published_client
+    ) -> None:
+        response = signed_in_client.get(authorize_url(published_client))
+
+        rows = self.block(response).select("[data-tool]")
+        assert [bool(row.select("[data-tool-changes]")) for row in rows] == [
+            False,
+            True,
+        ]
+        assert [bool(row.select("[data-tool-reads]")) for row in rows] == [True, False]
+
+    def test_a_tool_the_person_lacks_permission_for_is_not_listed(
+        self, signed_in_client, authorize_url, published_client, monkeypatch
+    ) -> None:
+        monkeypatch.setattr(servers, "resolve_mcp_server", lambda path: build_server())
+
+        response = signed_in_client.get(authorize_url(published_client))
+
+        assert len(self.block(response).select("[data-tool]")) == 2
+
+    def test_with_no_server_the_block_is_absent_and_the_form_remains(
+        self, signed_in_client, authorize_url, published_client, monkeypatch
+    ) -> None:
+        monkeypatch.setattr(servers, "resolve_mcp_server", lambda path: None)
+
+        response = signed_in_client.get(authorize_url(published_client))
+
+        assert response.status_code == 200
+        assert self.block(response) is None
+        assert parse(response).select_one("form[data-consent-form]")
 
 
 class TestErrorPage:

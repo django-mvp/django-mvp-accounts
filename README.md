@@ -528,6 +528,20 @@ reverses, and the rest of the page is unchanged without it.
 `details(request)` method returns the absolute `server_url` and the `server_title` the card shows,
 or an empty dict when the setting names no URL.
 
+The AI assistant page has a "What can my assistant do?" card, and the consent page has a collapsed
+"What the assistant will be able to do" section. Each lists the server's tools, marked "Reads only"
+or "Makes changes", with the tool's title and description. People read those words, so write each
+tool's title and description for them. A tool with no title is named from its tool name. The lists
+are drawn by the `<c-mvp_accounts.assistant.tools>` component from the `assistant_tools` tag, which
+takes the consent page's `resource` or nothing, and which needs the request context processor.
+`ConfiguredServer.tools(request, resource="")` returns the same list from code.
+
+The list is what the server tells an assistant, asked for on behalf of the signed-in person. Each
+tool's permission check runs against `request.user`. The server's `auth` callable is not applied
+and there is no `request.mcp_token`, so a rule that should hide a tool belongs in that tool's
+permission, and a permission that reads the token leaves the list out. No token is issued and nothing
+is written to django-mcpz's tables.
+
 The page reads the signed-in person from the request, so `django.template.context_processors.request`
 must be in your template engine's `context_processors`. django-mvp's own setup already has it.
 

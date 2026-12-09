@@ -1,5 +1,5 @@
 {% extends "mvp/account/base.html" %}
-{% load i18n %}
+{% load i18n mvp_accounts_assistant %}
 {% comment %}
   The Account Center's AI assistant page: each connected assistant and how to
   connect one. Each row is mvp_accounts/assistant/connection.html, which a
@@ -78,6 +78,17 @@
               </c-collapse>
             </div>
           </div>
+        </c-card.body>
+      </c-card>
+    {% endif %}
+
+    {% assistant_tools as tools %}
+    {% if tools %}
+      <c-card data-what-it-can-do>
+        <c-card.header title="{% trans "What can my assistant do?" %}" icon="tools" />
+        <c-card.body>
+          <c-mvp.text muted tight size="sm">{% trans "A connected assistant can use these tools on your account, when you ask it to." %}</c-mvp.text>
+          <c-mvp_accounts.assistant.tools :tools="tools" />
         </c-card.body>
       </c-card>
     {% endif %}

@@ -5,7 +5,9 @@ The source is ``mvp_accounts/integrations/mcp/templatetags/mvp_accounts_assistan
 
 from django.template import Context, Template
 
+from mvp_accounts.integrations.mcp import servers
 from mvp_accounts.integrations.mcp.clients import ClientKind
+from tests.factories import UserFactory
 
 
 def render(source: str, **context) -> str:
@@ -57,3 +59,36 @@ class TestPublisherFilter:
         self, registered_client
     ) -> None:
         assert render("{{ client|publisher }}", client=registered_client) == ""
+
+
+class TestAssistantToolsTag:
+    def request(self, rf):
+        request = rf.get("/")
+        request.user = UserFactory.build()
+        return request
+
+    def test_it_gives_the_projects_tools_for_the_person_in_the_request(
+        self, rf, db
+    ) -> None:
+        output = render(
+            "{% assistant_tools as tools %}"
+            "{% for tool in tools %}{{ tool.changes }},{% endfor %}",
+            request=self.request(rf),
+        )
+
+        assert output == "False,True,"
+
+    def test_a_resource_names_the_server_to_list(self, rf, db, monkeypatch) -> None:
+        asked = []
+        monkeypatch.setattr(
+            servers, "resolve_mcp_server", lambda path: asked.append(path)
+        )
+
+        output = render(
+            "{% assistant_tools resource as tools %}{{ tools|length }}",
+            request=self.request(rf),
+            resource="http://testserver/elsewhere",
+        )
+
+        assert asked == ["/elsewhere"]
+        assert output == "0"

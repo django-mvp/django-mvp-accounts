@@ -8,8 +8,10 @@ from django.contrib.messages import SUCCESS, get_messages
 from django.urls import reverse
 from django.utils import timezone
 
+from mvp_accounts.integrations.mcp import servers
 from tests.factories import ClientFactory, UserFactory
 from tests.test_integrations.test_mcp.test_connections import approve, issue
+from tests.test_integrations.test_mcp.test_servers import build_server
 
 
 class TestAssistantView:
@@ -203,4 +205,43 @@ class TestAssistantViewHowToConnect:
 
         assert response.status_code == 200
         assert self.section(response) is None
+        assert b"data-connections" in response.content
+
+
+class TestAssistantViewTools:
+    def card(self, response):
+        soup = BeautifulSoup(response.content, "html.parser")
+        return soup.select_one("[data-what-it-can-do]")
+
+    def test_each_tool_is_listed_marked_by_whether_it_changes(
+        self, signed_in_client
+    ) -> None:
+        response = signed_in_client.get(reverse("account_assistant"))
+
+        rows = self.card(response).select("[data-tool]")
+        assert [bool(row.select("[data-tool-changes]")) for row in rows] == [
+            False,
+            True,
+        ]
+        assert [bool(row.select("[data-tool-reads]")) for row in rows] == [True, False]
+
+    def test_a_tool_the_person_lacks_permission_for_is_not_listed(
+        self, signed_in_client, monkeypatch, settings
+    ) -> None:
+        settings.ALLOWED_HOSTS = ["testserver"]
+        monkeypatch.setattr(servers, "resolve_mcp_server", lambda path: build_server())
+
+        response = signed_in_client.get(reverse("account_assistant"))
+
+        assert len(self.card(response).select("[data-tool]")) == 2
+
+    def test_with_no_tools_the_card_is_absent_and_the_page_renders(
+        self, signed_in_client, monkeypatch
+    ) -> None:
+        monkeypatch.setattr(servers, "resolve_mcp_server", lambda path: None)
+
+        response = signed_in_client.get(reverse("account_assistant"))
+
+        assert response.status_code == 200
+        assert self.card(response) is None
         assert b"data-connections" in response.content

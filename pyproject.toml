@@ -35,6 +35,9 @@ classifiers = [
 # What the API tokens page runs on. Neither is a runtime dependency: a project
 # with no API installs neither and gets no tokens page.
 api = ["djangorestframework>=3.16,<4", "django-rest-knox>=5.0,<6"]
+# What the AI assistant pages run on: django-mcpz serves the MCP server and
+# its OAuth consent. A project without an MCP server installs none of it.
+mcp = ["django-mcpz>=1.2,<2"]
 
 [project.urls]
 Homepage = "https://github.com/django-mvp/django-mvp-accounts"
@@ -47,7 +50,7 @@ Issues = "https://github.com/django-mvp/django-mvp-accounts/issues"
 # pytest, pytest-django, pytest-xdist, factory-boy, coverage and django-stubs.
 dev = [
     "django-allauth[mfa]>=65.19.4,<66",
-    "django-mvp-accounts[api]",
+    "django-mvp-accounts[api,mcp]",
     # The sign-in page layout the demo project draws its entrance pages in.
     "daisy-cotton-ext>=0.5.0",
     "mvp-shared[dev,test]",
@@ -167,6 +170,7 @@ non-mirror-paths = [
     "tests/test_emails.py",
     "tests/test_entrance_layout.py",
     "tests/test_entrance_pages.py",
+    "tests/test_integrations/test_mcp/test_install.py",
     "tests/test_management_pages.py",
     "tests/test_recovery_pages.py",
     "tests/test_security_key_pages.py",
@@ -190,7 +194,8 @@ extend_exclude = ["tests/", "demo/", "docs/"]
 # (see [project] dependencies).
 # Nor does one import Django REST framework: django-rest-knox is built on it,
 # and the extra names it so both arrive at versions that were tested together.
-DEP002 = ["django-mvp", "djangorestframework"]
+# The mcp extra's django-mcpz is reached through its own templates and routes.
+DEP002 = ["django-mcpz", "django-mvp", "djangorestframework"]
 # flex_menu comes in through django-mvp, which builds its menus on it, so
 # django-mvp's requirement is the pin that matters.
 DEP003 = ["flex_menu"]

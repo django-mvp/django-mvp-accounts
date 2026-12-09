@@ -11,6 +11,7 @@ from django.views.decorators.cache import never_cache
 from mvp.views import MVPTemplateView
 
 from mvp_accounts.integrations.mcp.connections import Connection
+from mvp_accounts.integrations.mcp.servers import ConfiguredServer
 
 
 @method_decorator(never_cache, name="dispatch")
@@ -22,9 +23,10 @@ class AssistantView(LoginRequiredMixin, MVPTemplateView):
     page_lead = _("The AI assistants you have connected to your account.")
 
     def get_context_data(self, **kwargs):
-        """Add the signed-in person's connections."""
+        """Add the signed-in person's connections and the server's address."""
         context = super().get_context_data(**kwargs)
         context["connections"] = Connection.for_user(self.request.user)
+        context.update(ConfiguredServer().details(self.request))
         return context
 
 

@@ -513,16 +513,42 @@ MVP_ACCOUNTS_MCP_ENDPOINT = "assistant-server"
 
 A name that does not reverse makes `manage.py check` warn, naming the setting and the name.
 
-The page draws one icon name, `assistant`, which you map to your icon pack in `EASY_ICONS`:
+The page reads the signed-in person from the request, so `django.template.context_processors.request`
+must be in your template engine's `context_processors`. django-mvp's own setup already has it.
+
+The pages draw six icon names, which you map to your icon pack in `EASY_ICONS`. `warning` and
+`copy` are names the package and django-mvp already document, so they need nothing more:
+
+| Name | Where it is drawn |
+|---|---|
+| `assistant` | The Account Center entry, the connected assistants card, its empty state and the consent page |
+| `plug` | The card that says how to connect an assistant |
+| `tools` | The card that says what a connected assistant can do |
+| `published` | The badge on an assistant its publisher has confirmed |
+| `local-agent` | The badge on a program running on the person's own computer |
+| `disconnect` | The Disconnect action on each connected assistant and on its confirmation page |
 
 ```python
 EASY_ICONS = {
     "default": {
         # ...
-        "icons": {"assistant": "bi bi-stars"},
+        "icons": {
+            "assistant": "bi bi-stars",
+            "plug": "bi bi-plug",
+            "tools": "bi bi-tools",
+            "published": "bi bi-patch-check",
+            "local-agent": "bi bi-terminal",
+            "disconnect": "bi bi-plug",
+        },
     },
 }
 ```
+
+An assistant counts as connected while the person holds a token from it that has not been revoked
+or expired. A connection shows when it was connected, which is when the person first approved it,
+and when it was last active. django-mcpz does not record each time a token is used, so "last active"
+is when the person's newest token from that assistant was issued, which is when the assistant last
+signed in or refreshed. It can be later than the assistant's last request and never earlier.
 
 Without django-mcpz installed, and without the app in `INSTALLED_APPS`, the package imports, the
 Account Center renders and nothing about assistants appears.

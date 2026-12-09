@@ -105,9 +105,15 @@ Stories, in build order:
    page with connections and empty.
 4. **A person disconnects an assistant.** The row's Disconnect action, the
    confirmation page and revoking every token. Screen: Disconnect.
-5. **A person finds out how to connect an assistant.** The server address with
-   Copy and the steps for Claude, ChatGPT and command-line tools.
-6. **A developer extends a connection row or the consent page.** The
+5. **A person finds out how to connect an assistant.** Three steps in
+   daisy-cotton's `c-steps`, the server address with Copy and the steps for
+   Claude, ChatGPT and command-line tools.
+6. **A person sees what a connected assistant can do.** The "What can my
+   assistant do?" card on the AI assistant page, and "What <assistant> will be
+   able to do" on the consent page: each tool this person may use, with
+   "Reads only" or "Makes changes". Read from the django-mcpz server's own
+   tools and their permission checks, as its `tools/list` returns them.
+7. **A developer extends a connection row or the consent page.** The
    `mvp_accounts/assistant/connection.html` blocks, the component's slots and
    the consent page's `consent.access` block, documented with an example.
 
@@ -142,6 +148,10 @@ No resolve work outside the feature.
   `depth=1` comes close but counts weeks and months, which Sam does not want.
   Built in story 3.
 
+- **The list of tools.** The `assistant_tools` tag and
+  `mvp_accounts/assistant/tools.html`, used on the AI assistant page and the
+  consent page. Built in story 6.
+
 ## Duplication to remove
 
 - `connections.LOCAL_HOSTS` repeats django-mcpz's `oauth.conf.LOCAL_HOSTS`.
@@ -164,6 +174,7 @@ repo's standards, never redrawn.
 | `mvp_accounts/integrations/mcp/templates/mvp_accounts/assistant/index.html` | 3 |
 | `mvp_accounts/integrations/mcp/templates/mvp_accounts/assistant/disconnect.html` | 4 |
 | `mvp_accounts/integrations/mcp/templates/mvp_accounts/assistant/how_to_connect.html` | 5 |
+| `mvp_accounts/integrations/mcp/templates/mvp_accounts/assistant/tools.html` | 6 |
 
 No stylesheet or script of its own: everything uses classes the packaged
 stylesheet already emits.
@@ -175,6 +186,7 @@ and 1280 pixels wide:
 |---|---|---|
 | AI assistant, with connections | `/account/assistant/` | regular.user |
 | Badge explanation | `/account/assistant/`, press a badge | regular.user |
+| Connect an assistant, What can my assistant do? | `/account/assistant/`, below the list | either |
 | AI assistant, empty | `/account/assistant/` | regular.user2 |
 | Disconnect | ⋯ then Disconnect on the claude-connect.app row | regular.user |
 | Consent, published client | printed by the seed command | either |
@@ -211,6 +223,12 @@ Each with the story that does it properly.
 - **"Active" is when the client was last given a token,** not its last call.
   django-mcpz records no last use of an OAuth token. Story 3 either keeps this
   and words it honestly, or asks django-mcpz to record last use upstream.
+- **The tool list reads `server._tools`,** a private attribute of django-mcpz's
+  `MCPServer`. Story 6 asks django-mcpz for a public way to list the tools a
+  request may use, or calls its `tools/list` handling, before this ships.
+- **Tool titles** come from each tool's `title`. A project's tools need
+  titles and descriptions written for the person, not the assistant. Story 6
+  documents this.
 - **No tests.** Every story writes its own. The browser checks used for the
   prototype are a guide to what to cover: the hidden approvals, the badge per
   source, disconnect revoking both tokens, the empty state, the consent pages.
@@ -258,6 +276,17 @@ Each with the story that does it properly.
   `AccountCenterMenu.append(entry, section="integrations")`, with no
   Assistant group of its own. A project's own assistant pages go in the same
   section. The docs show how.
+- 2026-12-09, Sam: the connect steps use daisy-cotton's `c-steps`. Menu paths
+  are written with "›", as in Settings › Connectors › Add custom connector.
+  Step 3 asks the assistant to list its tools, to confirm it is connected.
+- 2026-12-09, Sam: a person sees what their assistant can do: a "What can my
+  assistant do?" card on the AI assistant page listing every tool, and the
+  same list on the consent page.
+- 2026-12-09, Sam: wording on the disconnect page ("loses access immediately
+  everywhere it is connected"), the empty state ("allow it to control aspects
+  of your account"), the consent warning ("Only allow access if you started
+  this request") and the error page ("See more" in place of details for the
+  assistant's developer).
 - 2026-12-09, Sam: the prototype is accepted. The feature goes to
   orchestration.
 

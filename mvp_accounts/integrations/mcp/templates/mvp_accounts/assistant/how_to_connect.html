@@ -2,6 +2,11 @@
 {% trans "Copy" as copy_label %}
 {% trans "Copied" as copied_label %}
 <div class="flex flex-col gap-4">
+  <c-steps vertical class="text-sm" data-steps>
+    <c-steps.step variant="primary" text="{% trans "Copy the address below. Add it to your assistant as a custom connector or MCP server." %}" class="text-start" />
+    <c-steps.step variant="primary" text="{% trans "Your assistant asks this site for access. Sign in if asked and allow it to connect." %}" class="text-start" />
+    <c-steps.step variant="primary" text="{% trans "Ask your assistant to list the tools it can use. That confirms it is connected." %}" class="text-start" />
+  </c-steps>
   <div x-data="{ copied: false }">
     <c-form.label for="assistant-server-url">
       {% if server_title %}{% blocktrans with server=server_title %}{{ server }}'s address for assistants{% endblocktrans %}{% else %}{% trans "The address for assistants" %}{% endif %}
@@ -16,21 +21,20 @@
     <span role="status" class="sr-only" x-text="copied ? '{{ copied_label|escapejs }}' : ''"></span>
   </div>
 
-  <ol class="flex flex-col gap-2 text-sm" data-steps>
-    <li class="flex gap-3"><span class="badge badge-primary badge-sm shrink-0">1</span><span>{% trans "In your assistant, add a custom connector or MCP server. Paste the address above." %}</span></li>
-    <li class="flex gap-3"><span class="badge badge-primary badge-sm shrink-0">2</span><span>{% trans "Your assistant opens this site. Sign in if you're asked to." %}</span></li>
-    <li class="flex gap-3"><span class="badge badge-primary badge-sm shrink-0">3</span><span>{% trans "Check the website it connects through. Press Allow and it appears above." %}</span></li>
-  </ol>
 
   <div class="flex flex-col gap-2" data-clients>
     <c-collapse arrow class="border border-base-300" title="Claude">
-      <p class="text-sm">{% trans "On claude.ai or the Claude app: Settings, Connectors, Add custom connector. Give it a name and paste the address." %}</p>
+      <p class="text-sm">{% blocktrans trimmed %}On claude.ai or in the Claude app, open <strong>Settings › Connectors › Add custom connector</strong>. Give it a name and paste the address.{% endblocktrans %}</p>
     </c-collapse>
     <c-collapse arrow class="border border-base-300" title="ChatGPT">
-      <p class="text-sm">{% trans "Settings, Apps and connectors, Create. Paste the address and choose OAuth. Custom connectors may need developer mode switched on first." %}</p>
+      <ol class="list-decimal ps-5 text-sm flex flex-col gap-1">
+        <li>{% blocktrans trimmed %}Open <strong>Settings › Apps and connectors › Advanced settings</strong> and switch on <strong>Developer mode</strong>.{% endblocktrans %}</li>
+        <li>{% blocktrans trimmed %}Go back to <strong>Settings › Apps and connectors</strong> and press <strong>Create</strong>.{% endblocktrans %}</li>
+        <li>{% trans "Give it a name, paste the address and choose OAuth for authentication." %}</li>
+      </ol>
     </c-collapse>
     <c-collapse arrow class="border border-base-300" title="{% trans "Claude Code and other command-line tools" %}">
-      <p class="text-sm mb-2">{% trans "Add it from a terminal, then sign in when it asks:" %}</p>
+      <p class="text-sm mb-2">{% trans "Run this in a terminal. Sign in when it asks." %}</p>
       <code class="block break-all rounded-box bg-base-200 p-2 text-xs">claude mcp add --transport http {{ server_title|slugify|default:"site" }} {{ server_url }}</code>
     </c-collapse>
   </div>

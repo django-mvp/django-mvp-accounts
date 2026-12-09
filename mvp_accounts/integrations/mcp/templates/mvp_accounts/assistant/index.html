@@ -27,7 +27,7 @@
         {% else %}
           <c-mvp.page.list.empty icon="assistant"
                                  heading="{% trans "No assistant is connected" %}"
-                                 message="{% trans "Connect your own AI assistant to talk through what is in your account." %}" />
+                                 message="{% trans "Connect your own AI assistant and allow it to control aspects of your account." %}" />
         {% endif %}
       </c-card.body>
     </c-card>
@@ -37,6 +37,18 @@
         <c-card.header title="{% trans "Connect an assistant" %}" icon="plug" />
         <c-card.body>
           {% include "mvp_accounts/assistant/how_to_connect.html" %}
+        </c-card.body>
+      </c-card>
+    {% endif %}
+
+    {% load mvp_accounts_assistant %}
+    {% assistant_tools as tools %}
+    {% if tools %}
+      <c-card data-what-it-can-do>
+        <c-card.header title="{% trans "What can my assistant do?" %}" icon="tools" />
+        <c-card.body>
+          <c-mvp.text muted tight size="sm">{% trans "A connected assistant can use these tools on your account, when you ask it to." %}</c-mvp.text>
+          {% include "mvp_accounts/assistant/tools.html" %}
         </c-card.body>
       </c-card>
     {% endif %}

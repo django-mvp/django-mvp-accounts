@@ -1,0 +1,23 @@
+{% load i18n %}
+{% comment %}
+  What a connected assistant can do: the MCP server's tools this person may use,
+  as django-mcpz lists them to the assistant. `tools` comes from the
+  assistant_tools tag.
+{% endcomment %}
+<c-list class="-mx-4" data-tools>
+  {% for tool in tools %}
+    <c-list.row class="items-start" data-tool>
+      <div class="list-col-grow flex min-w-0 flex-col gap-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-medium">{{ tool.title }}</span>
+          {% if tool.changes %}
+            <c-badge size="sm" variant="warning" soft text="{% trans "Makes changes" %}" data-tool-changes />
+          {% else %}
+            <c-badge size="sm" soft text="{% trans "Reads only" %}" data-tool-reads />
+          {% endif %}
+        </div>
+        {% if tool.description %}<p class="text-sm opacity-70">{{ tool.description }}</p>{% endif %}
+      </div>
+    </c-list.row>
+  {% endfor %}
+</c-list>

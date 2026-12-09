@@ -5,13 +5,12 @@
 {% block consent %}
   <p>
     {% blocktrans trimmed %}
-      The assistant that sent you here asked in a way this site can't accept, so nothing
-      was connected. Try connecting it again from the assistant. If it keeps happening,
-      the problem is on the assistant's side.
+      The assistant that sent you here did so in a way this site does not support.
+      Ask the assistant to try again. See below for details.
     {% endblocktrans %}
   </p>
   <details class="rounded-box border border-base-300 p-3 text-sm" data-error-details>
-    <summary class="cursor-pointer">{% trans "Details for the assistant's developer" %}</summary>
+    <summary class="cursor-pointer">{% trans "See more" %}</summary>
     <p class="mt-2 break-words"><code>{{ error }}</code>: {{ description }}</p>
   </details>
   {% url "account_assistant" as assistant_url %}

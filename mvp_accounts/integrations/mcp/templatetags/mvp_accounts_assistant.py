@@ -1,6 +1,9 @@
 """Template filters for the assistant pages."""
 
+from urllib.parse import urlsplit
+
 from django import template
+from django_mcpz.oauth import discovery
 from django.utils import timezone
 from django.utils.translation import gettext, ngettext
 from django_mcpz.oauth.models import Client
@@ -33,3 +36,31 @@ def ago(moment) -> str:
     if minutes:
         return ngettext("%(count)d minute ago", "%(count)d minutes ago", minutes) % {"count": minutes}
     return gettext("just now")
+
+
+@register.simple_tag(takes_context=True)
+def assistant_tools(context, resource: str = "") -> list[dict]:
+    """The tools an assistant connected as this person can use.
+
+    Read from the django-mcpz server at ``resource`` (the consent page's), or
+    the project's own server. Only the tools whose permission lets this person
+    in, as django-mcpz's tools/list does.
+    """
+    from mvp_accounts.integrations.mcp.views import mcp_server
+
+    request = context["request"]
+    server = discovery.resolve_mcp_server(urlsplit(resource).path) if resource else mcp_server()
+    if server is None:
+        return []
+    tools = []
+    for tool in server._tools.values():
+        if not tool.permitted(request):
+            continue
+        definition = tool.definition
+        annotations = definition.get("annotations") or {}
+        tools.append({
+            "title": definition.get("title") or annotations.get("title") or definition["name"].replace("_", " ").capitalize(),
+            "description": definition.get("description", ""),
+            "changes": not annotations.get("readOnlyHint", False),
+        })
+    return tools

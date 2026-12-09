@@ -225,6 +225,7 @@ EASY_ICONS = {
             # Names the AI assistant pages draw; a project maps them to its own pack.
             "assistant": "bi bi-stars",
             "plug": "bi bi-plug",
+            "tools": "bi bi-tools",
             "published": "bi bi-patch-check",
             "local-agent": "bi bi-terminal",
             "disconnect": "bi bi-plug",

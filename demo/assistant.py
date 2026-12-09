@@ -14,7 +14,7 @@ server = MCPServer(
 )
 
 
-@server.tool(description="Who the assistant is connected as.", read_only=True)
+@server.tool(title="See who you are", description="Your name and email address.", read_only=True)
 def whoami(request) -> dict:
     """Who the assistant is connected as."""
     user = request.user
@@ -25,7 +25,7 @@ class FirstName(msgspec.Struct):
     first_name: str
 
 
-@server.tool(description="Change the person's first name.", input_schema=FirstName)
+@server.tool(title="Change your first name", description="Sets the first name on your profile.", input_schema=FirstName)
 def set_first_name(request, params: FirstName) -> dict:
     """Change the person's first name."""
     first_name = params.first_name

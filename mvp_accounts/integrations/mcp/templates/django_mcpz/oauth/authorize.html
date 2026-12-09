@@ -42,10 +42,17 @@
       <span>
         {% blocktrans trimmed %}
           We could not confirm this assistant's name.
-          Only carry on if you started connecting it and you recognise the website above.
+          Only allow access if you started this request and recognise the website above.
         {% endblocktrans %}
       </span>
     </c-alert>
+  {% endif %}
+
+  {% assistant_tools resource as tools %}
+  {% if tools %}
+    <c-collapse arrow class="border border-base-300 text-sm" title="{% blocktrans with name=client %}What {{ name }} will be able to do{% endblocktrans %}" data-consent-tools>
+      {% include "mvp_accounts/assistant/tools.html" %}
+    </c-collapse>
   {% endif %}
 
   <form method="post" class="flex flex-col gap-4" data-consent-form>
@@ -54,7 +61,7 @@
 
     <p class="text-sm opacity-70">
       {% blocktrans trimmed with email=user.email|default:user %}
-        You're signed in as {{ email }}. You can disconnect it at any time under Account, AI assistant.
+        You're signed in as {{ email }}. You can disconnect it at any time under Account › AI assistant.
       {% endblocktrans %}
     </p>
 

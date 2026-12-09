@@ -21,6 +21,15 @@ def assistant_settings() -> dict:
     return getattr(settings, "MVP_ACCOUNTS_ASSISTANT", {})
 
 
+def mcp_server():
+    """The project's django-mcpz server, found from its URL name."""
+    try:
+        path = reverse(assistant_settings().get("server_url_name", "mcp"))
+    except NoReverseMatch:
+        return None
+    return discovery.resolve_mcp_server(path)
+
+
 def server_details(request) -> dict:
     """The MCP server's address and title, for the how-to-connect section."""
     url_name = assistant_settings().get("server_url_name", "mcp")
@@ -83,6 +92,3 @@ class DisconnectView(ConnectionMixin, MVPTemplateView):
         )
         return HttpResponseRedirect(reverse("account_assistant"))
 
-
-def redirect_label(uri: str) -> str:
-    return urlsplit(uri).hostname or uri

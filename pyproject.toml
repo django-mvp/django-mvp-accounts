@@ -181,6 +181,7 @@ non-mirror-paths = [
     "tests/test_two_factor_sign_in.py",
     "tests/test_without_allauth.py",
     "tests/test_without_knox.py",
+    "tests/test_without_mcp.py",
     "tests/test_without_mfa.py",
     "tests/test_without_socialaccount.py",
     "tests/test_without_usersessions.py",

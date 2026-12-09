@@ -7,7 +7,9 @@ None of those raise, so the demo is asserted against its rendered pages rather
 than against the objects that built them.
 """
 
+import json
 import tomllib
+from copy import copy
 from io import StringIO
 from pathlib import Path
 
@@ -22,15 +24,24 @@ from django.contrib.sessions.models import Session
 from django.core.mail import EmailMessage
 from django.core.management import CommandError, call_command
 from django.db.models import Q
-from django.test import Client
+from django.test import Client, RequestFactory
 from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
+from django_mcpz.oauth.models import (
+    AccessToken,
+    AuthorizationCode,
+    RefreshToken,
+)
+from django_mcpz.oauth.models import (
+    Client as OAuthClient,
+)
 from knox.models import get_token_model
 from knox.settings import knox_settings
 from packaging.requirements import Requirement
 
 from demo import settings as demo_settings
 from demo.adapter import DemoAccountAdapter
+from demo.assistant import server as assistant_server
 from demo.mail import OutboxEmailBackend
 from tests.factories import AuthTokenFactory, PhoneNumberFactory, UserFactory
 
@@ -569,3 +580,119 @@ class TestDemoTokenAccess:
         page = client.get(reverse("account-center")).content.decode()
 
         assert f'href="{reverse("account_api_tokens")}"' not in page
+
+
+class TestDemoAssistantRoutes:
+    def test_the_server_is_routed_as_mcp(self) -> None:
+        assert reverse("mcp") == "/mcp"
+
+    def test_the_assistant_page_is_routed_under_the_account_center(self) -> None:
+        assert reverse("account_assistant") == "/account/assistant/"
+
+    def test_django_mcpzs_oauth_routes_are_included(self) -> None:
+        assert reverse("django_mcpz_oauth:authorize")
+
+    def test_the_apps_are_ahead_of_django_mcpzs_own(self) -> None:
+        apps_in_order = demo_settings.INSTALLED_APPS
+
+        assert apps_in_order.index(
+            "mvp_accounts.integrations.mcp"
+        ) < apps_in_order.index("django_mcpz.oauth")
+
+
+class TestDemoAssistantServer:
+    @pytest.fixture
+    def tools(self, db) -> list[dict]:
+        server = copy(assistant_server)
+        server.auth = lambda request: None
+        request = RequestFactory().post(
+            "/mcp",
+            data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}),
+            content_type="application/json",
+            HTTP_ACCEPT="application/json, text/event-stream",
+        )
+        request.user = UserFactory()
+
+        return json.loads(server(request).content)["result"]["tools"]
+
+    def test_it_has_a_tool_that_reads(self, tools) -> None:
+        assert [t for t in tools if t["annotations"]["readOnlyHint"]]
+
+    def test_it_has_a_tool_that_changes(self, tools) -> None:
+        assert [t for t in tools if not t["annotations"]["readOnlyHint"]]
+
+
+class TestSeedAssistantConnections:
+    @pytest.fixture(autouse=True)
+    def debug_on(self, settings):
+        settings.DEBUG = True
+
+    @pytest.fixture
+    def seeded(self, db) -> None:
+        call_command("seed_assistant_connections", stdout=StringIO())
+
+    def live_clients(self, email: str) -> set[str]:
+        now = timezone.now()
+        live_access = AccessToken.objects.filter(
+            user__email=email, revoked_at__isnull=True, expires_at__gt=now
+        )
+        live_refresh = RefreshToken.objects.filter(
+            user__email=email, revoked_at__isnull=True, expires_at__gt=now
+        )
+        return {t.client.client_id for t in [*live_access, *live_refresh]}
+
+    def test_the_first_person_has_four_connections(self, seeded) -> None:
+        assert len(self.live_clients("regular.user@example.com")) == 4
+
+    def test_the_second_person_has_none(self, seeded) -> None:
+        assert not self.live_clients("regular.user2@example.com")
+        assert not AuthorizationCode.objects.filter(
+            user__email="regular.user2@example.com"
+        ).exists()
+
+    def test_an_approval_never_exchanged_is_no_connection(self, seeded) -> None:
+        unexchanged = AuthorizationCode.objects.get(used_at__isnull=True)
+
+        assert unexchanged.client.client_id not in self.live_clients(
+            "regular.user@example.com"
+        )
+        assert not AccessToken.objects.filter(client=unexchanged.client).exists()
+
+    def test_an_approval_with_every_token_revoked_is_no_connection(
+        self, seeded
+    ) -> None:
+        revoked = AccessToken.objects.get(revoked_at__isnull=False)
+
+        assert revoked.client.client_id not in self.live_clients(
+            "regular.user@example.com"
+        )
+
+    def test_running_it_twice_changes_nothing(self, seeded) -> None:
+        counts = (
+            AccessToken.objects.count(),
+            RefreshToken.objects.count(),
+            AuthorizationCode.objects.count(),
+            OAuthClient.objects.count(),
+        )
+
+        call_command("seed_assistant_connections", stdout=StringIO())
+
+        assert counts == (
+            AccessToken.objects.count(),
+            RefreshToken.objects.count(),
+            AuthorizationCode.objects.count(),
+            OAuthClient.objects.count(),
+        )
+
+    def test_it_prints_the_consent_links(self, db) -> None:
+        output = StringIO()
+
+        call_command("seed_assistant_connections", stdout=output)
+
+        assert output.getvalue().count("/oauth/authorize?") == 4
+
+    def test_it_refuses_without_debug(self, db, settings) -> None:
+        settings.DEBUG = False
+
+        with pytest.raises(CommandError):
+            call_command("seed_assistant_connections", stdout=StringIO())

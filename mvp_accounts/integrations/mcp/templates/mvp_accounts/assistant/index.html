@@ -1,0 +1,98 @@
+{% extends "mvp/account/base.html" %}
+{% load i18n mvp_accounts_assistant %}
+{% comment %}
+  The Account Center's AI assistant page: each connected assistant and how to
+  connect one. Each row is mvp_accounts/assistant/connection.html, which a
+  project extends to add to it. A project adds its own sections in
+  `assistant.extra` and its own pages to the Account Center's Integrations
+  section.
+{% endcomment %}
+{% block account.content %}
+  <c-mvp.page>
+    <c-mvp.page.title :title="page.title" :lead="page.title_args.lead" />
+
+    <c-card data-connections>
+      <c-card.header title="{% trans "Connected assistants" %}" icon="assistant">
+        {% if connections %}
+          <c-slot name="badges"><c-badge size="sm" class="badge-ghost" text="{{ connections|length }}" /></c-slot>
+        {% endif %}
+      </c-card.header>
+      <c-card.body>
+        {% if connections %}
+          <c-list class="-mx-4" data-connections-list>
+            {% for connection in connections %}
+              {% include "mvp_accounts/assistant/connection.html" %}
+            {% endfor %}
+          </c-list>
+          <c-mvp.text muted tight size="sm">{% trans "Disconnect any assistants you don't recognise." %}</c-mvp.text>
+        {% else %}
+          <c-mvp.page.list.empty icon="assistant" data-empty
+                                 heading="{% trans "No assistant is connected" %}"
+                                 message="{% trans "Connect your own AI assistant and allow it to control aspects of your account." %}" />
+        {% endif %}
+      </c-card.body>
+    </c-card>
+
+    {% if server_url %}
+      <c-card data-how-to-connect>
+        <c-card.header title="{% trans "Connect an assistant" %}" icon="plug" />
+        <c-card.body>
+          {% trans "Copy" as copy_label %}
+          {% trans "Copied" as copied_label %}
+          <div class="flex flex-col gap-4">
+            <c-steps vertical class="text-sm" data-steps>
+              <c-steps.step variant="primary" text="{% trans "Copy the address below. Add it to your assistant as a custom connector or MCP server." %}" class="text-start" />
+              <c-steps.step variant="primary" text="{% trans "Your assistant asks this site for access. Sign in if asked and allow it to connect." %}" class="text-start" />
+              <c-steps.step variant="primary" text="{% trans "Ask your assistant to list the tools it can use. That confirms it is connected." %}" class="text-start" />
+            </c-steps>
+            <div x-data="{ copied: false }">
+              <c-form.label for="assistant-server-url">
+                {% if server_title %}{% blocktrans with server=server_title %}{{ server }}'s address for assistants{% endblocktrans %}{% else %}{% trans "The address for assistants" %}{% endif %}
+              </c-form.label>
+              <c-join class="w-full">
+                <c-form.input id="assistant-server-url" value="{{ server_url }}" class="join-item w-full font-mono" x-ref="url" x-on:focus="$el.select()" readonly data-server-url />
+                <c-button type="button" icon="copy" class="join-item"
+                          x-on:click="$refs.url.select(); navigator.clipboard ? navigator.clipboard.writeText($refs.url.value) : document.execCommand('copy'); copied = true">
+                  <span x-text="copied ? '{{ copied_label|escapejs }}' : '{{ copy_label|escapejs }}'">{{ copy_label }}</span>
+                </c-button>
+              </c-join>
+              <span role="status" class="sr-only" x-text="copied ? '{{ copied_label|escapejs }}' : ''"></span>
+            </div>
+
+            <div class="flex flex-col gap-2" data-clients>
+              <c-collapse arrow class="border border-base-300" title="Claude">
+                <p class="text-sm">{% blocktrans trimmed %}On claude.ai or in the Claude app, open <strong>Customize › Connectors</strong>, press <strong>+ Add</strong>, then <strong>Add custom connector</strong>. Paste the address, press <strong>Continue</strong> and choose <strong>OAuth</strong> as the sign-in method. On a Team or Enterprise plan an owner adds it first, under <strong>Organization settings › Connectors</strong>.{% endblocktrans %}</p>
+              </c-collapse>
+              <c-collapse arrow class="border border-base-300" title="ChatGPT">
+                <ol class="list-decimal ps-5 text-sm flex flex-col gap-1">
+                  <li>{% blocktrans trimmed %}On the web, open <strong>Plugins</strong>, press the plus button and choose <strong>Add custom MCP server</strong>.{% endblocktrans %}</li>
+                  <li>{% trans "Give it a name, paste the address and choose OAuth for authentication." %}</li>
+                  <li>{% blocktrans trimmed %}Tick <strong>I understand and want to continue</strong>, press <strong>Create as a plugin</strong>, then install the plugin before you use it.{% endblocktrans %}</li>
+                </ol>
+              </c-collapse>
+              <c-collapse arrow class="border border-base-300" title="{% trans "Claude Code and other command-line tools" %}">
+                <p class="text-sm mb-2">{% trans "Run this in a terminal." %}</p>
+                <code class="block break-all rounded-box bg-base-200 p-2 text-xs">claude mcp add --transport http {{ server_title|slugify|default:"site" }} {{ server_url }}</code>
+                <p class="text-sm my-2">{% trans "Then sign in in the browser it opens with this command." %}</p>
+                <code class="block break-all rounded-box bg-base-200 p-2 text-xs">claude mcp login {{ server_title|slugify|default:"site" }}</code>
+              </c-collapse>
+            </div>
+          </div>
+        </c-card.body>
+      </c-card>
+    {% endif %}
+
+    {% assistant_tools as tools %}
+    {% if tools %}
+      <c-card data-what-it-can-do>
+        <c-card.header title="{% trans "What can my assistant do?" %}" icon="tools" />
+        <c-card.body>
+          <c-mvp.text muted tight size="sm">{% trans "A connected assistant can use these tools on your account, when you ask it to." %}</c-mvp.text>
+          <c-mvp_accounts.assistant.tools :tools="tools" />
+        </c-card.body>
+      </c-card>
+    {% endif %}
+
+    {% block assistant.extra %}{% endblock assistant.extra %}
+  </c-mvp.page>
+{% endblock account.content %}

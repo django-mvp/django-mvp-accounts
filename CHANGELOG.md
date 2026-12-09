@@ -22,6 +22,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- An optional AI assistant page for a project that serves an MCP server with django-mcpz. Install the `mcp` extra, add `mvp_accounts.integrations.mcp` to `INSTALLED_APPS` ahead of `django_mcpz.oauth` and include its URLs: the Account Center gets an "AI assistant" entry under "Integrations". `MVP_ACCOUNTS_MCP_ENDPOINT` names the URL your MCP endpoint is routed under (default `mcp`), and `manage.py check` warns when it does not exist. Projects that do not add the app are unchanged.
+- The AI assistant page draws six icon names to map in your `EASY_ICONS`: `assistant`, `plug`, `tools`, `published`, `local-agent` and `disconnect`. The demo project maps them and has a `seed_assistant_connections` command that creates sample connections.
+
+- The consent and error pages of django-mcpz are drawn on the project's entrance layout. The consent page says where the assistant's name comes from and warns about a name the assistant gave itself. A project fills the `consent.access` block, which is inside the form, to offer a choice of access. The error page links to the AI assistant page.
+- A person can disconnect an assistant from the AI assistant page. Disconnect opens a confirmation, and confirming revokes every access and refresh token the assistant holds for that person at once: its next request is refused and it cannot refresh. `Connection.disconnect()` does the same from code, and the new `account_assistant_disconnect` route is served by `DisconnectView`.
+
+- The AI assistant page lists the assistants a person has connected, newest first, with the host each returns to, when it was connected and when it was last active, and an explanation behind each badge. Each row is the `<c-mvp_accounts.assistant.connection>` component, with slots `badges`, `details` and `actions`, a default slot under the row's facts and a `plain` option that leaves out the actions. A project adds to every row by extending `mvp_accounts/assistant/connection.html` and filling its `connection.badges`, `connection.details`, `connection.actions` and `connection.extra` blocks.
+
+- The AI assistant page has a "Connect an assistant" card with the server's address, a copy button and instructions for Claude, ChatGPT and command-line tools. It names the server by its title, or its name when it has none, and is left out when `MVP_ACCOUNTS_MCP_ENDPOINT` names no URL.
+
+- The AI assistant page and the consent page list the tools an assistant can use, each marked "Reads only" or "Makes changes". The list is the server's own tool list for the signed-in person, so a tool whose permission refuses them is left out. The tools are drawn by the `<c-mvp_accounts.assistant.tools>` component, and `ConfiguredServer.tools(request)` returns them from code. Write each tool's title and description for the people who read them.
+
+- The README has four worked examples for extending the AI assistant pages: adding to every connection row, using the row component on your own page, adding a choice to the consent page, and adding a page to the Integrations section. The package's tests run each example, and a test checks that every block, component and menu section an example names exists.
+
 ### Changed
 
 - Requires django-mvp 0.48 (`>=0.48.0,<0.49`).

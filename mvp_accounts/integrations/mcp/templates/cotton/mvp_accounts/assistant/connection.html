@@ -1,0 +1,65 @@
+{# @description One connected assistant, as a list row: its name, a badge saying where it comes from that opens an explanation, when it connected and was last active, and Disconnect in the row's actions. #}
+{# @prop connection:object | required | description:"A Connection from mvp_accounts.integrations.mcp.connections." #}
+{# @prop plain:boolean | description:"Draw the row without its actions, as on the page that confirms Disconnect." #}
+{# @slot:badges <c-badge size="sm" text="Read-only" /> — Optional. More badges after the name. #}
+{# @slot:details <span>12 notes added</span> — Optional. More facts on the row's last line. #}
+{# @slot:actions <c-mvp.list.row.action text="Change access" href="..." /> — Optional. More actions, before Disconnect. #}
+{# @slot <form>...</form> — Optional. Anything under the row's facts, such as a project's own form. #}
+{% load i18n mvp_accounts_assistant %}
+<c-vars connection plain="" badges="" details="" actions="" />
+{% url "account_assistant_disconnect" connection.pk as disconnect_url %}
+{% with kind=connection.client|client_kind:connection.redirect_hosts %}
+{% blocktrans asvar row_label with name=connection.name %}{{ name }}{% endblocktrans %}
+<c-mvp.list.row id="connection-{{ connection.pk }}" label="{{ row_label }}" lead="{{ connection.redirect_hosts|join:", " }}" face_class="items-start" data-connection>
+  <c-avatar placeholder="{{ connection.name|first|upper }}" content_class="w-12 rounded-box bg-base-300 text-base-content text-lg font-semibold" aria-hidden="true" />
+  <div class="list-col-grow flex min-w-0 flex-col gap-1">
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <h3 class="font-semibold break-words" data-connection-name>{{ connection.name }}</h3>
+      <c-mvp.dropdown halign="start" content_class="w-80 p-3 text-sm leading-snug whitespace-normal" data-source="{{ kind.source }}">
+        <c-slot name="button">
+          <button type="button" tabindex="0" class="cursor-pointer">
+            <span class="sr-only">{% trans "Where this assistant comes from:" %}</span>
+            <c-badge size="sm" variant="{{ kind.colour }}" soft class="gap-1">
+              <c-icon name="{{ kind.icon }}" aria-hidden="true" />
+              {% if kind.source == "published" %}
+                {{ connection.publisher }}
+              {% elif kind.source == "local" %}
+                {% trans "Local agent" %}
+              {% else %}
+                {{ connection.redirect_hosts|join:", " }}
+              {% endif %}
+            </c-badge>
+          </button>
+        </c-slot>
+        <p data-source-detail>
+          {% if kind.source == "published" %}
+            {% blocktrans trimmed with host=connection.publisher %}
+              This assistant is connected through {{ host }}, which confirms its name.
+            {% endblocktrans %}
+          {% elif kind.source == "local" %}
+            {% blocktrans trimmed %}
+              This assistant runs on the computer you connected it from, such as a command-line tool. If you don't recognise it, disconnect it.
+            {% endblocktrans %}
+          {% else %}
+            {% blocktrans trimmed with hosts=connection.redirect_hosts|join:", " %}
+              This assistant is connected through {{ hosts }}. We could not confirm its name. If you don't recognise this website, disconnect the assistant.
+            {% endblocktrans %}
+          {% endif %}
+        </p>
+      </c-mvp.dropdown>
+      {{ badges }}
+    </div>
+    <p class="flex flex-wrap gap-x-3 text-xs opacity-70">
+      <span data-connected>{% trans "Connected" %} <time datetime="{{ connection.connected_at|date:"c" }}">{% blocktrans trimmed with since=connection.connected_at|timesince %}{{ since }} ago{% endblocktrans %}</time></span>
+      <span data-active>{% trans "Active" %} <time datetime="{{ connection.last_active_at|date:"c" }}">{% blocktrans trimmed with since=connection.last_active_at|timesince %}{{ since }} ago{% endblocktrans %}</time></span>
+      {{ details }}
+    </p>
+    {% if slot.strip %}<div class="mt-2">{{ slot }}</div>{% endif %}
+  </div>
+  {% if not plain %}<c-slot name="actions">
+    {{ actions }}
+    {% blocktrans asvar disconnect_label with name=connection.name %}Disconnect {{ name }}{% endblocktrans %}
+    <c-mvp.list.row.action text="{% trans "Disconnect" %}" icon="disconnect" href="{{ disconnect_url }}" danger label="{{ disconnect_label }}" data-disconnect />
+  </c-slot>{% endif %}
+</c-mvp.list.row>
+{% endwith %}

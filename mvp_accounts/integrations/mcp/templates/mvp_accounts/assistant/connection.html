@@ -1,0 +1,16 @@
+{% comment %}
+  One connection on the AI assistant page. A project that needs more on each
+  row overrides this template and extends it, filling the blocks:
+
+    {% extends "mvp_accounts/assistant/connection.html" %}
+    {% block connection.badges %}<c-badge size="sm" text="Read-only" />{% endblock %}
+    {% block connection.extra %}<form method="post" action="...">...</form>{% endblock %}
+
+  Django finds the project's copy first. Its {% extends %} reaches this one.
+{% endcomment %}
+<c-mvp_accounts.assistant.connection :connection="connection">
+  <c-slot name="badges">{% block connection.badges %}{% endblock connection.badges %}</c-slot>
+  <c-slot name="details">{% block connection.details %}{% endblock connection.details %}</c-slot>
+  <c-slot name="actions">{% block connection.actions %}{% endblock connection.actions %}</c-slot>
+  {% block connection.extra %}{% endblock connection.extra %}
+</c-mvp_accounts.assistant.connection>

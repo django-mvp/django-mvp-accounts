@@ -20,6 +20,13 @@ from django.contrib.auth import (
     get_user_model,
 )
 from django.utils import timezone
+from django_mcpz import tokens
+from django_mcpz.oauth.models import (
+    AccessToken,
+    AuthorizationCode,
+    Client,
+    RefreshToken,
+)
 from factory.django import DjangoModelFactory
 from fido2 import cbor
 from fido2.utils import websafe_encode
@@ -205,3 +212,83 @@ class AuthTokenFactory(DjangoModelFactory):
         instance.refresh_from_db()
         instance.token = token
         return instance
+
+
+class ClientFactory(DjangoModelFactory):
+    """An OAuth client registered with django-mcpz, as an assistant registers itself.
+
+    ``conftest.py`` has the two kinds a test usually wants: ``published_client``
+    and ``registered_client``.
+    """
+
+    class Meta:
+        model = Client
+
+    client_id = factory.Sequence(lambda n: f"client-{n}")
+    kind = Client.Kind.REGISTERED
+    name = factory.Sequence(lambda n: f"Assistant {n}")
+    redirect_uris = factory.LazyAttribute(
+        lambda client: [f"https://{client.client_id}.example.com/callback"]
+    )
+
+
+class AuthorizationCodeFactory(DjangoModelFactory):
+    """The code django-mcpz issues when a person approves, before it is exchanged.
+
+    ``expires_at``, ``used_at`` and ``created_at`` are overridable.
+    """
+
+    class Meta:
+        model = AuthorizationCode
+
+    digest = factory.LazyFunction(lambda: tokens.sha256_hex(tokens.generate()))
+    client = factory.SubFactory(ClientFactory)
+    user = factory.SubFactory(UserFactory)
+    redirect_uri = factory.LazyAttribute(lambda code: code.client.redirect_uris[0])
+    code_challenge = "challenge"
+    resource = "https://testserver/mcp"
+    expires_at = factory.LazyFunction(lambda: timezone.now() + timedelta(minutes=10))
+    used_at = None
+
+
+class AccessTokenFactory(DjangoModelFactory):
+    """A bearer token for the MCP server, stored by digest as django-mcpz stores it.
+
+    The instance keeps the plain value in ``value``, which django-mcpz never
+    stores, so a test can send it. ``expires_at``, ``revoked_at`` and
+    ``created_at`` are overridable.
+    """
+
+    class Meta:
+        model = AccessToken
+
+    client = factory.SubFactory(ClientFactory)
+    user = factory.SubFactory(UserFactory)
+    resource = "https://testserver/mcp"
+    expires_at = factory.LazyFunction(lambda: timezone.now() + timedelta(hours=1))
+    revoked_at = None
+
+    @classmethod
+    def create(cls, **kwargs):
+        """Store the digest of a fresh value and keep the value on the instance."""
+        value = kwargs.pop("value", None) or tokens.generate()
+        instance = super().create(digest=tokens.sha256_hex(value), **kwargs)
+        instance.value = value
+        return instance
+
+
+class RefreshTokenFactory(AccessTokenFactory):
+    """A refresh token with the access token it was issued beside.
+
+    The access token is of the same person and client. ``used_at`` is
+    overridable too.
+    """
+
+    class Meta:
+        model = RefreshToken
+
+    access_token = factory.LazyAttribute(
+        lambda token: AccessTokenFactory(user=token.user, client=token.client)
+    )
+    expires_at = factory.LazyFunction(lambda: timezone.now() + timedelta(days=30))
+    used_at = None

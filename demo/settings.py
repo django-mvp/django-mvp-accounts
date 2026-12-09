@@ -208,6 +208,8 @@ EASY_ICONS = {
             # A provider button draws the icon named after its provider id. The
             # package ships none: the project supplies one per provider it lists.
             "dummy": "bi bi-person-badge",
+            # Names the AI assistant pages draw; a project maps them to its pack.
+            "assistant": "bi bi-stars",
         },
     },
 }

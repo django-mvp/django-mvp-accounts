@@ -21,6 +21,7 @@ def members_only(request):
 urlpatterns = [
     *demo_urlpatterns,
     path("members-only/", members_only, name="members_only"),
+    path("account/assistant/", include("mvp_accounts.integrations.mcp.urls")),
     path("oauth/", include("django_mcpz.oauth.urls")),
 ]
 

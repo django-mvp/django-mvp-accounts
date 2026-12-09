@@ -103,9 +103,12 @@ class TestWithoutTheApp:
 
 
 class TestAccountCenterWithoutTheAppsUrls:
-    def test_it_still_renders(self, signed_in_client, settings) -> None:
+    def test_it_still_renders_with_no_assistant_entry(
+        self, signed_in_client, settings
+    ) -> None:
         settings.ROOT_URLCONF = "tests.urls_without_mcp"
 
         response = signed_in_client.get(reverse("account-center"))
 
         assert response.status_code == 200
+        assert ASSISTANT_PATH not in response.content.decode()

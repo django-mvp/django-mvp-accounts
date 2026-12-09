@@ -8,6 +8,8 @@ from urllib.parse import urlsplit
 from django_mcpz.oauth.conf import LOCAL_HOSTS
 from django_mcpz.oauth.models import Client
 
+__all__ = ["ClientKind"]
+
 
 class Display(NamedTuple):
     """What a template draws for a kind: a colour name and an icon name."""

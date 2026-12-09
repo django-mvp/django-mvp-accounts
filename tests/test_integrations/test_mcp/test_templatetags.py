@@ -1,4 +1,7 @@
-"""The mirror of ``mvp_accounts/integrations/mcp/templatetags/mvp_accounts_assistant.py``."""
+"""The mirror of the assistant template filters.
+
+The source is ``mvp_accounts/integrations/mcp/templatetags/mvp_accounts_assistant.py``.
+"""
 
 from django.template import Context, Template
 

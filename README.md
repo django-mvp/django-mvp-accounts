@@ -524,6 +524,10 @@ command-line tools such as Claude Code, whose command adds the address. The card
 by its title, or by its name when it has no title. It appears only when the setting names a URL that
 reverses, and the rest of the page is unchanged without it.
 
+`mvp_accounts.integrations.mcp.servers.ConfiguredServer` is the server the setting names. Its
+`details(request)` method returns the absolute `server_url` and the `server_title` the card shows,
+or an empty dict when the setting names no URL.
+
 The page reads the signed-in person from the request, so `django.template.context_processors.request`
 must be in your template engine's `context_processors`. django-mvp's own setup already has it.
 

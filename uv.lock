@@ -843,7 +843,7 @@ wheels = [
 
 [[package]]
 name = "django-mvp-accounts"
-version = "0.5.6"
+version = "0.6.0"
 source = { editable = "." }
 dependencies = [
     { name = "django" },

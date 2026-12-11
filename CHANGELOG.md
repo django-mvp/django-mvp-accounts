@@ -42,7 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Requires django-mvp 0.48 (`>=0.48.0,<0.49`).
+- Requires django-mvp 0.49 (`>=0.49.0,<0.50`).
 
 ## [v0.5.6] - 2026-12-09
 

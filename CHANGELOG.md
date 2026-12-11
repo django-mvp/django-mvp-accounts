@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Requires django-mvp 0.50 (`>=0.50.0,<0.51`).
+
 ## [v0.6.0] - 2026-12-10
 
 ### Added
@@ -42,7 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Requires django-mvp 0.49 (`>=0.49.0,<0.50`).
+- Requires django-mvp 0.48 (`>=0.48.0,<0.49`).
 
 ## [v0.5.6] - 2026-12-09
 

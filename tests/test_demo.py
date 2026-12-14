@@ -401,12 +401,13 @@ class TestApiExtra:
         assert not specifier.contains("3.15.2")
         assert not specifier.contains("4.0")
 
-    def test_knox_is_bounded_to_the_5_series(self, extra) -> None:
+    def test_knox_is_bounded_to_the_5_and_6_series(self, extra) -> None:
         specifier = extra["django-rest-knox"].specifier
 
         assert specifier.contains("5.0.0")
+        assert specifier.contains("6.0.0")
         assert not specifier.contains("4.2.0")
-        assert not specifier.contains("6.0")
+        assert not specifier.contains("7.0")
 
     def test_neither_is_a_runtime_dependency(self, project) -> None:
         names = {Requirement(entry).name for entry in project["dependencies"]}

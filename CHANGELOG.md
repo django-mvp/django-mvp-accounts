@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Development and documentation use django-easy-icons 0.7.0, django-mvp 0.52.0 and django-object-preferences 0.3.2.
+
 ## [v0.6.2] - 2026-12-13
 
 ## [v0.6.1] - 2026-12-11

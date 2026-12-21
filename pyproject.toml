@@ -207,3 +207,11 @@ DEP003 = ["flex_menu"]
 # allauth is the host project's install, bounded in the README, and the tokens
 # pages work without it. The create page imports it only where it is installed.
 DEP004 = ["allauth"]
+
+[tool.scriv]
+format = "md"
+fragment_directory = "changelog.d"
+categories = ["Added", "Changed", "Deprecated", "Removed", "Fixed", "Security"]
+md_header_level = "2"
+md_html_anchors = false
+entry_title_template = "[v{{ version }}] - {{ date.strftime('%Y-%m-%d') }}"

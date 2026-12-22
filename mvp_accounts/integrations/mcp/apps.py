@@ -1,7 +1,7 @@
 """App configuration for the MCP integration."""
 
 from django.apps import AppConfig
-from django.core.checks import register
+from django.core.checks import Tags, register
 from django.utils.translation import gettext_lazy as _
 
 
@@ -16,4 +16,4 @@ class McpIntegrationConfig(AppConfig):
         """Connect the system check for the endpoint setting."""
         from mvp_accounts.integrations.mcp import checks
 
-        register(checks.check_endpoint)
+        register(checks.check_endpoint, Tags.urls)

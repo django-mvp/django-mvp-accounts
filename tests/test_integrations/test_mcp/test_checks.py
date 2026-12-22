@@ -1,12 +1,16 @@
 """The mirror of ``mvp_accounts/integrations/mcp/checks.py``."""
 
-from django.core.checks import run_checks
+from django.core.checks import Tags, run_checks
 
 CHECK_ID = "mvp_accounts_mcp.W001"
 
 
 def endpoint_warnings() -> list:
-    return [message for message in run_checks() if message.id == CHECK_ID]
+    # Only the URL checks: the model checks query the database to learn what
+    # it supports, and these tests have no database.
+    return [
+        message for message in run_checks(tags=[Tags.urls]) if message.id == CHECK_ID
+    ]
 
 
 class TestEndpointCheck:

@@ -22,6 +22,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+<!-- scriv-insert-here -->
+
+## [v0.6.5] - 2026-12-28
+
+### Changed
+
+- A draft pull request, and one that changes only documentation or a release, no longer runs the test suite. A change to the code or its configuration still does. A failure of the tests on `main` opens an issue, and a lock file conflict between `main` and an open pull request is resolved automatically.
+
+- The system check for `MVP_ACCOUNTS_MCP_ENDPOINT` is registered under Django's `urls` tag, so `python manage.py check --tag urls` now includes it. It still runs in a plain `python manage.py check`.
+
 ## [v0.6.4] - 2026-12-21
 
 ### Changed

@@ -23,6 +23,8 @@ from django_mcpz.server import (
     public,
 )
 
+__all__ = ["ConfiguredServer"]
+
 logger = logging.getLogger(__name__)
 
 

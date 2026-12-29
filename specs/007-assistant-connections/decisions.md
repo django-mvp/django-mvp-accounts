@@ -132,7 +132,11 @@ django-mcpz 1.2.0 lists tools only inside the server's view, after its `auth` ch
 OAuth check wants a bearer token a signed-in page does not have. The listing therefore goes
 through a shallow copy of the server whose public `auth` attribute accepts the request, called
 with a `tools/list` request for the signed-in person (research R10). The permission test on each
-tool still runs against that person. No token is issued or written and no private attribute is
+tool still runs against that person. The copy's `auth` replaces the server's only when the
+server's own `auth` is django-mcpz's `oauth_auth` or `public`, the cases where the token a consent
+issues would pass that check anyway. For any other `auth` nothing is listed, because the consent
+page names its server from a request parameter and would otherwise show tool names the server's own
+check refuses. No token is issued or written and no private attribute is
 read, so the maintainer's ruling that nothing is asked of django-mcpz upstream holds.
 **ADR:** none — local to this feature, one function in `servers.py`.
 

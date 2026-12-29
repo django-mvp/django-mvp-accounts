@@ -8,6 +8,7 @@ from urllib.parse import urlencode
 
 import pytest
 from bs4 import BeautifulSoup
+from django.http import HttpResponse
 from django.template import engines
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -188,6 +189,18 @@ class TestConsentPageTools:
 
         assert len(self.block(response).select("[data-tool]")) == 2
 
+    def test_a_restricted_server_named_as_the_resource_shows_no_tools(
+        self, signed_in_client, authorize_url, published_client, monkeypatch
+    ) -> None:
+        restricted = build_server()
+        restricted.auth = lambda request: HttpResponse(status=403)
+        monkeypatch.setattr(servers, "resolve_mcp_server", lambda path: restricted)
+
+        response = signed_in_client.get(authorize_url(published_client))
+
+        assert self.block(response) is None
+        assert parse(response).select_one("form[data-consent-form]")
+
     def test_with_no_server_the_block_is_absent_and_the_form_remains(
         self, signed_in_client, authorize_url, published_client, monkeypatch
     ) -> None:
@@ -235,3 +248,17 @@ class TestErrorPage:
         details = BeautifulSoup(html, "html.parser").select_one("[data-error-details]")
         assert "invalid_client" in details.get_text()
         assert "Nothing matches that." in details.get_text()
+
+    def test_a_long_description_is_cut_short(self, signed_in_client, rf) -> None:
+        request = rf.get("/")
+        request.user = signed_in_client.user
+
+        html = render_to_string(
+            "django_mcpz/oauth/error.html",
+            {"error": "invalid_request", "description": "x" * 500},
+            request=request,
+        )
+
+        details = BeautifulSoup(html, "html.parser").select_one("[data-error-details]")
+        assert "x" * 201 not in details.get_text()
+        assert "x" * 150 in details.get_text()

@@ -64,7 +64,7 @@ Issue: #107. Delivers FR-001 to FR-004, FR-010, FR-020 to FR-026 as their parts 
 `tests/test_integrations/test_mcp/test_servers.py`, `tests/test_integrations/test_mcp/test_checks.py`,
 `tests/test_without_mcp.py`
 
-Plan *Setting and check*, research R3. `servers.endpoint_name()` reads
+Plan *Setting and check*, research R3. `servers.ConfiguredServer.endpoint_name()` reads
 `MVP_ACCOUNTS_MCP_ENDPOINT`, default `"mcp"`. The check warns, naming the setting and the missing
 URL name, when the app is installed and the name does not reverse. `settings_without_mcp` omits all
 three apps: tests assert the package imports, the Account Center renders and no assistant entry

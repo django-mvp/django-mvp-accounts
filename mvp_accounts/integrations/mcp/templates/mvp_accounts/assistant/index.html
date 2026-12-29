@@ -28,7 +28,7 @@
         {% else %}
           <c-mvp.page.list.empty icon="assistant" data-empty
                                  heading="{% trans "No assistant is connected" %}"
-                                 message="{% trans "Connect your own AI assistant and allow it to control aspects of your account." %}" />
+                                 message="{% trans "Connect your own AI assistant to use this site's tools on your behalf." %}" />
         {% endif %}
       </c-card.body>
     </c-card>
@@ -39,24 +39,42 @@
         <c-card.body>
           {% trans "Copy" as copy_label %}
           {% trans "Copied" as copied_label %}
+          {% trans "Press Ctrl+C to copy" as failed_label %}
           <div class="flex flex-col gap-4">
             <c-steps vertical class="text-sm" data-steps>
               <c-steps.step variant="primary" text="{% trans "Copy the address below. Add it to your assistant as a custom connector or MCP server." %}" class="text-start" />
               <c-steps.step variant="primary" text="{% trans "Your assistant asks this site for access. Sign in if asked and allow it to connect." %}" class="text-start" />
               <c-steps.step variant="primary" text="{% trans "Ask your assistant to list the tools it can use. That confirms it is connected." %}" class="text-start" />
             </c-steps>
-            <div x-data="{ copied: false }">
+            <div x-data="{
+                   copied: false,
+                   failed: false,
+                   copy() {
+                     this.$refs.url.select()
+                     const written = navigator.clipboard
+                       ? navigator.clipboard.writeText(this.$refs.url.value)
+                       : (document.execCommand('copy') ? Promise.resolve() : Promise.reject())
+                     written.then(
+                       () => this.flash('copied'),
+                       () => { this.$refs.url.select(); this.flash('failed') }
+                     )
+                   },
+                   flash(state) {
+                     this[state] = true
+                     setTimeout(() => { this[state] = false }, 4000)
+                   },
+                 }">
               <c-form.label for="assistant-server-url">
                 {% if server_title %}{% blocktrans with server=server_title %}{{ server }}'s address for assistants{% endblocktrans %}{% else %}{% trans "The address for assistants" %}{% endif %}
               </c-form.label>
               <c-join class="w-full">
                 <c-form.input id="assistant-server-url" value="{{ server_url }}" class="join-item w-full font-mono" x-ref="url" x-on:focus="$el.select()" readonly data-server-url />
                 <c-button type="button" icon="copy" class="join-item"
-                          x-on:click="$refs.url.select(); navigator.clipboard ? navigator.clipboard.writeText($refs.url.value) : document.execCommand('copy'); copied = true">
-                  <span x-text="copied ? '{{ copied_label|escapejs }}' : '{{ copy_label|escapejs }}'">{{ copy_label }}</span>
+                          x-on:click="copy()">
+                  <span x-text="copied ? '{{ copied_label|escapejs }}' : failed ? '{{ failed_label|escapejs }}' : '{{ copy_label|escapejs }}'">{{ copy_label }}</span>
                 </c-button>
               </c-join>
-              <span role="status" class="sr-only" x-text="copied ? '{{ copied_label|escapejs }}' : ''"></span>
+              <span role="status" class="sr-only" x-text="copied ? '{{ copied_label|escapejs }}' : failed ? '{{ failed_label|escapejs }}' : ''"></span>
             </div>
 
             <div class="flex flex-col gap-2" data-clients>
@@ -87,7 +105,7 @@
       <c-card data-what-it-can-do>
         <c-card.header title="{% trans "What can my assistant do?" %}" icon="tools" />
         <c-card.body>
-          <c-mvp.text muted tight size="sm">{% trans "A connected assistant can use these tools on your account, when you ask it to." %}</c-mvp.text>
+          <c-mvp.text muted tight size="sm">{% if server_title %}{% blocktrans trimmed with server=server_title %}A connected assistant can use these tools on {{ server }}, when you ask it to.{% endblocktrans %}{% else %}{% trans "A connected assistant can use these tools on your account, when you ask it to." %}{% endif %}</c-mvp.text>
           <c-mvp_accounts.assistant.tools :tools="tools" />
         </c-card.body>
       </c-card>

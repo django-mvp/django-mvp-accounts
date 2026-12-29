@@ -8,23 +8,22 @@ from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.http import HttpRequest
+
+# The listing is the server's own ``tools/list`` answer, which only the server's
+# view produces. Building the request it reads with Django's test request
+# factory is the one way to make that request without a connection (D14).
 from django.test import RequestFactory
 from django.urls import NoReverseMatch, reverse
+from django_mcpz.oauth.auth import oauth_auth
 from django_mcpz.oauth.discovery import resolve_mcp_server
 from django_mcpz.server import (
     META_CLIENT_CAPABILITIES,
     META_PROTOCOL_VERSION,
     PROTOCOL_VERSION,
+    public,
 )
 
-
-def endpoint_name() -> str:
-    """Return the URL name of the project's MCP endpoint.
-
-    Returns:
-        The value of ``MVP_ACCOUNTS_MCP_ENDPOINT``, ``"mcp"`` when it is unset.
-    """
-    return getattr(settings, "MVP_ACCOUNTS_MCP_ENDPOINT", "mcp")
+logger = logging.getLogger(__name__)
 
 
 class ConfiguredServer:
@@ -32,7 +31,16 @@ class ConfiguredServer:
 
     def __init__(self) -> None:
         """Read the URL name of the endpoint from the setting."""
-        self.name = endpoint_name()
+        self.name = self.endpoint_name()
+
+    @classmethod
+    def endpoint_name(cls) -> str:
+        """Return the URL name of the project's MCP endpoint.
+
+        Returns:
+            The value of ``MVP_ACCOUNTS_MCP_ENDPOINT``, ``"mcp"`` when it is unset.
+        """
+        return getattr(settings, "MVP_ACCOUNTS_MCP_ENDPOINT", "mcp")
 
     def details(self, request: HttpRequest) -> dict[str, str]:
         """Return what the how-to-connect section shows about the server.
@@ -61,9 +69,11 @@ class ConfiguredServer:
 
         The list is the server's own ``tools/list`` answer, asked of a copy of
         the server whose ``auth`` lets the request in. That check wants an
-        assistant's bearer token, which a signed-in page does not have. Each
-        tool's permission still runs against ``request.user``, and no token is
-        issued or stored.
+        assistant's bearer token, which a signed-in page does not have. It is
+        skipped only for a server whose check the person's approval satisfies:
+        one behind django-mcpz's OAuth check, or a public one. Any other server
+        lists nothing. Each tool's permission still runs against
+        ``request.user``, and no token is issued or stored.
 
         Args:
             request: The signed-in request the page is drawn for.
@@ -73,8 +83,8 @@ class ConfiguredServer:
         Returns:
             One dict per tool, in the server's order: ``title``,
             ``description`` and ``changes`` (False for a tool that only
-            reads). Empty when the server cannot be found or its listing
-            fails.
+            reads). Empty when the server cannot be found, its own access check
+            is neither the OAuth check nor public, or its listing fails.
         """
         try:
             path = urlsplit(resource).path if resource else reverse(self.name)
@@ -83,21 +93,26 @@ class ConfiguredServer:
         server = resolve_mcp_server(path)
         if server is None:
             return []
+        if server.auth not in (oauth_auth, public):
+            logger.debug(
+                "The tools of %s are not listed: its access check is not one an "
+                "approval satisfies.",
+                path,
+            )
+            return []
         listing = copy.copy(server)
         listing.auth = lambda listing_request: None
         try:
             response = listing(self.listing_request(request, path))
             if response.status_code != HTTPStatus.OK:
-                logging.getLogger(__name__).warning(
+                logger.warning(
                     "The tool listing for %s answered %s.", path, response.status_code
                 )
                 return []
             answer = json.loads(response.content)
             return [self.describe(tool) for tool in answer["result"]["tools"]]
         except Exception:
-            logging.getLogger(__name__).warning(
-                "The tool listing for %s failed.", path, exc_info=True
-            )
+            logger.warning("The tool listing for %s failed.", path, exc_info=True)
             return []
 
     def listing_request(self, request: HttpRequest, path: str) -> HttpRequest:

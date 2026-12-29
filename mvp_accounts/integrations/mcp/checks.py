@@ -1,31 +1,64 @@
-"""The system check for the setting that names the project's MCP endpoint."""
+"""The system checks for the setting that names the project's MCP endpoint."""
 
+from django.apps import apps
 from django.core.checks import CheckMessage, Warning  # noqa: A004
 from django.urls import NoReverseMatch, reverse
+from django_mcpz.oauth.discovery import resolve_mcp_server
 
-from mvp_accounts.integrations.mcp import servers
+from mvp_accounts.integrations.mcp.apps import McpIntegrationConfig
+from mvp_accounts.integrations.mcp.servers import ConfiguredServer
+
+OAUTH_APP = "django_mcpz.oauth"
 
 
 def check_endpoint(app_configs, **kwargs) -> list[CheckMessage]:
-    """Warn when the URL name in ``MVP_ACCOUNTS_MCP_ENDPOINT`` does not reverse.
+    """Warn when the MCP endpoint is missing, not a server, or its app is misplaced.
 
     Args:
         app_configs: The app configs Django is checking, unused.
         **kwargs: Other arguments Django passes a check, unused.
 
     Returns:
-        A warning naming the setting and the missing URL name, or nothing.
+        A warning for each of these that holds: no URL has the name in
+        ``MVP_ACCOUNTS_MCP_ENDPOINT`` (``mvp_accounts_mcp.W001``), the URL it
+        names is not an MCP server (``mvp_accounts_mcp.W002``), and
+        ``django_mcpz.oauth`` comes before this app in ``INSTALLED_APPS``
+        (``mvp_accounts_mcp.W003``).
     """
-    name = servers.endpoint_name()
+    messages = []
+    name = ConfiguredServer.endpoint_name()
     try:
-        reverse(name)
+        path = reverse(name)
     except NoReverseMatch:
-        return [
+        messages.append(
             Warning(
-                f"MVP_ACCOUNTS_MCP_ENDPOINT names the URL {name!r}, which does "
-                "not exist.",
-                hint="Set it to the URL name your MCP endpoint is routed under.",
+                f"No URL is named {name!r} (MVP_ACCOUNTS_MCP_ENDPOINT, default 'mcp').",
+                hint="Set MVP_ACCOUNTS_MCP_ENDPOINT to the URL name your MCP "
+                "endpoint is routed under.",
                 id="mvp_accounts_mcp.W001",
             )
-        ]
-    return []
+        )
+    else:
+        if resolve_mcp_server(path) is None:
+            messages.append(
+                Warning(
+                    f"The URL named {name!r} (MVP_ACCOUNTS_MCP_ENDPOINT, default "
+                    "'mcp') is not an MCP server.",
+                    hint="Set MVP_ACCOUNTS_MCP_ENDPOINT to the URL name of a view "
+                    "that serves an MCPServer.",
+                    id="mvp_accounts_mcp.W002",
+                )
+            )
+    installed = [config.name for config in apps.get_app_configs()]
+    if OAUTH_APP in installed and installed.index(OAUTH_APP) < installed.index(
+        McpIntegrationConfig.name
+    ):
+        messages.append(
+            Warning(
+                f"{OAUTH_APP!r} comes before {McpIntegrationConfig.name!r} in "
+                "INSTALLED_APPS, so django-mcpz's unstyled consent page is drawn.",
+                hint=f"List {McpIntegrationConfig.name!r} before {OAUTH_APP!r}.",
+                id="mvp_accounts_mcp.W003",
+            )
+        )
+    return messages

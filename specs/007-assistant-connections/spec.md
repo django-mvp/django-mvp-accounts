@@ -469,7 +469,9 @@ Each was checked against the code it depends on: django-mcpz 1.2.0's `oauth.view
 - **FR-018**: The AI assistant page and the consent page MUST list the tools the relevant MCP server
   lists for the signed-in person, each with its title (or a name derived from the tool's name),
   its description, and whether it only reads or makes changes. The list MUST be read through
-  django-mcpz's own tool listing and MUST NOT read a private attribute of its server.
+  django-mcpz's own tool listing and MUST NOT read a private attribute of its server. A server
+  whose own access check is neither django-mcpz's OAuth check nor public MUST list no tools on
+  either page, so the pages never show what that check would refuse.
 - **FR-019**: `mvp_accounts/assistant/connection.html` MUST draw each row and offer the blocks
   `connection.badges`, `connection.details`, `connection.actions` and `connection.extra`. The
   consent template MUST offer a `consent.access` block inside its form.

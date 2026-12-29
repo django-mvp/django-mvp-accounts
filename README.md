@@ -509,14 +509,18 @@ assistant page with a success message. A connection that is not the signed-in pe
 exist, is a 404.
 
 The app looks for your MCP server by the URL name it is routed under, `mcp` unless you say
-otherwise. Set `MVP_ACCOUNTS_MCP_ENDPOINT`, which `servers.endpoint_name()` reads, when your
+otherwise. Set `MVP_ACCOUNTS_MCP_ENDPOINT`, which `servers.ConfiguredServer.endpoint_name()` reads, when your
 server has another name:
 
 ```python
 MVP_ACCOUNTS_MCP_ENDPOINT = "assistant-server"
 ```
 
-A name that does not reverse makes `manage.py check` warn, naming the setting and the name.
+`manage.py check` warns when no URL has that name (`mvp_accounts_mcp.W001`), when the URL it names
+is not an MCP server (`mvp_accounts_mcp.W002`), and when `django_mcpz.oauth` comes before
+`mvp_accounts.integrations.mcp` in `INSTALLED_APPS` (`mvp_accounts_mcp.W003`), which would draw
+django-mcpz's unstyled consent page instead of this one. The setting's name, `endpoint_name()` on
+`ConfiguredServer`, is the one place that reads it.
 
 The page also has a "Connect an assistant" card. It gives the server's absolute address in a
 read-only field with a copy button, the steps to add it, and instructions for Claude, ChatGPT and
@@ -536,14 +540,19 @@ are drawn by the `<c-mvp_accounts.assistant.tools>` component from the `assistan
 takes the consent page's `resource` or nothing, and which needs the request context processor.
 `ConfiguredServer.tools(request, resource="")` returns the same list from code.
 
-The list is what the server tells an assistant, asked for on behalf of the signed-in person. Each
-tool's permission check runs against `request.user`. The server's `auth` callable is not applied
-and there is no `request.mcp_token`, so a rule that should hide a tool belongs in that tool's
-permission, and a permission that reads the token leaves the list out. No token is issued and nothing
-is written to django-mcpz's tables.
+The list is what the server tells an assistant, asked for on behalf of the signed-in person. It is
+shown only for a server whose access check the person's approval satisfies: one whose `auth` is
+django-mcpz's `oauth_auth`, or `public`. For a server with any other `auth` the pages list no tools,
+because the check they would skip is one the assistant's token may not pass, and a debug message
+says so. This holds for the consent page, where the server comes from the request's `resource`
+parameter, as much as for the AI assistant page.
 
-A restriction set on the whole server in its `auth` callable is not applied to this list, so the page
-shows every signed-in person each tool that the tool's own permission admits.
+For a server that is listed, `oauth_auth` is not applied to the listing, and there is no
+`request.mcp_token`. Each tool's permission check runs against `request.user` and nothing else: the
+listing request has no session and none of the attributes your middleware sets, so a permission
+that reads one of them, such as the current organisation, or the token, leaves the whole list out.
+A rule that should hide a tool belongs in that tool's permission, written in terms of the person.
+No token is issued and nothing is written to django-mcpz's tables.
 
 The page reads the signed-in person from the request, so `django.template.context_processors.request`
 must be in your template engine's `context_processors`. django-mvp's own setup already has it.

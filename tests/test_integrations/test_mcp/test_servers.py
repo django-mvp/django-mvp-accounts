@@ -5,6 +5,7 @@ import logging
 from pathlib import Path
 
 import pytest
+from django.http import HttpResponse
 from django.urls import reverse
 from django_mcpz.oauth.auth import oauth_auth
 from django_mcpz.oauth.models import (
@@ -13,7 +14,7 @@ from django_mcpz.oauth.models import (
     Client,
     RefreshToken,
 )
-from django_mcpz.server import MCPServer
+from django_mcpz.server import MCPServer, public
 
 import mvp_accounts.integrations.mcp as mcp_app
 from mvp_accounts.integrations.mcp import servers
@@ -22,12 +23,12 @@ from tests.factories import UserFactory, build_server
 
 class TestEndpointName:
     def test_it_defaults_to_mcp(self) -> None:
-        assert servers.endpoint_name() == "mcp"
+        assert servers.ConfiguredServer.endpoint_name() == "mcp"
 
     def test_the_setting_names_another(self, settings) -> None:
         settings.MVP_ACCOUNTS_MCP_ENDPOINT = "assistant-server"
 
-        assert servers.endpoint_name() == "assistant-server"
+        assert servers.ConfiguredServer.endpoint_name() == "assistant-server"
 
 
 class TestConfiguredServerDetails:
@@ -137,6 +138,24 @@ class TestConfiguredServerTools:
         servers.ConfiguredServer().tools(request, f"https://{HOST}/other/mcp")
 
         assert asked == ["/other/mcp"]
+
+    def test_a_server_whose_own_check_the_consent_does_not_satisfy_lists_nothing(
+        self, listing, caplog
+    ) -> None:
+        server = build_server()
+        server.auth = lambda request: HttpResponse(status=403)
+
+        with caplog.at_level(logging.DEBUG, logger=servers.__name__):
+            tools = listing(server)
+
+        assert tools == []
+        assert [r.levelno for r in caplog.records] == [logging.DEBUG]
+
+    def test_a_public_server_is_listed(self, listing) -> None:
+        server = build_server()
+        server.auth = public
+
+        assert listing(server)
 
     def test_the_servers_own_auth_is_left_in_place(self, listing) -> None:
         server = build_server()

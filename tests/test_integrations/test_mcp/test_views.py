@@ -36,6 +36,15 @@ class TestAssistantView:
 
         assert "no-store" in response["Cache-Control"]
 
+    def test_the_lead_is_drawn_under_the_title(self, signed_in_client) -> None:
+        page = signed_in_client.get(reverse("account_assistant")).content.decode()
+
+        lead = BeautifulSoup(page, "html.parser").select_one(
+            ".page-title .mvp-page-lead"
+        )
+        assert lead is not None
+        assert lead.get_text(strip=True)
+
 
 class TestAssistantViewConnections:
     def test_each_connection_of_the_person_is_a_row(self, signed_in_client) -> None:

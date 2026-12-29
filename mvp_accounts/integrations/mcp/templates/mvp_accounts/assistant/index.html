@@ -9,7 +9,7 @@
 {% endcomment %}
 {% block account.content %}
   <c-mvp.page>
-    <c-mvp.page.title :title="page.title" :lead="page.title_args.lead" />
+    <c-mvp.page.title :title="page.title" lead="{{ page.title_args.lead }}" />
 
     <c-card data-connections>
       <c-card.header title="{% trans "Connected assistants" %}" icon="assistant">

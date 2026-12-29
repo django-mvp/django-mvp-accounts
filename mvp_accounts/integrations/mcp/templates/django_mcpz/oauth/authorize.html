@@ -63,10 +63,17 @@
     {% csrf_token %}
     {% block consent.access %}{% endblock consent.access %}
 
+    {% url "account_assistant" as assistant_url %}
     <p class="text-sm opacity-70">
-      {% blocktrans trimmed with email=user.email|default:user %}
-        You're signed in as {{ email }}. You can disconnect it at any time under Account › AI assistant.
-      {% endblocktrans %}
+      {% if assistant_url %}
+        {% blocktrans trimmed with email=user.email|default:user url=assistant_url %}
+          You're signed in as {{ email }}. You can disconnect it at any time on the <a href="{{ url }}" class="link">AI assistant</a> page.
+        {% endblocktrans %}
+      {% else %}
+        {% blocktrans trimmed with email=user.email|default:user %}
+          You're signed in as {{ email }}.
+        {% endblocktrans %}
+      {% endif %}
     </p>
 
     <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

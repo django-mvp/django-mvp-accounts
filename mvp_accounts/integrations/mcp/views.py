@@ -52,9 +52,10 @@ class DisconnectView(LoginRequiredMixin, MVPTemplateView):
         return connection
 
     def get_context_data(self, **kwargs):
-        """Add the connection being confirmed."""
+        """Add the connection being confirmed and the server's address."""
         context = super().get_context_data(**kwargs)
         context["connection"] = self.get_connection()
+        context.update(ConfiguredServer().details(self.request))
         return context
 
     def post(self, request, *args, **kwargs):

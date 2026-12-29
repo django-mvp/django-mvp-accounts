@@ -179,6 +179,22 @@ Three things to know:
 - **A layout with a page heading of its own**, such as `<c-sign-up.pitch>`, gives the pages other
   than sign-in and sign-up two top-level headings, because those pages bring their own.
 
+### When sign-up is closed
+
+When your account adapter's `is_open_for_signup(request)` returns `False`, nothing this package draws
+offers sign-up: the sign-in page leaves out its "No account yet? Create one" footer, and the email
+sent to an address with no account leaves out its sign-up button and link, in both its HTML and its plain-text part. The closed sign-up page ends with "Already have an account? Sign in", as the sign-up page does, in the `footer`
+slot.
+
+A template of your own asks the same question with the `sign_up_is_open` tag from `mvp_accounts`,
+which returns what the adapter answers for the request:
+
+```html
+{% load mvp_accounts %}
+{% sign_up_is_open as sign_up_open %}
+{% if sign_up_open %}<a href="{{ signup_url }}">Create an account</a>{% endif %}
+```
+
 ## What appears in the Account Center
 
 With django-allauth installed, this package adds to django-mvp's Account Center:
@@ -509,14 +525,17 @@ assistant page with a success message. A connection that is not the signed-in pe
 exist, is a 404.
 
 The app looks for your MCP server by the URL name it is routed under, `mcp` unless you say
-otherwise. Set `MVP_ACCOUNTS_MCP_ENDPOINT`, which `servers.endpoint_name()` reads, when your
+otherwise. Set `MVP_ACCOUNTS_MCP_ENDPOINT`, which `servers.ConfiguredServer.endpoint_name()` reads, when your
 server has another name:
 
 ```python
 MVP_ACCOUNTS_MCP_ENDPOINT = "assistant-server"
 ```
 
-A name that does not reverse makes `manage.py check` warn, naming the setting and the name.
+`manage.py check` warns when no URL has that name (`mvp_accounts_mcp.W001`), when the URL it names
+is not an MCP server (`mvp_accounts_mcp.W002`), and when `django_mcpz.oauth` comes before
+`mvp_accounts.integrations.mcp` in `INSTALLED_APPS` (`mvp_accounts_mcp.W003`), which would draw
+django-mcpz's unstyled consent page instead of this one.
 
 The page also has a "Connect an assistant" card. It gives the server's absolute address in a
 read-only field with a copy button, the steps to add it, and instructions for Claude, ChatGPT and
@@ -536,14 +555,19 @@ are drawn by the `<c-mvp_accounts.assistant.tools>` component from the `assistan
 takes the consent page's `resource` or nothing, and which needs the request context processor.
 `ConfiguredServer.tools(request, resource="")` returns the same list from code.
 
-The list is what the server tells an assistant, asked for on behalf of the signed-in person. Each
-tool's permission check runs against `request.user`. The server's `auth` callable is not applied
-and there is no `request.mcp_token`, so a rule that should hide a tool belongs in that tool's
-permission, and a permission that reads the token leaves the list out. No token is issued and nothing
-is written to django-mcpz's tables.
+The list is what the server tells an assistant, asked for on behalf of the signed-in person. It is
+shown only for a server whose access check the person's approval satisfies: one whose `auth` is
+django-mcpz's `oauth_auth`, or `public`. For a server with any other `auth` the pages list no tools,
+because the check they would skip is one the assistant's token may not pass, and a debug message
+says so. This holds for the consent page, where the server comes from the request's `resource`
+parameter, as much as for the AI assistant page.
 
-A restriction set on the whole server in its `auth` callable is not applied to this list, so the page
-shows every signed-in person each tool that the tool's own permission admits.
+For a server that is listed, `oauth_auth` is not applied to the listing, and there is no
+`request.mcp_token`. Each tool's permission check runs against `request.user` and nothing else: the
+listing request has no session and none of the attributes your middleware sets, so a permission
+that reads one of them, such as the current organisation, or the token, leaves the whole list out.
+A rule that should hide a tool belongs in that tool's permission, written in terms of the person.
+No token is issued and nothing is written to django-mcpz's tables.
 
 The page reads the signed-in person from the request, so `django.template.context_processors.request`
 must be in your template engine's `context_processors`. django-mvp's own setup already has it.
@@ -577,8 +601,9 @@ EASY_ICONS = {
 ```
 
 An assistant counts as connected while the person holds a token from it that has not been revoked
-or expired. A connection shows when it was connected, which is when the person first approved it,
-and when it was last active. django-mcpz does not record each time a token is used, so "last active"
+or expired. A connection shows when it was connected, which is when the earliest approval that
+still stands behind one of those tokens was completed (when no approval remains, the time the
+earliest of the tokens was issued), and when it was last active. django-mcpz does not record each time a token is used, so "last active"
 is when the person's newest token from that assistant was issued, which is when the assistant last
 signed in or refreshed. It can be later than the assistant's last request and never earlier.
 
@@ -587,11 +612,15 @@ signed in or refreshed. It can be later than the assistant's last request and ne
 `Connection.get(user, pk)` returns the one to the client with that key, or `None`. A connection has
 the `client`, its `name` (the host it returns to when it gave none), `kind`, `publisher`,
 `redirect_hosts`, `connected_at` and `last_active_at`. A client counts when the person holds an
-unrevoked, unexpired access token from it, or an unrevoked, unused, unexpired refresh token.
+unrevoked, unexpired access token from it, or an unrevoked, unused, unexpired refresh token. It is
+found from those tokens, so it is still listed, and can still be disconnected, after something
+else deletes the authorization code it was issued from.
 `connection.disconnect()` revokes, in one transaction, every access and refresh token the client
-holds for that person. A token that was already revoked keeps its first time, tokens of other
-clients and of other people are not touched, and nothing else is written. The assistant's next
-request is refused and its refresh token can no longer be exchanged.
+holds for that person, and expires any approval of the person's that the assistant has not yet
+exchanged, so it cannot be swapped for tokens afterwards. A token that was already revoked keeps
+its first time, tokens and approvals of other clients and of other people are not touched, and
+nothing else is written. The assistant's next request is refused and its refresh token can no
+longer be exchanged.
 
 The page lists each connection as a row, drawn by the `<c-mvp_accounts.assistant.connection>`
 component, which takes the connection as `:connection`. Its slots are `badges`, for more badges

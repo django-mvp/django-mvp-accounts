@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 07:32-0600\n"
+"POT-Creation-Date: 2026-12-29 07:53-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -385,6 +385,7 @@ msgstr ""
 #: templates/account/email/login_code_message.html:8
 #: templates/account/email/password_reset_code_message.html:8
 #: templates/account/email/unknown_account_message.html:14
+#: templates/account/email/unknown_account_message.txt:6
 msgid "This mail can be safely ignored if you did not initiate this action."
 msgstr ""
 
@@ -515,6 +516,7 @@ msgid "No account with this address"
 msgstr ""
 
 #: templates/account/email/unknown_account_message.html:6
+#: templates/account/email/unknown_account_message.txt:4
 #, python-format
 msgid ""
 "You are receiving this email because you, or someone else, tried to access "
@@ -523,6 +525,7 @@ msgid ""
 msgstr ""
 
 #: templates/account/email/unknown_account_message.html:9
+#: templates/account/email/unknown_account_message.txt:8
 msgid "If it was you, you can sign up for an account using the link below."
 msgstr ""
 

@@ -126,6 +126,21 @@ class TestAllauthEmails:
         for value in carried:
             assert value in html
 
+    def test_the_unknown_account_email_offers_sign_up_only_while_it_is_open(
+        self, render_mail, settings
+    ) -> None:
+        _, open_html = render_mail(
+            "account/email/unknown_account", {"signup_url": LINK}
+        )
+        settings.ACCOUNT_ADAPTER = "tests.adapters.ClosedSignupAdapter"
+
+        _, closed_html = render_mail(
+            "account/email/unknown_account", {"signup_url": LINK}
+        )
+
+        assert LINK in open_html
+        assert LINK not in closed_html
+
     def test_confirmation_by_code_carries_the_code_and_no_link(
         self, render_mail
     ) -> None:

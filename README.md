@@ -179,6 +179,23 @@ Three things to know:
 - **A layout with a page heading of its own**, such as `<c-sign-up.pitch>`, gives the pages other
   than sign-in and sign-up two top-level headings, because those pages bring their own.
 
+### When sign-up is closed
+
+When your account adapter's `is_open_for_signup(request)` returns `False`, nothing this package draws
+offers sign-up: the sign-in page leaves out its "No account yet? Create one" footer, and the email
+sent to an address with no account leaves out its sign-up button. The sign-up page that allauth
+shows instead ends with "Already have an account? Sign in", as the sign-up page does, in the `footer`
+slot.
+
+A template of your own asks the same question with the `sign_up_is_open` tag from `mvp_accounts`,
+which returns what the adapter answers for the request:
+
+```html
+{% load mvp_accounts %}
+{% sign_up_is_open as sign_up_open %}
+{% if sign_up_open %}<a href="{{ signup_url }}">Create an account</a>{% endif %}
+```
+
 ## What appears in the Account Center
 
 With django-allauth installed, this package adds to django-mvp's Account Center:

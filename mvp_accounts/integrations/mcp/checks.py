@@ -25,7 +25,7 @@ def check_endpoint(app_configs, **kwargs) -> list[CheckMessage]:
         ``django_mcpz.oauth`` comes before this app in ``INSTALLED_APPS``
         (``mvp_accounts_mcp.W003``).
     """
-    messages = []
+    messages: list[CheckMessage] = []
     name = ConfiguredServer.endpoint_name()
     try:
         path = reverse(name)

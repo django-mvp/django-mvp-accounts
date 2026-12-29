@@ -43,4 +43,4 @@ def sign_up_is_open(context) -> bool:
     from allauth.core import context as allauth_context
 
     request = context.get("request") or allauth_context.request
-    return get_adapter(request).is_open_for_signup(request)
+    return bool(get_adapter(request).is_open_for_signup(request))

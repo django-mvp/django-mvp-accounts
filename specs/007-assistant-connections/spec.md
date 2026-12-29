@@ -441,11 +441,13 @@ Each was checked against the code it depends on: django-mcpz 1.2.0's `oauth.view
   MUST be appended to the Account Center's `integrations` section and be current on the AI
   assistant page and its disconnect pages.
 - **FR-011**: A connection MUST be one client for which the person holds an access token that is
-  unrevoked and unexpired, or a refresh token that is unrevoked, unused and unexpired. The page
-  MUST list each such client once, newest first, and nothing else.
+  unrevoked and unexpired, or a refresh token that is unrevoked, unused and unexpired, whether or
+  not the authorization code the token came from still exists. The page MUST list each such client
+  once, newest first, and nothing else.
 - **FR-012**: Each connection MUST show its name, its kind and host with an explanation the person
-  can open, when it connected and when it was last active. "Connected" is when its first approval
-  was completed; "last active" is when this person's most recent token from that client was
+  can open, when it connected and when it was last active. "Connected" is when the earliest approval
+  still behind one of its live tokens was completed, or the earliest live token was issued when no
+  approval remains; "last active" is when this person's most recent token from that client was
   issued. "Connected" MUST show that date and time, and "last active" MUST use Django's own
   time-since display. Each is in a `<time>` element whose `datetime` holds the full moment. A client with no name MUST be named by
   the website it returns to.
@@ -455,7 +457,9 @@ Each was checked against the code it depends on: django-mcpz 1.2.0's `oauth.view
 - **FR-014**: With no connections, the page MUST show an empty state.
 - **FR-015**: Disconnect MUST go through a confirmation page that shows the connection without its
   actions. Confirming MUST revoke, in one transaction, every access and refresh token the client
-  holds for that person, and nothing else. A connection that is not the person's MUST give
+  holds for that person, and expire the person's authorization codes for that client that have not
+  been exchanged, and nothing else. A refresh that is under way when the person confirms MUST NOT
+  leave a working token behind. A connection that is not the person's MUST give
   not-found.
 - **FR-016**: When the MCP endpoint resolves, the AI assistant page MUST show its absolute address
   with a control that copies it, three steps to connect, and instructions for Claude, ChatGPT and
@@ -470,7 +474,8 @@ Each was checked against the code it depends on: django-mcpz 1.2.0's `oauth.view
   `connection.badges`, `connection.details`, `connection.actions` and `connection.extra`. The
   consent template MUST offer a `consent.access` block inside its form.
 - **FR-020**: The package MUST add no model and no migration, and MUST write nothing to
-  django-mcpz's tables except the revocation time of a person's tokens on Disconnect.
+  django-mcpz's tables except, on Disconnect, the revocation time of a person's tokens and the
+  expiry time of their authorization codes that were not exchanged.
 - **FR-021**: The icon names the pages draw (`assistant`, `plug`, `tools`, `published`,
   `local-agent`, `disconnect`, alongside the existing ones they reuse) MUST be documented for
   projects to map, and the demo MUST map them.

@@ -95,6 +95,42 @@ class TestForUser:
         assert [c.client for c in Connection.for_user(person)] == [new, old]
 
 
+class TestForUserWithoutCodes:
+    """A token outlives its authorization code when something else deletes the code."""
+
+    def test_a_client_whose_code_was_deleted_is_still_listed(self, person) -> None:
+        client = ClientFactory()
+        code = approve(person, client)
+        issue(code)
+        code.delete()
+
+        assert [c.client for c in Connection.for_user(person)] == [client]
+
+    def test_connected_falls_back_to_the_earliest_live_token(self, person) -> None:
+        client = ClientFactory()
+        code = approve(person, client)
+        first = timezone.now() - 3 * DAY
+        issue(code, created_at=first)
+        issue(code, created_at=timezone.now() - DAY)
+        code.delete()
+
+        [connection] = Connection.for_user(person)
+
+        assert connection.connected_at == first
+        assert connection.last_active_at != first
+
+    def test_a_client_with_no_code_is_named_by_its_name_or_id(self, person) -> None:
+        client = ClientFactory(name="")
+        code = approve(person, client)
+        issue(code)
+        code.delete()
+
+        [connection] = Connection.for_user(person)
+
+        assert connection.redirect_hosts == []
+        assert connection.name == client.client_id
+
+
 class TestMoments:
     def test_connected_is_when_the_first_approval_completed(self, person) -> None:
         client = ClientFactory()
@@ -264,7 +300,9 @@ class TestDisconnect:
         assert access.revoked_at == first
         assert refresh.revoked_at is not None
 
-    def test_it_writes_nothing_but_the_revocation_time(self, person) -> None:
+    def test_it_writes_nothing_but_the_revocation_and_expiry_times(
+        self, person
+    ) -> None:
         client = ClientFactory()
         code = approve(person, client)
         access, refresh = issue(code)
@@ -284,7 +322,36 @@ class TestDisconnect:
                 for key in old
                 if old[key] != new[key]
             }
-            assert changed <= {"revoked_at"}
+            assert changed <= {"revoked_at", "expires_at"}
+
+    def test_a_client_whose_code_was_deleted_can_be_disconnected(self, person) -> None:
+        client = ClientFactory()
+        code = approve(person, client)
+        access, refresh = issue(code)
+        code.delete()
+
+        Connection.get(person, client.pk).disconnect()
+
+        for token in (access, refresh):
+            token.refresh_from_db()
+            assert token.revoked_at is not None
+
+    def test_an_approval_not_yet_exchanged_can_no_longer_be_exchanged(
+        self, person
+    ) -> None:
+        client = ClientFactory()
+        issue(approve(person, client))
+        pending = approve(person, client, exchanged=False)
+        other = approve(UserFactory(), client, exchanged=False)
+        connection = Connection.get(person, client.pk)
+
+        connection.disconnect()
+
+        pending.refresh_from_db()
+        other.refresh_from_db()
+        assert pending.expires_at <= timezone.now()
+        assert pending.used_at is None
+        assert other.expires_at > timezone.now()
 
     def test_the_revoked_access_token_is_refused_by_the_mcp_server_check(
         self, person, rf

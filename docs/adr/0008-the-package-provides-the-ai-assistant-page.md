@@ -14,8 +14,9 @@ consent, base and error pages on the project's entrance layout.
   ([ADR 0005](0005-the-package-provides-the-api-tokens-pages.md)). A project that has not added the
   app gets no entry, no page and no import error.
 - The package adds no model and no migration. A connection is read from django-mcpz's own tables.
-  Disconnecting sets the revocation time on that person's tokens for one assistant, which is the
-  only write the package makes to those tables.
+  Disconnecting sets the revocation time on that person's tokens for one assistant and the expiry
+  time on their approvals of it that were not yet exchanged, which are the only writes the package
+  makes to those tables.
 - The package issues no token and checks no request. That stays django-mcpz's.
 - "Last active" is when the person's newest token from the assistant was issued, because
   django-mcpz records no use of a token.

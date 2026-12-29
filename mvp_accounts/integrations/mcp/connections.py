@@ -1,8 +1,8 @@
 """A person's connected assistants, read from django-mcpz's own tables.
 
 A connection is a client holding a token of the person's that is live or can
-still be refreshed. An approval whose code was never exchanged has no token, so
-it is never a connection.
+still be refreshed, found from the tokens themselves. An approval whose code
+was never exchanged has no token, so it is never a connection.
 """
 
 from dataclasses import dataclass, field
@@ -11,7 +11,6 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from django.db import transaction
-from django.db.models import Max, Q
 from django.utils import timezone
 from django_mcpz.oauth.models import (
     AccessToken,
@@ -32,7 +31,8 @@ class Connection:
     Attributes:
         client: The OAuth client.
         user: The person who connected it.
-        connected_at: When the person's first approval of the client was completed.
+        connected_at: When the earliest approval still behind a live token was
+            completed, else when the earliest live token was issued.
         last_active_at: When the person's newest token from the client was issued.
         redirect_hosts: Each host the person was sent back to, once each.
     """
@@ -74,6 +74,9 @@ class Connection:
     def for_user(cls, user) -> list["Connection"]:
         """Return the person's connections, newest first.
 
+        Connections are found from the tokens, so one stays listed when
+        something else has deleted the authorization code it came from.
+
         Args:
             user: The signed-in person.
 
@@ -83,49 +86,51 @@ class Connection:
             the person's.
         """
         now = timezone.now()
-        access = AccessToken.objects.filter(
-            user=user, revoked_at__isnull=True, expires_at__gt=now
+        access = list(
+            AccessToken.objects.filter(
+                user=user, revoked_at__isnull=True, expires_at__gt=now
+            ).select_related("client", "code")
         )
-        refresh = RefreshToken.objects.filter(
-            user=user, revoked_at__isnull=True, used_at__isnull=True, expires_at__gt=now
+        refresh = list(
+            RefreshToken.objects.filter(
+                user=user,
+                revoked_at__isnull=True,
+                used_at__isnull=True,
+                expires_at__gt=now,
+            ).select_related("client", "code")
         )
-        codes = (
-            AuthorizationCode.objects.filter(user=user)
-            .filter(Q(accesstoken__in=access) | Q(refreshtoken__in=refresh))
-            .select_related("client")
-            .distinct()
-            .order_by("created_at")
-        )
-        by_client: dict[int, Connection] = {}
-        for code in codes:
-            host = urlsplit(code.redirect_uri).hostname or ""
-            connection = by_client.get(code.client_id)
-            if connection is None:
-                connected = code.used_at or code.created_at
-                by_client[code.client_id] = cls(
-                    client=code.client,
+        by_client: dict[int, dict[str, list]] = {}
+        for kind, group in (("access", access), ("refresh", refresh)):
+            for token in group:
+                held = by_client.setdefault(
+                    token.client_id, {"access": [], "refresh": []}
+                )
+                held[kind].append(token)
+        connections = []
+        for held in by_client.values():
+            tokens = [*held["access"], *held["refresh"]]
+            codes = {t.code_id: t.code for t in tokens if t.code is not None}
+            approvals = sorted(codes.values(), key=lambda code: code.created_at)
+            connected = (
+                approvals[0].used_at or approvals[0].created_at
+                if approvals
+                else min(t.created_at for t in tokens)
+            )
+            hosts: list[str] = []
+            for code in approvals:
+                host = urlsplit(code.redirect_uri).hostname or ""
+                if host not in hosts:
+                    hosts.append(host)
+            connections.append(
+                cls(
+                    client=tokens[0].client,
                     user=user,
                     connected_at=connected,
-                    last_active_at=connected,
-                    redirect_hosts=[host],
+                    last_active_at=max(t.created_at for t in held["access"] or tokens),
+                    redirect_hosts=hosts,
                 )
-            elif host not in connection.redirect_hosts:
-                connection.redirect_hosts.append(host)
-        newest_access: dict[Any, datetime] = dict(
-            access.values_list("client")
-            .annotate(newest=Max("created_at"))
-            .values_list("client", "newest")
-        )
-        newest_refresh: dict[Any, datetime] = dict(
-            refresh.values_list("client")
-            .annotate(newest=Max("created_at"))
-            .values_list("client", "newest")
-        )
-        for client_id, connection in by_client.items():
-            newest = newest_access.get(client_id) or newest_refresh.get(client_id)
-            if newest is not None:
-                connection.last_active_at = newest
-        return sorted(by_client.values(), key=lambda c: c.connected_at, reverse=True)
+            )
+        return sorted(connections, key=lambda c: c.connected_at, reverse=True)
 
     @classmethod
     def get(cls, user, pk) -> "Connection | None":
@@ -135,12 +140,25 @@ class Connection:
     def disconnect(self) -> None:
         """Revoke every live token this client holds for the person.
 
-        An access or refresh token that was already revoked keeps its first
-        time. Nothing else is written.
+        The person's live refresh tokens for the client are locked first, so a
+        refresh that is under way waits and then finds its token revoked rather
+        than minting an access token the revocation has already passed over. An
+        approval the assistant has not yet exchanged is expired, so it cannot be
+        swapped for tokens afterwards. A token that was already revoked keeps
+        its first time. Nothing else is written.
         """
         now = timezone.now()
+        held = {"user": self.user, "client": self.client}
         with transaction.atomic():
+            list(
+                RefreshToken.objects.select_for_update().filter(
+                    revoked_at__isnull=True, **held
+                )
+            )
             for model in (AccessToken, RefreshToken):
-                model.objects.filter(
-                    user=self.user, client=self.client, revoked_at__isnull=True
-                ).update(revoked_at=now)
+                model.objects.filter(revoked_at__isnull=True, **held).update(
+                    revoked_at=now
+                )
+            AuthorizationCode.objects.filter(
+                used_at__isnull=True, expires_at__gt=now, **held
+            ).update(expires_at=now)

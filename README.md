@@ -577,8 +577,9 @@ EASY_ICONS = {
 ```
 
 An assistant counts as connected while the person holds a token from it that has not been revoked
-or expired. A connection shows when it was connected, which is when the person first approved it,
-and when it was last active. django-mcpz does not record each time a token is used, so "last active"
+or expired. A connection shows when it was connected, which is when the earliest approval that
+still stands behind one of those tokens was completed (when no approval remains, the time the
+earliest of the tokens was issued), and when it was last active. django-mcpz does not record each time a token is used, so "last active"
 is when the person's newest token from that assistant was issued, which is when the assistant last
 signed in or refreshed. It can be later than the assistant's last request and never earlier.
 
@@ -587,11 +588,15 @@ signed in or refreshed. It can be later than the assistant's last request and ne
 `Connection.get(user, pk)` returns the one to the client with that key, or `None`. A connection has
 the `client`, its `name` (the host it returns to when it gave none), `kind`, `publisher`,
 `redirect_hosts`, `connected_at` and `last_active_at`. A client counts when the person holds an
-unrevoked, unexpired access token from it, or an unrevoked, unused, unexpired refresh token.
+unrevoked, unexpired access token from it, or an unrevoked, unused, unexpired refresh token. It is
+found from those tokens, so it is still listed, and can still be disconnected, after something
+else deletes the authorization code it was issued from.
 `connection.disconnect()` revokes, in one transaction, every access and refresh token the client
-holds for that person. A token that was already revoked keeps its first time, tokens of other
-clients and of other people are not touched, and nothing else is written. The assistant's next
-request is refused and its refresh token can no longer be exchanged.
+holds for that person, and expires any approval of the person's that the assistant has not yet
+exchanged, so it cannot be swapped for tokens afterwards. A token that was already revoked keeps
+its first time, tokens and approvals of other clients and of other people are not touched, and
+nothing else is written. The assistant's next request is refused and its refresh token can no
+longer be exchanged.
 
 The page lists each connection as a row, drawn by the `<c-mvp_accounts.assistant.connection>`
 component, which takes the connection as `:connection`. Its slots are `badges`, for more badges

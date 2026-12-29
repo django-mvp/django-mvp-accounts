@@ -136,14 +136,15 @@ tool still runs against that person. No token is issued or written and no privat
 read, so the maintainer's ruling that nothing is asked of django-mcpz upstream holds.
 **ADR:** none — local to this feature, one function in `servers.py`.
 
-## D15 — A code not yet exchanged still works for a short while after Disconnect
+## D15 — Disconnect also expires approvals that were not exchanged
 
-Disconnect revokes tokens, as the spec says (FR-015). An authorization code that was approved but
-not yet exchanged is not a token, and can still be exchanged until it expires (at most its
-lifetime, minutes). The design review raised it as a spec matter. Closing it needs a spec change
-(Disconnect also expiring that person's unexchanged codes for the client), so it is reported to the
-maintainer and not built.
-**ADR:** none — a known window, not a decision others inherit.
+An authorization code that was approved but not yet exchanged is not a token, and could be
+exchanged until it expired (minutes). Disconnect now expires the person's unexchanged codes for the
+client in the same transaction as the revocation, so "its next request will be refused" holds. The
+revocation also locks the person's live refresh tokens for the client first, so a refresh that
+commits at the same moment waits and then finds its token revoked. FR-015 and FR-020 allow both
+writes.
+**ADR:** none — a change inside this feature.
 
 ## D16 — Design review, one round
 
@@ -152,7 +153,7 @@ request carries the real request's host and scheme and a failing listing shows n
 sits on classes; the shared mapping holds colour, icon and data-source value only; README and
 CHANGELOG move into the stories that add each name; tests mirror the source tree; how-to-connect
 stays inline; the copy control's source is named; tests added and dropped. The unexchanged-code
-window is D15. Editorial notes are swept into plan and tasks.
+window is closed in D15. Editorial notes are swept into plan and tasks.
 **ADR:** none — a review log.
 
 ## D17 — The test project's settings change to install the new apps

@@ -56,20 +56,13 @@ repos:
         types: [python]
         files: ^mvp_accounts/
       # Extracts the strings again and fails when the catalogue would change, so
-      # it cannot fall behind the templates and code. The extraction date is
-      # ignored, and put back when nothing else moved. A failing run leaves the
+      # it cannot fall behind the templates and code. A failing run leaves the
       # rebuilt catalogue in the working tree to stage.
       - id: catalogue
         name: English catalogue is up to date
-        entry: >-
-          bash -c 'cd mvp_accounts
-          && uv run python ../manage.py makemessages -l en --verbosity 0
-          && cd ..
-          && if git diff -I"^\"POT-Creation-Date" --exit-code --quiet -- mvp_accounts/locale;
-          then git checkout --quiet -- mvp_accounts/locale;
-          else echo "mvp_accounts/locale is out of date: stage the rebuilt catalogue" >&2; exit 1; fi'
+        entry: bash scripts/check_catalogue.sh
         language: system
-        files: ^mvp_accounts/.*\.(py|html|po)$
+        files: ^mvp_accounts/.*\.(py|html|txt|po)$
         pass_filenames: false
         require_serial: true
       - id: deptry

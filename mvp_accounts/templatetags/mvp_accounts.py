@@ -34,7 +34,8 @@ def sign_up_is_open(context) -> bool:
     Args:
         context: The template context. Its ``request`` is the one the adapter is
             asked about; an email rendered by allauth has it too, and where it
-            is missing allauth's own current request is used.
+            is missing allauth's own current request is used, and sign-up counts as open
+            when there is none.
 
     Returns:
         What the adapter's ``is_open_for_signup`` answers for the request.
@@ -43,4 +44,6 @@ def sign_up_is_open(context) -> bool:
     from allauth.core import context as allauth_context
 
     request = context.get("request") or allauth_context.request
+    if request is None:
+        return True
     return bool(get_adapter(request).is_open_for_signup(request))

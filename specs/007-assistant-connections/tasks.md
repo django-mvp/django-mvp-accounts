@@ -66,7 +66,8 @@ Issue: #107. Delivers FR-001 to FR-004, FR-010, FR-020 to FR-026 as their parts 
 
 Plan *Setting and check*, research R3. `servers.ConfiguredServer.endpoint_name()` reads
 `MVP_ACCOUNTS_MCP_ENDPOINT`, default `"mcp"`. The check warns, naming the setting and the missing
-URL name, when the app is installed and the name does not reverse. `settings_without_mcp` omits all
+URL name, when the app is installed and the name does not reverse, when the name is not an MCP
+server, and when the OAuth app is listed first. `settings_without_mcp` omits all
 three apps: tests assert the package imports, the Account Center renders and no assistant entry
 appears (acceptance 2, SC-002), that an Account Center without the app's URLs included still renders (an assertion on what the menu does when `view_name` does not reverse), and that with django-mcpz installed and this app not, django-mcpz's
 own consent template renders (acceptance 3).

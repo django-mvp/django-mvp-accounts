@@ -110,14 +110,15 @@ class TestForUserWithoutCodes:
         client = ClientFactory()
         code = approve(person, client)
         first = timezone.now() - 3 * DAY
+        newest = timezone.now() - DAY
         issue(code, created_at=first)
-        issue(code, created_at=timezone.now() - DAY)
+        issue(code, created_at=newest)
         code.delete()
 
         [connection] = Connection.for_user(person)
 
         assert connection.connected_at == first
-        assert connection.last_active_at != first
+        assert connection.last_active_at == newest
 
     def test_a_client_with_no_code_is_named_by_its_name_or_id(self, person) -> None:
         client = ClientFactory(name="")

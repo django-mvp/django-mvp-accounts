@@ -421,7 +421,8 @@ Each was checked against the code it depends on: django-mcpz 1.2.0's `oauth.view
   rules.
 - **FR-004**: A setting `MVP_ACCOUNTS_MCP_ENDPOINT` MUST name the URL of the project's MCP endpoint,
   defaulting to `"mcp"`. A Django system check MUST warn when the app is installed and the setting
-  names no URL.
+  names no URL, when the URL it names is not an MCP server, and when `django_mcpz.oauth` comes
+  before this app in `INSTALLED_APPS`.
 - **FR-005**: django-mcpz's `authorize`, `base` and `error` templates MUST be drawn on the host
   project's entrance layout, without changing what django-mcpz's views pass to them or do with
   the submitted decision.

@@ -183,8 +183,7 @@ Three things to know:
 
 When your account adapter's `is_open_for_signup(request)` returns `False`, nothing this package draws
 offers sign-up: the sign-in page leaves out its "No account yet? Create one" footer, and the email
-sent to an address with no account leaves out its sign-up button. The sign-up page that allauth
-shows instead ends with "Already have an account? Sign in", as the sign-up page does, in the `footer`
+sent to an address with no account leaves out its sign-up button and link, in both its HTML and its plain-text part. The closed sign-up page ends with "Already have an account? Sign in", as the sign-up page does, in the `footer`
 slot.
 
 A template of your own asks the same question with the `sign_up_is_open` tag from `mvp_accounts`,
@@ -536,8 +535,7 @@ MVP_ACCOUNTS_MCP_ENDPOINT = "assistant-server"
 `manage.py check` warns when no URL has that name (`mvp_accounts_mcp.W001`), when the URL it names
 is not an MCP server (`mvp_accounts_mcp.W002`), and when `django_mcpz.oauth` comes before
 `mvp_accounts.integrations.mcp` in `INSTALLED_APPS` (`mvp_accounts_mcp.W003`), which would draw
-django-mcpz's unstyled consent page instead of this one. The setting's name, `endpoint_name()` on
-`ConfiguredServer`, is the one place that reads it.
+django-mcpz's unstyled consent page instead of this one.
 
 The page also has a "Connect an assistant" card. It gives the server's absolute address in a
 read-only field with a copy button, the steps to add it, and instructions for Claude, ChatGPT and

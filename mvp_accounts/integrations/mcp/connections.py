@@ -143,13 +143,22 @@ class Connection:
         The person's live refresh tokens for the client are locked first, so a
         refresh that is under way waits and then finds its token revoked rather
         than minting an access token the revocation has already passed over. An
-        approval the assistant has not yet exchanged is expired, so it cannot be
-        swapped for tokens afterwards. A token that was already revoked keeps
-        its first time. Nothing else is written.
+        approval the assistant has not yet exchanged is expired first, and the
+        exchange locks its code row, so one under way finishes before the
+        revocation reads its tokens and a later one is refused. A token that
+        was already revoked keeps its first time. Nothing else is written.
         """
         now = timezone.now()
         held = {"user": self.user, "client": self.client}
         with transaction.atomic():
+            list(
+                AuthorizationCode.objects.select_for_update().filter(
+                    used_at__isnull=True, expires_at__gt=now, **held
+                )
+            )
+            AuthorizationCode.objects.filter(
+                used_at__isnull=True, expires_at__gt=now, **held
+            ).update(expires_at=now)
             list(
                 RefreshToken.objects.select_for_update().filter(
                     revoked_at__isnull=True, **held
@@ -159,6 +168,3 @@ class Connection:
                 model.objects.filter(revoked_at__isnull=True, **held).update(
                     revoked_at=now
                 )
-            AuthorizationCode.objects.filter(
-                used_at__isnull=True, expires_at__gt=now, **held
-            ).update(expires_at=now)

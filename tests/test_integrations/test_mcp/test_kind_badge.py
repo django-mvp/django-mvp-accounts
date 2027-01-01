@@ -36,9 +36,7 @@ class TestKindBadge:
 
         assert "other.example.org" in page.select_one("[data-source]").get_text()
 
-    def test_a_self_registered_kind_shows_something_without_a_label(
-        self, draw
-    ) -> None:
+    def test_a_self_registered_kind_shows_something_without_a_label(self, draw) -> None:
         page = draw(ClientKind.SELF_REGISTERED)
 
         assert page.select_one("[data-source]").get_text(strip=True)

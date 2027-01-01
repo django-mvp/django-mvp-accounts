@@ -728,6 +728,83 @@ AccountCenterMenu.append(
 Without django-mcpz installed, and without the app in `INSTALLED_APPS`, the package imports, the
 Account Center renders and nothing about assistants appears.
 
+## Organisations
+
+An organisation is a group of people with one owner, some admins and the rest members.
+django-organizations keeps them; this package draws its pages in the Account Center.
+A project that does not turn organisations on is unchanged.
+
+To turn them on, install the extra, add django-organizations to `INSTALLED_APPS`, migrate and
+include the package's routes:
+
+```console
+pip install "django-mvp-accounts[organizations]"
+```
+
+```python
+# settings.py
+INSTALLED_APPS = [
+    # ...
+    "organizations",
+]
+```
+
+```python
+# urls.py
+urlpatterns = [
+    # ...
+    path("account/organizations/", include("mvp_accounts.organizations.urls")),
+]
+```
+
+The Account Center then has an Organisations entry and card, and a project without
+django-organizations, or one that has not included the routes, has neither.
+
+### Read the organisation a person is working in
+
+In a view of your own, ask which organisation the signed-in person is working in with
+`get_current_organization(request)`. It returns an organisation, or `None` for a visitor who is
+not signed in and for a person who belongs to none:
+
+```python
+from mvp_accounts.organizations.current import get_current_organization
+
+
+def dashboard(request):
+    organization = get_current_organization(request)
+    ...
+```
+
+A person works in their first organisation by name until they choose another. The choice lasts
+for the browser session, and reading it never changes it. Whenever the chosen organisation is no
+longer theirs, or no longer active, they are back in their first remaining one.
+`CurrentOrganization` is the class behind the function. Its `get(request)` does the same, and
+its `set(request, organization)` chooses one, changing nothing for an organisation the person
+does not belong to. Subclass it to change where the choice is kept through `session_key`.
+
+### Who may create organisations
+
+Every signed-in person may create an organisation. To limit it, set
+`MVP_ACCOUNTS_ORGANIZATION_CREATE_ACCESS` to the dotted path of a function that takes the
+signed-in person and says whether they may:
+
+```python
+# settings.py
+MVP_ACCOUNTS_ORGANIZATION_CREATE_ACCESS = "myproject.access.teachers_only"
+```
+
+```python
+# myproject/access.py
+def teachers_only(user):
+    return user.groups.filter(name="teachers").exists()
+```
+
+Left unset, or set to `None`, every signed-in person may. A visitor who is not signed in never
+may, and your function is not called for one. The same question is asked by
+`may_create_organizations(user)` in `mvp_accounts.organizations.access`, which you can call
+yourself. Whatever your function returns is read as true or false, and a path that does not
+import raises `ImportError`.
+
 ## Emails
 
 Every email allauth sends has an HTML part drawn on django-mvp's email layout,

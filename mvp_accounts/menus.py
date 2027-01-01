@@ -157,6 +157,25 @@ AccountCenterMenu.append(
         children=[
             *account_entries,
             AccountEntry(
+                name="organizations",
+                view_name="account_organizations",
+                pages=(
+                    "account_organization_create",
+                    "account_organization",
+                    "account_organization_rename",
+                    "account_organization_invite",
+                    "account_organization_remind",
+                    "account_organization_member_role",
+                    "account_organization_member_remove",
+                    "account_organization_leave",
+                    "account_organization_handover",
+                    "account_organization_delete",
+                ),
+                # A visitor has no organisations to list.
+                check=lambda request, **kwargs: request.user.is_authenticated,
+                extra_context={"label": _("Organisations"), "icon": "people"},
+            ),
+            AccountEntry(
                 name="api_tokens",
                 view_name="account_api_tokens",
                 pages=("account_api_token_create", "account_api_token_revoke"),

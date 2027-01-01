@@ -1,6 +1,7 @@
 """The entries this package adds to the Account Center's navigation."""
 
 import pytest
+from bs4 import BeautifulSoup
 from django.urls import reverse
 from mvp.menus import AccountCenterMenu
 
@@ -101,3 +102,47 @@ class TestApiTokensEntryForAPersonTheProjectTurnsAway:
         page = client.get(reverse("account-center")).content.decode()
 
         assert href("account_api_tokens") in page
+
+
+class TestOrganizationsEntry:
+    def test_it_is_an_entry_and_has_a_card(self, account_center) -> None:
+        cards = BeautifulSoup(account_center, "html.parser").find(
+            id="account-center-cards"
+        )
+
+        assert href("account_organizations") in account_center
+        assert cards.select(f'a[href="{reverse("account_organizations")}"]')
+
+    def test_it_comes_before_api_tokens_and_api_tokens_stays_last(self) -> None:
+        names = [child.name for child in AccountCenterMenu.get("account").children]
+
+        assert names.index("organizations") == names.index("api_tokens") - 1
+        assert names[-1] == "api_tokens"
+
+    def test_the_card_comes_before_the_api_tokens_card(self, account_center) -> None:
+        cards = BeautifulSoup(account_center, "html.parser").find(
+            id="account-center-cards"
+        )
+        links = [card["href"] for card in cards.select("a[href]")]
+
+        assert links.index(reverse("account_organizations")) == (
+            links.index(reverse("account_api_tokens")) - 1
+        )
+
+    def test_there_is_neither_when_the_organisation_urls_are_not_included(
+        self, signed_in_client, settings
+    ) -> None:
+        link = href("account_organizations")
+        settings.ROOT_URLCONF = "tests.urls_without_organizations"
+
+        page = signed_in_client.get(reverse("account-center")).content.decode()
+
+        assert href("account_email") in page
+        assert link not in page
+
+    def test_the_account_sidebar_stays_on_the_organisations_page(
+        self, signed_in_client
+    ) -> None:
+        page = signed_in_client.get(reverse("account_organizations")).content.decode()
+
+        assert href("account_email") in page

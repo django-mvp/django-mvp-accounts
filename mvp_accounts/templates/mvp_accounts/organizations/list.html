@@ -1,0 +1,47 @@
+{% extends "mvp/account/base.html" %}
+{% load i18n %}
+{% block account.content %}
+  <c-mvp.page>
+    <c-mvp.page.title :title="page.title" lead="{{ page.title_args.lead }}" inline_actions />
+    <c-card>
+      <c-card.body>
+        {% if organizations %}
+          <c-list aria-label="{% trans "Your organisations" %}">
+            {% for organization in organizations %}
+              <c-list.row class="px-0"
+                          data-organization="{{ organization.pk }}"
+                          data-role="{{ organization.role }}"
+                          data-members="{{ organization.member_count }}">
+                <div class="list-col-grow">
+                  <div class="wrap-anywhere">{{ organization.name }}</div>
+                  <div class="text-xs opacity-60">
+                    {% if organization.role == "owner" %}
+                      {% trans "Owner" %}
+                    {% elif organization.role == "admin" %}
+                      {% trans "Admin" %}
+                    {% else %}
+                      {% trans "Member" %}
+                    {% endif %}
+                  </div>
+                </div>
+                <div class="text-sm opacity-60 whitespace-nowrap">
+                  {% blocktrans trimmed count count=organization.member_count %}
+                    {{ count }} member
+                  {% plural %}
+                    {{ count }} members
+                  {% endblocktrans %}
+                </div>
+              </c-list.row>
+            {% endfor %}
+          </c-list>
+        {% else %}
+          <div data-organizations-empty>
+            <c-mvp.page.list.empty icon="people"
+                                   heading="{% trans "You belong to no organisations" %}"
+                                   message="{% trans "An organisation you create or are invited to appears here." %}" />
+          </div>
+        {% endif %}
+      </c-card.body>
+    </c-card>
+  </c-mvp.page>
+{% endblock account.content %}

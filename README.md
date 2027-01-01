@@ -201,6 +201,7 @@ With django-allauth installed, this package adds to django-mvp's Account Center:
 
 - **Menu entries** for Email, Password, Phone number, Connected accounts, Two-factor
   authentication and Sessions, listed under an "Account" heading below its Overview entry.
+  Organisations and API tokens join them when the project has turned them on.
 - **A card for each of those pages** on the Account Center landing page: an icon, a title and a
   one-line description, with the whole card linking to the page.
 
@@ -758,7 +759,11 @@ urlpatterns = [
 ```
 
 The Account Center then has an Organisations entry and card, and a project without
-django-organizations, or one that has not included the routes, has neither.
+django-organizations, or one that has not included the routes, has neither. They lead to the
+page `OrganizationsView` draws, routed as `account_organizations`, which lists the organisations
+the signed-in person belongs to with their role and member count, and is reached through the
+Account Center with or without django-allauth installed. A visitor who is not signed in is sent
+to sign in.
 
 ### Read the organisation a person is working in
 

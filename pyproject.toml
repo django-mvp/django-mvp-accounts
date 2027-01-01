@@ -180,6 +180,7 @@ non-mirror-paths = [
     "tests/test_integrations/test_mcp/test_extending.py",
     "tests/test_integrations/test_mcp/test_install.py",
     "tests/test_management_pages.py",
+    "tests/test_organizations/test_install.py",
     "tests/test_recovery_pages.py",
     "tests/test_security_key_pages.py",
     "tests/test_sessions_page.py",

@@ -1,4 +1,4 @@
-"""The mirror of ``mvp_accounts/organizations/access.py``: who may create organisations."""
+"""The mirror of ``mvp_accounts/organizations/access.py``: who may create."""
 
 import pytest
 from django.contrib.auth.models import AnonymousUser

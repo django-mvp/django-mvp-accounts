@@ -1,7 +1,6 @@
-"""What it takes to turn organisations on: the app, the routes and a project without them.
+"""What it takes to turn organisations on: the app and the routes.
 
-The subject is the test project's wiring, so the module mirrors no single source
-file beside ``mvp_accounts/organizations/__init__.py``.
+The subject is the test project's wiring, so the module mirrors no source file.
 """
 
 from io import StringIO

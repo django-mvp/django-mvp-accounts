@@ -1,4 +1,4 @@
-"""The mirror of ``mvp_accounts/organizations/current.py``: the organisation a person works in."""
+"""The mirror of ``mvp_accounts/organizations/current.py``: the current organisation."""
 
 import pytest
 from django.contrib.auth.models import AnonymousUser

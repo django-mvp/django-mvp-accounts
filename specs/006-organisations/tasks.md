@@ -21,6 +21,8 @@ order*).
 
 ## Phase 1: Foundational
 
+### Group 1
+
 - [ ] T001 The test project's organisations, URLs and a project without them
 - [ ] T002 Factories and a fixture for organisations, members, owners and invitations
 
@@ -65,7 +67,8 @@ Issue: #73. Delivers FR-002 to FR-005, FR-007, FR-015, FR-016, FR-019, FR-020 (i
 ### T003 — Who may create, and the current organisation
 
 **Files**: `mvp_accounts/organizations/access.py`, `current.py`, `tests/access.py`,
-`tests/test_organizations/test_access.py`, `tests/test_organizations/test_current.py`
+`tests/test_organizations/test_access.py`, `tests/test_organizations/test_current.py`, `README.md`,
+`changelog.d/20270101_100000_organisations.md`
 
 Plan *Creating and the setting*, *The current organisation*. `access.may_create_organizations(user)`
 as `tokens/access.py`, setting `MVP_ACCOUNTS_ORGANIZATION_CREATE_ACCESS` (D17): false for a visitor
@@ -76,7 +79,9 @@ django-organizations imported inside the methods and the lookup `Organization.ac
 Tests: no session and one organisation, first by name with two, a stored one the person still
 belongs to, a stored one they left, were removed from, or that was deleted or made inactive, a
 visitor, a person in none, setting the current to one they do not belong to changes nothing.
-FR-015 and US1 scenarios 5 and 6 (the access half).
+FR-015 and US1 scenarios 5 and 6 (the access half). The README and the CHANGELOG fragment quote the
+setting, the function and the class in the same task, so the documentation check is green at the
+group's exit; T007 completes the README.
 
 ### T004 — The organisations page, its route, its Account Center entry and card
 
@@ -153,7 +158,7 @@ documented as each story lands, in that story's last task.
 
 Issue: #74. Delivers FR-001 (its part), FR-006 (its part), FR-008, FR-009, FR-021 (its part).
 
-### Group 1
+### Group 3
 
 - [ ] T008 [US2] Creating an organisation
 - [ ] T009 [US2] The organisation's page
@@ -252,7 +257,7 @@ renaming and deleting.
 
 Issue: #75. Delivers FR-010 to FR-012.
 
-### Group 1
+### Group 4
 
 - [ ] T013 [US3] The invitation page and accepting
 - [ ] T014 [US3] Signed-out visitors: sign up and sign in, back to the invitation
@@ -317,7 +322,7 @@ leaving.
 
 Issue: #76. Delivers FR-013 and the rest of FR-006.
 
-### Group 1
+### Group 5
 
 - [ ] T016 [US4] Changing a member's role
 - [ ] T017 [US4] Removing a member
@@ -369,7 +374,7 @@ US4 scenarios 5 and 6. README and CHANGELOG cover managing members and handing o
 
 Issue: #77. Delivers FR-014.
 
-### Group 1
+### Group 6
 
 - [ ] T019 [US5] The switch view and the switcher components
 - [ ] T020 [US5] The demo places the switcher; README

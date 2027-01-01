@@ -102,8 +102,8 @@ installed through the `organizations` extra (`django-organizations>=2.7,<3`), as
 
 ## D15 — Where the Organisations entry sits
 
-In the Account Center's Account group, after the API tokens entry, and a card after the API tokens
-card, both drawn only when the organisations page is routed.
+In the Account Center's Account group, before the API tokens entry, which stays last, and a card
+before the API tokens card, both drawn only when the organisations page is routed.
 
 ## D16 — A person who is not a member gets "not found"
 

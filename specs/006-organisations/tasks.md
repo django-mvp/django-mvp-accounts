@@ -90,8 +90,8 @@ Plan *Pages and routes* (the list only), *The Account Center*, *The look*. A sig
 visitor is sent to sign in) listing the person's active organisations with their role and member
 count, ordered by name, in one query however many organisations (testing standard section 5), and the
 empty state. It offers no actions yet: each later task adds the link to its own route with its test.
-The entry in the Account group after API tokens, whose `pages` name every planned view name except
-the invitation and switch routes; the overview card after the tokens card, both only when
+The entry in the Account group before API tokens (which stays last), whose `pages` name every planned view name except
+the invitation and switch routes; the overview card before the tokens card, both only when
 `account_organizations` resolves and the person is signed in. Tests: the list shows only the
 person's own, with role and count per row, the empty state, the entry and card with the URLs included
 and neither without them (US1 scenarios 1, 3 and 7), with allauth absent too (`settings_without_allauth`),

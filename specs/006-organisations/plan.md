@@ -158,8 +158,9 @@ other-address and unusable states name neither the organisation, the inviter nor
 
 ### The Account Center (FR-002)
 
-`mvp_accounts/menus.py` appends an `AccountEntry` for `account_organizations` to the Account group,
-current on every page above but the invitation page. The overview card sits after the API tokens card.
+`mvp_accounts/menus.py` inserts an `AccountEntry` for `account_organizations` into the Account group before API
+tokens, which stays last, current on every page above but the invitation page. The overview card sits
+before the API tokens card.
 Both are drawn only when the name resolves, so a project that has not routed the pages gets neither.
 
 ### Demo (FR-020)

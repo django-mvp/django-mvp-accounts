@@ -1,9 +1,16 @@
 """The demo's routes without the tokens pages, for a project that never routes them."""
 
+from django.apps import apps
 from django.urls import include, path
 
-from demo.urls import organization_urlpatterns
 from demo.views import OutboxView, OverviewView
+
+# Not ``demo.urls``, which imports the API.
+organization_urlpatterns = []
+if apps.is_installed("organizations"):
+    organization_urlpatterns = [
+        path("account/organizations/", include("mvp_accounts.organizations.urls")),
+    ]
 
 urlpatterns = [
     path("", OverviewView.as_view(), name="overview"),

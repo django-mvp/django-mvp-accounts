@@ -47,11 +47,114 @@ removing them is a separate, deliberate step any admin can take.
 
 Leaving, handing over ownership, the current organisation and switching, and joining after the
 site's own sign-up are features django-organizations does not have. Article XII asks for each to be
-recorded under `docs/adr/` (FR-018). No upstream issue is proposed: the current organisation is
-application state, and the other three are small additions over methods django-organizations
-already has.
+recorded under `docs/adr/` (FR-018). Searched upstream on 2027-01-01: django-organizations' issue
+tracker holds no issue for any of them. The maintainer chose to build them here, and the decision
+record says so. Article XII's "with the upstream issue linked" is amended accordingly, with Article
+XIV's list of what the package presents (FR-022).
 
 ## D8 — Withdrawing and expiring invitations are left out
 
 django-organizations has neither. The issue does not ask for them, and an invitation that is never
 accepted does no harm.
+
+## D9 — A seat limit and a cap on organisations per person are a later feature
+
+The maintainer decided they belong in the package. The only specification approved is this one, which
+has neither, so they are built separately, on top of this feature, and tracked as issue 147.
+
+## D10 — An invitation is accepted by a verified address
+
+D4 limits accepting to a person whose account holds the invited address. With django-allauth, an
+address the person has added but not confirmed proves nothing: anyone who holds a leaked link could
+register the invited address unconfirmed and join. The address must be verified. The invitation page
+tells a person who holds the address unconfirmed to confirm it, offers to send the confirmation
+email, and points to the email page. A person who signs up from an invitation therefore returns to it
+and, where the site does not verify addresses at sign-up, confirms before accepting. US3 scenario 2
+says so.
+Without allauth, the account's own email address is the one held.
+
+## D11 — The switcher is placed by the project
+
+FR-014 said every page MUST show it, which the package cannot guarantee in a project's shell. It
+provides the navigation bar component and the account menu rows, and the demo places them: the bar
+component is hidden on a phone, the rows sit in the account menu. The README explains placing them.
+
+## D12 — The package ships its own create and invite forms
+
+django-organizations' create form asks for an owner's email and invites that person, and its add
+form does not work with model-tracked invitations. Article XII prefers overriding a template, which
+does not do here, so the package has a form for naming an organisation (the creator becomes the
+owner) and a form for inviting an email address, both over django-organizations' own model methods.
+
+## D13 — The invitation backend is this package's, and no setting names it
+
+The package provides a backend, a subclass of django-organizations' model-tracked one, that creates
+invitations, sends them and reminders on the site's branded email layout, links to the package's
+invitation page, and decides what an invitation's state is for a person. Its own pages use it
+directly, so the package sets no django-organizations setting and needs none (FR-016), and no system
+check is needed. It sends from `DEFAULT_FROM_EMAIL` with no reply address, and names the inviter by
+full name, or by email address when there is no name.
+
+## D14 — Code layout
+
+The pages live in the subpackage `mvp_accounts/organizations/`, which is not an app, and are
+installed through the `organizations` extra (`django-organizations>=2.7,<3`), as ADR 0007 decided.
+
+## D15 — Where the Organisations entry sits
+
+In the Account Center's Account group, after the API tokens entry, and a card after the API tokens
+card, both drawn only when the organisations page is routed.
+
+## D16 — A person who is not a member gets "not found"
+
+django-organizations answers a non-member with a 403 that names the organisation, which tells them
+it exists. Every organisation page here looks the organisation up among the person's own and answers
+404 when it is not there, a superuser included, so SC-003 holds. A member who lacks the role for a
+page gets 403, since they already know the organisation exists.
+
+## D17 — The create-access setting is `MVP_ACCOUNTS_ORGANIZATION_CREATE_ACCESS`
+
+It has the shape of the API tokens setting: a dotted path to a function taking the user, unset
+meaning every signed-in person. The name says it limits creating, so a later setting about seats has
+its own.
+
+## D18 — An invitation link that cannot be used says so, whatever the reason
+
+An accepted invitation, a deleted organisation and a link that names nothing all show the same page
+with status 410, so the link reveals nothing about which it was. An invitation for someone who is
+already a member is the exception, and says so.
+
+## D19 — Declining records nothing
+
+The invitation page offers "Not now", which leaves the invitation pending and returns to the Account
+Center. The spec's "decline or ignore" (US3 scenario 6) needs no record, and django-organizations
+has none to write.
+
+## D20 — Where the person is sent after accepting
+
+To the organisation's page, with a message. django-organizations' own redirect is not used.
+
+## D21 — Invitation and reminder emails are not rate-limited by the package
+
+US2 scenario 3 requires a reminder to send the email again and gives no bound, and inviting any
+address is the feature. The package adds no cooldown. The README tells a project to rate-limit
+the invite and remind routes if it is exposed to people it does not trust.
+
+## D22 — An organisation whose owner's account was deleted has no owner
+
+Deleting an account cascades through django-organizations past the guard that protects the owner's
+membership, leaving an organisation with no owner record. The package reads that as nobody being the
+owner: its pages keep working for the members, and only deleting and handing over ownership, which are
+the owner's alone, are unavailable. The README says so (spec, edge cases).
+
+## D23 — Pages that serve a link hold back names
+
+An invitation page for someone signed out, for another address, or that can no longer be used names
+neither the organisation nor who invited nor the invited address. Only the open state and a
+member's own page do. A person who holds the invited address unconfirmed is shown that address, which
+is theirs.
+
+## D24 — Emails go out after the write commits
+
+Creating an invitation and sending its email happen in one atomic block, with the email sent on
+commit. Handing over ownership is atomic.

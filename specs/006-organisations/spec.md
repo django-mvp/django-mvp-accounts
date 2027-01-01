@@ -49,6 +49,19 @@ A role says who runs an organisation and nothing more. What a member may do with
 project's objects is the host project's to decide. Paying for an organisation's places belongs to
 django-mvp-payments.
 
+## Rules this changes
+
+This feature amends `CONSTITUTION.md` to version 3.2.0, in the same pull request:
+
+- Article XII says a feature the upstream package does not have is raised there first, and that
+  building it here is recorded under `docs/adr/` "with the upstream issue linked". For leaving an
+  organisation, handing over its ownership, the current organisation and joining after the site's
+  own sign-up, the decision record instead states that django-organizations' issue tracker was
+  searched on 2027-01-01 and holds no issue for any of them, and that the maintainer chose to build
+  them here.
+- Article XIV lists what the package presents from django-organizations. The list gains leaving an
+  organisation and handing over its ownership.
+
 ## Clarifications
 
 ### Session 2026-11-09
@@ -67,7 +80,8 @@ django-mvp-payments.
   they arrive back at the invitation and accept it. django-organizations' own registration form is
   never shown.
 - Q: Who may accept an invitation? → A: A signed-in person whose account holds the email address the
-  invitation was sent to. Anyone else who opens the link is told it was meant for another address,
+  invitation was sent to, as a verified address wherever the site's sign-in package tracks
+  verification. Anyone else who opens the link is told it was meant for another address,
   and nothing changes. See `decisions.md`, D4.
 - Q: Which organisation is a person working in when they first sign in? → A: Their first
   organisation, by name. A switch lasts for that browser session and is not saved to the account.
@@ -81,6 +95,8 @@ django-mvp-payments.
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A developer turns on organisations and uses them in their own views (Priority: P1)
+
+Issue: https://github.com/django-mvp/django-mvp-accounts/issues/73
 
 A developer whose project groups people wants them to be able to form organisations. They install
 this package with its organisations extra, add django-organizations to the project and run its
@@ -126,6 +142,8 @@ organisations appears.
 
 ### User Story 2 - A person creates an organisation and invites people to it (Priority: P1)
 
+Issue: https://github.com/django-mvp/django-mvp-accounts/issues/74
+
 A signed-in person wants to bring their family, their class or their research group together. From
 the Account Center they create an organisation and give it a name, and become its owner. They
 invite people by email address. Each invited person gets an email with a link. Until someone
@@ -161,9 +179,12 @@ email again. Rename the organisation, then delete it, and check it is gone from 
 
 ### User Story 3 - A person joins an organisation they were invited to, and can leave it (Priority: P1)
 
+Issue: https://github.com/django-mvp/django-mvp-accounts/issues/75
+
 A person gets an invitation by email and opens the link. If they are signed in with an account that
 has that address, they accept and are a member. If they have no account, they sign up on the
-site's own sign-up pages and come back to the invitation to accept it. Any member can later leave
+site's own sign-up pages and come back to the invitation, where they confirm the address if the site
+has not yet and accept it. Any member can later leave
 an organisation.
 
 **Why this priority**: Inviting someone is only worth anything if they can get in, including people
@@ -180,8 +201,8 @@ person's list.
    invitation and accept it, **Then** they are a member of the organisation with the member role,
    and the invitation is no longer pending.
 2. **Given** someone not signed in and with no account, **When** they open the invitation, **Then**
-   they are offered the site's own sign-up, and once signed up they are back at the invitation to
-   accept it.
+   they are offered the site's own sign-up, and once signed up they are back at the invitation,
+   where they confirm the invited address if it is not confirmed yet and then accept it.
 3. **Given** someone not signed in who has an account, **When** they open the invitation, **Then**
    they are offered signing in, and once signed in they are back at the invitation.
 4. **Given** a signed-in person whose account does not hold the invited address, **When** they open
@@ -198,6 +219,8 @@ person's list.
 ---
 
 ### User Story 4 - The owner or an admin manages the members (Priority: P2)
+
+Issue: https://github.com/django-mvp/django-mvp-accounts/issues/76
 
 Every member can see who belongs to the organisation and what role each has. The owner and admins
 can make a member an admin, make an admin a member again, or remove someone. The owner can hand
@@ -231,8 +254,11 @@ on the members list, and that a plain member sees the list with no way to change
 
 ### User Story 5 - A person switches between their organisations (Priority: P2)
 
-A teacher who is also in a family organisation wants to work in one at a time. Wherever they are on
-the site they can see which organisation they are working in, and switch to another of theirs.
+Issue: https://github.com/django-mvp/django-mvp-accounts/issues/77
+
+A teacher who is also in a family organisation wants to work in one at a time. On every page where
+the project has placed the switcher they can see which organisation they are working in, and switch
+to another of theirs.
 
 **Why this priority**: Most people belong to one organisation, and for them the first one is always
 the current one. Switching matters once someone belongs to more than one.
@@ -243,8 +269,9 @@ current organisation both change and stay changed across pages.
 
 **Acceptance Scenarios**:
 
-1. **Given** a signed-in person who belongs to organisations, **When** they open any page in the
-   application shell, **Then** they can see which organisation they are working in.
+1. **Given** a signed-in person who belongs to organisations and a project that has placed the
+   organisation switcher, **When** they open any page in the application shell, **Then** they can
+   see which organisation they are working in.
 2. **Given** a person who belongs to more than one organisation, **When** they switch to another
    one of theirs, **Then** it is their current organisation on every page until they switch again or
    sign out.
@@ -308,7 +335,8 @@ current organisation both change and stay changed across pages.
   reminder emails MUST be drawn on django-mvp's branded email layout. Inviting an address that
   already belongs to a member MUST send nothing and say so.
 - **FR-010**: An invitation MUST be accepted only by a signed-in person whose account holds the
-  address it was sent to. Accepting MUST make them a member with the member role. An accepted
+  address it was sent to, as a verified address wherever the site's sign-in package tracks
+  verification. Accepting MUST make them a member with the member role. An accepted
   invitation, or one whose organisation is gone, MUST NOT let anyone join.
 - **FR-011**: Someone who opens an invitation without being signed in MUST be offered the site's own
   sign-in and sign-up, and MUST return to the invitation once signed in. django-organizations' own
@@ -318,21 +346,22 @@ current organisation both change and stay changed across pages.
 - **FR-013**: The owner MUST be able to hand ownership to another member after confirming. The new
   owner MUST be made an admin if they were not one, and the former owner MUST remain an admin.
   It MUST NOT be possible to remove the owner or change the owner's role.
-- **FR-014**: Every page in the application shell MUST let a signed-in person who belongs to
-  organisations see which one they are working in and switch to another of theirs. The switch MUST
-  last for that browser session. Before any switch, and whenever the current one is no longer
+- **FR-014**: The package MUST provide the organisation switcher as components a project places in
+  its application shell: one for the navigation bar, and rows for the account menu. Wherever they
+  are placed, they MUST let a signed-in person who belongs to organisations see which one they are
+  working in and switch to another of theirs. The switch MUST last for that browser session. Before any switch, and whenever the current one is no longer
   theirs, the current organisation MUST be their first remaining by name, or none.
 - **FR-015**: The package MUST offer the host project's views one way to get the organisation the
   signed-in person is working in, returning that organisation or none.
 - **FR-016**: The package MUST NOT add a model or migration, subclass or replace django-organizations'
-  models, give a role any meaning in the host project, or set any django-organizations setting
-  except the invitation backend it requires, which the README MUST name.
+  models, give a role any meaning in the host project, or set any django-organizations setting.
 - **FR-017**: `CONTEXT.md` MUST define organisation, member, owner, admin, invitation and current
   organisation.
 - **FR-018**: A record under `docs/adr/` MUST name each part the package builds that
   django-organizations does not have (leaving, handing over ownership, the current organisation and
   switching, and joining after the site's own sign-up), why each is built here, and what would make
-  it worth revisiting.
+  it worth revisiting. The record MUST state the result of searching django-organizations' issue
+  tracker for each part.
 - **FR-019**: The README MUST cover how a project turns organisations on, the setting for who may
   create them, how a view gets the current organisation, that a role grants nothing in the host
   project, and that paying for places is django-mvp-payments'. The CHANGELOG MUST record the
@@ -342,6 +371,7 @@ current organisation both change and stay changed across pages.
   two organisations, and a person who belongs to none, so every page and every state can be tried.
   It MUST have one page that reports the current organisation.
 - **FR-021**: Every string the package adds MUST be marked for translation.
+- **FR-022**: `CONSTITUTION.md` MUST be amended to version 3.2.0 as "Rules this changes" says.
 
 ### Traceability
 
@@ -352,7 +382,7 @@ current organisation both change and stay changed across pages.
 | FR-010, FR-011, FR-012 | US3 |
 | FR-013 | US4 |
 | FR-014 | US5 |
-| FR-001, FR-006, FR-017, FR-019, FR-020, FR-021 | US1, US2, US3, US4, US5 |
+| FR-001, FR-006, FR-017, FR-019, FR-020, FR-021, FR-022 | US1, US2, US3, US4, US5 |
 
 ### Key Entities
 

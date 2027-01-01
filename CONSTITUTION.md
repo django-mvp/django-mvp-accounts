@@ -174,6 +174,8 @@ form that replaces theirs where overriding a template would do.
 
 A feature the upstream package does not have is raised there first. Building it
 here is a decision recorded under `docs/adr/`, with the upstream issue linked.
+Where the upstream tracker was searched and holds no issue for it, the record
+says when it was searched and that the maintainer chose to build it here.
 
 Each upstream dependency is bounded to the major versions CI actually runs
 against, because this package renders their templates and a major release can
@@ -195,7 +197,8 @@ project may not want.
 This package is about a person's access to their own account and to the
 organisations they belong to. It presents what django-organizations provides:
 creating an organisation, inviting people to it, its members and their owner,
-admin or member role, and switching between organisations. A role says who
+admin or member role, leaving an organisation, handing over its ownership, and
+switching between organisations. A role says who
 runs an organisation, and nothing here gives it any further meaning.
 
 It does not decide what a signed-in person may do. Permissions, groups,
@@ -251,4 +254,4 @@ Read at planning and at review; applies to every change.
 
 ---
 
-**Version**: 3.1.0 | **Ratified**: 2026-09-24 | **Last Amended**: 2026-12-09
+**Version**: 3.2.0 | **Ratified**: 2026-09-24 | **Last Amended**: 2027-01-01

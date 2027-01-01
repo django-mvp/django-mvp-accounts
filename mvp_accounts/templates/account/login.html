@@ -1,6 +1,6 @@
 {% extends "account/base_entrance.html" %}
 {% load i18n %}
-{% load allauth account %}
+{% load allauth account mvp_accounts %}
 {% comment %}
   allauth 65.19.4's page, taken apart so an entrance layout can place the
   heading, the form, the buttons that skip the form and the sign-up link.
@@ -44,7 +44,8 @@
   {% endif %}
 {% endblock providers %}
 {% block footer %}
-  {% if not SOCIALACCOUNT_ONLY %}
+  {% sign_up_is_open as sign_up_open %}
+  {% if not SOCIALACCOUNT_ONLY and sign_up_open %}
     {% trans "No account yet?" %} <a class="link" href="{{ signup_url }}">{% trans "Create one" %}</a>
   {% endif %}
 {% endblock footer %}

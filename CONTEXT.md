@@ -99,6 +99,27 @@ One part of an entrance page handed to the entrance layout to place: the logo, t
 the buttons that skip the form, and the link to the other page.
 _Avoid_: section, block (a Django template block is how a page fills a piece, not the piece).
 
+**AI assistant**:
+A program a person runs or uses on their own behalf, such as Claude, ChatGPT or a
+command-line agent, that acts on the host project's MCP server as that person. Also the
+name of the Account Center page where a person sees and disconnects the ones they have
+approved.
+_Avoid_: bot, agent as a synonym for a person's own AI assistant, app (an assistant
+may be a website, a desktop program or a terminal tool).
+
+**Connection**:
+One AI assistant a person has approved on the consent page and not disconnected. There is
+one per assistant, however many times it was approved, and it is read from
+django-mcpz's own records, never stored by this package. Disconnecting it revokes that
+person's tokens for the assistant.
+_Avoid_: link, integration, authorisation (django-mcpz's word for the approval itself).
+
+**Consent page**:
+The page django-mcpz sends a person to when an AI assistant asks to connect, where they
+approve or refuse. django-mcpz decides what it does. This package draws it on the entrance
+layout.
+_Avoid_: authorize page, login page.
+
 ## Terms deliberately not used
 
 **Access control, permissions, groups**: authorisation, meaning who may do
@@ -108,4 +129,8 @@ the organisation and grants nothing in the host project.
 
 **Integration**, for a supported third-party package: it was the name of
 django-accounts-center's plugin system, which this package does not carry
-forward. Name the package instead: "the allauth pages", "API tokens".
+forward. Name the package instead: "the allauth pages", "API tokens". The word still
+appears in two places that are django-mvp's and this package's own names rather than
+prose: the `integrations` path of the `mvp_accounts.integrations.mcp` app, and the
+"Integrations" section of django-mvp's Account Center where the AI assistant entry is
+listed.

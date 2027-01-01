@@ -12,6 +12,7 @@ One file per architecturally significant decision, named
 - [0005 — The package provides the API tokens pages itself](0005-the-package-provides-the-api-tokens-pages.md)
 - [0006 — The entrance layout is a template a project replaces](0006-the-entrance-layout-is-a-template-a-project-replaces.md)
 - [0007 — Organisations come from django-organizations](0007-organisations-come-from-django-organizations.md)
+- [0008 — The package provides the AI assistant page itself](0008-the-package-provides-the-ai-assistant-page.md)
 
 ## What earns a record
 

@@ -4,6 +4,8 @@ The subject is a template, ``mvp/account/overview.html``, so this module does
 not mirror a source file.
 """
 
+import re
+
 import pytest
 from bs4 import BeautifulSoup
 from django.conf import settings
@@ -45,11 +47,12 @@ def account_center(signed_in_client) -> str:
 
 class TestOverviewCards:
     @pytest.mark.parametrize(("title", "url_name"), CARDS.items())
-    def test_each_management_page_has_a_card(
+    def test_each_card_is_a_link_to_its_page(
         self, account_center, title, url_name
     ) -> None:
         cards = cards_of(account_center)
-        assert f'href="{reverse(url_name)}"' in cards
+
+        assert re.search(rf'<a href="{re.escape(reverse(url_name))}"[^>]*>', cards)
 
     def test_no_phone_card_when_phone_numbers_are_off(
         self, signed_in_client, rebuild_urls

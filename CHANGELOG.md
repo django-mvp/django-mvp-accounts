@@ -22,6 +22,87 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+<!-- scriv-insert-here -->
+
+## [v0.6.5] - 2026-12-28
+
+### Changed
+
+- A draft pull request, and one that changes only documentation or a release, no longer runs the test suite. A change to the code or its configuration still does. A failure of the tests on `main` opens an issue, and a lock file conflict between `main` and an open pull request is resolved automatically.
+
+- The system check for `MVP_ACCOUNTS_MCP_ENDPOINT` is registered under Django's `urls` tag, so `python manage.py check --tag urls` now includes it. It still runs in a plain `python manage.py check`.
+
+## [v0.6.4] - 2026-12-21
+
+### Changed
+
+- The lock file, used for development and CI, moves to django-mvp 0.52.1 and django-cotton 2.10.0
+
+## [v0.6.3] - 2026-12-14
+
+### Changed
+
+- django-mvp 0.52 is allowed.
+
+## [v0.6.2] - 2026-12-13
+
+## [v0.6.1] - 2026-12-11
+
+### Changed
+
+- Requires django-mvp 0.50 (`>=0.50.0,<0.51`).
+
+## [v0.6.0] - 2026-12-10
+
+### Added
+
+- An optional AI assistant page for a project that serves an MCP server with django-mcpz. Install the `mcp` extra, add `mvp_accounts.integrations.mcp` to `INSTALLED_APPS` ahead of `django_mcpz.oauth` and include its URLs: the Account Center gets an "AI assistant" entry under "Integrations". `MVP_ACCOUNTS_MCP_ENDPOINT` names the URL your MCP endpoint is routed under (default `mcp`), and `manage.py check` warns when it does not exist. Projects that do not add the app are unchanged.
+- The AI assistant page draws six icon names to map in your `EASY_ICONS`: `assistant`, `plug`, `tools`, `published`, `local-agent` and `disconnect`. The demo project maps them and has a `seed_assistant_connections` command that creates sample connections.
+
+- The consent and error pages of django-mcpz are drawn on the project's entrance layout. The consent page says where the assistant's name comes from and warns about a name the assistant gave itself. A project fills the `consent.access` block, which is inside the form, to offer a choice of access. The error page links to the AI assistant page.
+- A person can disconnect an assistant from the AI assistant page. Disconnect opens a confirmation, and confirming revokes every access and refresh token the assistant holds for that person at once: its next request is refused and it cannot refresh. `Connection.disconnect()` does the same from code, and the new `account_assistant_disconnect` route is served by `DisconnectView`.
+
+- The AI assistant page lists the assistants a person has connected, newest first, with the host each returns to, the date and time it was connected, how long ago it was last active, and an explanation behind each badge. A screen reader announces each badge button as "About <name>'s connection". Each row is the `<c-mvp_accounts.assistant.connection>` component, with slots `badges`, `details` and `actions`, a default slot under the row's facts and a `plain` option that leaves out the actions. A project adds to every row by extending `mvp_accounts/assistant/connection.html` and filling its `connection.badges`, `connection.details`, `connection.actions` and `connection.extra` blocks.
+
+- The AI assistant page has a "Connect an assistant" card with the server's address, a copy button and instructions for Claude, ChatGPT and command-line tools. It names the server by its title, or its name when it has none, and is left out when `MVP_ACCOUNTS_MCP_ENDPOINT` names no URL.
+
+- The AI assistant page and the consent page list the tools an assistant can use, each marked "Reads only" or "Makes changes". The list is the server's own tool list for the signed-in person, so a tool whose permission refuses them is left out. The tools are drawn by the `<c-mvp_accounts.assistant.tools>` component, and `ConfiguredServer.tools(request)` returns them from code. Write each tool's title and description for the people who read them.
+
+- The README has four worked examples for extending the AI assistant pages: adding to every connection row, using the row component on your own page, adding a choice to the consent page, and adding a page to the Integrations section. The package's tests run each example, and a test checks that every block, component and menu section an example names exists.
+
+### Changed
+
+- Requires django-mvp 0.48 (`>=0.48.0,<0.49`).
+
+## [v0.5.6] - 2026-12-09
+
+### Changed
+
+- Requires django-mvp 0.47 (`>=0.47.0,<0.48`).
+
+### Fixed
+
+- The Account Center cards (email, password, phone number, connected accounts, two-factor authentication, sessions and API tokens) are links again, and a click anywhere on a card opens its page. Since django-mvp 0.41 a card's header no longer takes a link, so the cards drew their titles and descriptions with no link at all.
+
+## [v0.5.5] - 2026-12-06
+
+### Changed
+
+- Requires django-mvp 0.46 (`>=0.46.0,<0.47`).
+
+## [v0.5.4] - 2026-12-02
+
+### Changed
+
+- Requires django-mvp 0.45 (`>=0.45.0,<0.46`), which brings django-mvp-layout 0.4.
+
+## [v0.5.3] - 2026-12-02
+
+### Changed
+
+- Requires django-mvp 0.42.
+- Each card on the Account Center landing page is a link as a whole: an icon, a title and a short description, with no button. The cards for Email, Password, Phone number, Connected accounts, Two-factor authentication, Sessions and API tokens no longer carry a "Manage …" or "Change …" button, and their descriptions are shortened to one line.
+
 ## [v0.5.2] - 2026-11-29
 
 ### Changed

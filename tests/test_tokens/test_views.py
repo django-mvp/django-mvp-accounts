@@ -161,7 +161,9 @@ class TestTokensList:
     def test_three_tokens_are_three_rows_with_their_key_and_days(
         self, signed_in_client, list_url
     ) -> None:
-        now = timezone.now()
+        # Midday UTC, so the calendar date is the same in the signed-in
+        # person's timezone whatever the hour the suite runs at.
+        now = timezone.now().replace(hour=12, minute=0, second=0, microsecond=0)
         tokens = [
             AuthTokenFactory(
                 user=signed_in_client.user,

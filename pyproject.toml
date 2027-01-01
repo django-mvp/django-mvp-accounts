@@ -4,7 +4,7 @@ description = "Sign-up, sign-in, account management and API access for django-mv
 # Pre-viable. The first published release is 0.1.0, cut once the Essential
 # goals in GOALS.md are delivered; until then the version stays in 0.0.x and
 # nothing is uploaded to the package index.
-version = "0.5.2"
+version = "0.6.5"
 authors = [
     { name = "Samuel Jennings", email = "samuel.scott.jennings@gmail.com" },
 ]
@@ -13,7 +13,7 @@ readme = "README.md"
 requires-python = ">=3.12,<4.0"
 # A hard dependency, not an integration: this package's markup sits in
 # django-mvp's layout and theme, and arrives unstyled without it.
-dependencies = ["django>=5.2", "django-mvp>=0.41.0,<0.42"]
+dependencies = ["django>=5.2", "django-mvp>=0.54.0,<0.55"]
 keywords = ["django", "django-mvp", "allauth", "authentication", "accounts", "api-tokens"]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -34,7 +34,10 @@ classifiers = [
 [project.optional-dependencies]
 # What the API tokens page runs on. Neither is a runtime dependency: a project
 # with no API installs neither and gets no tokens page.
-api = ["djangorestframework>=3.16,<4", "django-rest-knox>=5.0,<6"]
+api = ["djangorestframework>=3.16,<4", "django-rest-knox>=5.0,<7"]
+# What the AI assistant pages run on: django-mcpz serves the MCP server and
+# its OAuth consent. A project without an MCP server installs none of it.
+mcp = ["django-mcpz>=1.2,<2"]
 
 [project.urls]
 Homepage = "https://github.com/django-mvp/django-mvp-accounts"
@@ -47,7 +50,7 @@ Issues = "https://github.com/django-mvp/django-mvp-accounts/issues"
 # pytest, pytest-django, pytest-xdist, factory-boy, coverage and django-stubs.
 dev = [
     "django-allauth[mfa]>=65.19.4,<66",
-    "django-mvp-accounts[api]",
+    "django-mvp-accounts[api,mcp]",
     # The sign-in page layout the demo project draws its entrance pages in.
     "daisy-cotton-ext>=0.5.0",
     "mvp-shared[dev,test]",
@@ -57,7 +60,7 @@ dev = [
 ]
 
 [tool.uv.sources]
-mvp-shared = { git = "https://github.com/django-mvp/shared.git", tag = "v0.7.0" }
+mvp-shared = { git = "https://github.com/django-mvp/shared.git", tag = "v0.8.0" }
 
 # django-cotton is deliberately absent from the dependency list. django-mvp
 # pins it exactly, and a second constraint here could only ever fight that one.
@@ -167,6 +170,11 @@ non-mirror-paths = [
     "tests/test_emails.py",
     "tests/test_entrance_layout.py",
     "tests/test_entrance_pages.py",
+    "tests/test_integrations/test_mcp/test_connection_row.py",
+    "tests/test_integrations/test_mcp/test_consent_pages.py",
+    "tests/test_integrations/test_mcp/test_docs.py",
+    "tests/test_integrations/test_mcp/test_extending.py",
+    "tests/test_integrations/test_mcp/test_install.py",
     "tests/test_management_pages.py",
     "tests/test_recovery_pages.py",
     "tests/test_security_key_pages.py",
@@ -177,6 +185,7 @@ non-mirror-paths = [
     "tests/test_two_factor_sign_in.py",
     "tests/test_without_allauth.py",
     "tests/test_without_knox.py",
+    "tests/test_without_mcp.py",
     "tests/test_without_mfa.py",
     "tests/test_without_socialaccount.py",
     "tests/test_without_usersessions.py",
@@ -190,10 +199,19 @@ extend_exclude = ["tests/", "demo/", "docs/"]
 # (see [project] dependencies).
 # Nor does one import Django REST framework: django-rest-knox is built on it,
 # and the extra names it so both arrive at versions that were tested together.
-DEP002 = ["django-mvp", "djangorestframework"]
+# The mcp extra's django-mcpz is reached through its own templates and routes.
+DEP002 = ["django-mcpz", "django-mvp", "djangorestframework"]
 # flex_menu comes in through django-mvp, which builds its menus on it, so
 # django-mvp's requirement is the pin that matters.
 DEP003 = ["flex_menu"]
 # allauth is the host project's install, bounded in the README, and the tokens
 # pages work without it. The create page imports it only where it is installed.
 DEP004 = ["allauth"]
+
+[tool.scriv]
+format = "md"
+fragment_directory = "changelog.d"
+categories = ["Added", "Changed", "Deprecated", "Removed", "Fixed", "Security"]
+md_header_level = "2"
+md_html_anchors = false
+entry_title_template = "[v{{ version }}] - {{ date.strftime('%Y-%m-%d') }}"

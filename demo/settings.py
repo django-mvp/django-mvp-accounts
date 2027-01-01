@@ -34,6 +34,9 @@ INSTALLED_APPS = [
     # Ahead of allauth so its layouts and elements win, and ahead of mvp so its
     # Account Center overview is the one Django finds first.
     "mvp_accounts",
+    # The consent page and the AI assistant pages. Ahead of django_mcpz.oauth,
+    # so its consent and error templates are the ones Django finds.
+    "mvp_accounts.integrations.mcp",
     "allauth",
     "allauth.account",
     "allauth.socialaccount",
@@ -57,6 +60,11 @@ INSTALLED_APPS = [
     # The API the demo's tokens reach, and the package that keeps the tokens.
     "rest_framework",
     "knox",
+    # Stores each person's preferences, which django-mvp's preferences page edits.
+    "object_preferences",
+    # The demo's MCP server, and its OAuth authorization server.
+    "django_mcpz",
+    "django_mcpz.oauth",
     "mvp",
     "daisy_cotton",
     # Stacks the header, body and footer of django-mvp's cards and dialogs.
@@ -80,6 +88,10 @@ INSTALLED_APPS = [
 
 SITE_ID = 1
 
+# django-mvp keeps each person's preferences on the user model, which Django's own
+# auth.User cannot carry.
+AUTH_USER_MODEL = "demo.User"
+
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -89,6 +101,8 @@ MIDDLEWARE = [
     "django.contrib.sites.middleware.CurrentSiteMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # Applies the signed-in person's timezone and language to the request.
+    "mvp.middleware.PreferencesMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "allauth.account.middleware.AccountMiddleware",
     # With activity tracking on, keeps each recorded session's address,
@@ -125,6 +139,13 @@ DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": BASE_DIR / "demo.sqlite3",
+        # allauth's user sessions write on every request, so concurrent
+        # requests need WAL and a write lock taken up front.
+        "OPTIONS": {
+            "init_command": "PRAGMA journal_mode=WAL;",
+            "transaction_mode": "IMMEDIATE",
+            "timeout": 20,
+        },
     }
 }
 
@@ -183,7 +204,6 @@ CRISPY_TEMPLATE_PACK = "daisyui"
 FLEX_MENUS = {
     "renderers": {
         "sidebar": "mvp.renderers.SidebarRenderer",
-        "dock": "mvp.renderers.MobileFooterNavRenderer",
     },
     "log_url_failures": DEBUG,
 }
@@ -201,6 +221,13 @@ EASY_ICONS = {
             # A provider button draws the icon named after its provider id. The
             # package ships none: the project supplies one per provider it lists.
             "dummy": "bi bi-person-badge",
+            # Names the AI assistant pages draw; a project maps them to its pack.
+            "assistant": "bi bi-stars",
+            "plug": "bi bi-plug",
+            "tools": "bi bi-tools",
+            "published": "bi bi-patch-check",
+            "local-agent": "bi bi-terminal",
+            "disconnect": "bi bi-plug",
         },
     },
 }

@@ -85,9 +85,8 @@ Built from django-mvp components. Tests:
 **Files**: `tests/test_entrance_pages.py`
 
 With T002's fixture: sign-in by code off → the sign-in page offers no code; sign-up closed →
-the sign-up page is allauth's closed page. allauth's sign-in page still links to sign-up when
-it is closed; that link is allauth's own, and the test asserts only that the package adds no
-other. Closing sign-up is an adapter decision in allauth, so the test uses a test adapter whose
+the sign-up page is the closed page, which links to sign-in, and the sign-in page leaves out
+its sign-up link. Closing sign-up is an adapter decision in allauth, so the test uses a test adapter whose
 `is_open_for_signup` returns False, set with `override_settings(ACCOUNT_ADAPTER=...)`. (Code
 reset and code verification belong to US2, phone to US3.)
 

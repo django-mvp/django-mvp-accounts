@@ -248,7 +248,9 @@ arrive as separate pieces.
 - **FR-004**: allauth's forms, field errors, non-field errors, buttons and alerts MUST render in the
   site's theme, and every error allauth reports MUST be visible on the page.
 - **FR-005**: A page MUST show only what allauth itself renders for the project's settings. The
-  package MUST NOT add a control, link or page for something the project has turned off.
+  package MUST NOT add a control, link or page for something the project has turned off. When
+  sign-up is closed, the sign-in page and the unknown-account email MUST NOT offer it, and the
+  closed sign-up page MUST link to sign-in.
 - **FR-006**: The shell's user menu MUST contain "Account" and "Sign out" for a signed-in person when
   allauth is installed, and neither otherwise.
 - **FR-007**: The account overview MUST list the account management pages that apply to the project,

@@ -165,8 +165,9 @@ warning before it is removed, and the CHANGELOG says what replaces it.
 Every account, sign-in, token and organisation behaviour comes from the package
 that already implements it: the integrated authentication package for accounts
 and sign-in (django-allauth is the only one supported today), Django REST
-framework and its token package for API access, and django-organizations for
-organisations. This package configures them, renders their pages
+framework and its token package for API access, django-organizations for
+organisations, and django-mcpz for the OAuth authorisation server an AI
+assistant connects through. This package configures them, renders their pages
 through django-mvp's application shell, and places them in its menus. It never
 reimplements one of their features, subclasses one of their models, or ships a
 form that replaces theirs where overriding a template would do.
@@ -205,9 +206,17 @@ request adding them is out of scope however small it is.
 It does not bill for organisations. Places an organisation pays for are
 django-mvp-payments', and this package never depends on a payment provider.
 
+For a project that serves an MCP server with django-mcpz, it draws django-mcpz's
+consent, base and error pages on the project's entrance layout, and lists and
+revokes a person's own connections: the assistants they have approved. Both are
+a person's access to their own account.
+
 It does not issue tokens to third-party applications on a person's behalf.
-That is OAuth, a separate protocol with its own consent and client model, and
-it belongs in its own package if one is ever needed.
+That is OAuth, a separate protocol with its own consent and client model.
+django-mcpz is the authorisation server: it registers clients, issues, refreshes
+and checks tokens, and decides what a request may use. This package never does
+any of that, and writes to django-mcpz's tables only to set the revocation time
+of a person's own tokens when they disconnect an assistant.
 
 ## Quality bar
 
@@ -242,4 +251,4 @@ Read at planning and at review; applies to every change.
 
 ---
 
-**Version**: 3.0.1 | **Ratified**: 2026-09-24 | **Last Amended**: 2026-11-11
+**Version**: 3.1.0 | **Ratified**: 2026-09-24 | **Last Amended**: 2026-12-09

@@ -107,9 +107,9 @@ status code proves nothing (SC-001). Each page test asserts, on the rendered res
 A shared fixture rebuilds allauth's URLconf under changed settings (R6). For each of code
 sign-in, code reset, code verification and phone numbers, a test turns it off and asserts that
 nothing on the sign-in page, the Account Center menu or its cards offers it. Sign-up closed is
-checked by the sign-up page rendering allauth's closed page. allauth's sign-in page links to
-sign-up whether or not it is open (`account/login.html:11-19`), and the package adds nothing to
-that link (decisions, *What "offers" means when sign-up is closed*).
+checked by the sign-in page leaving out its link, the unknown-account email leaving out its
+sign-up button and link, and the closed page ending with a link to sign-in (decisions, *What
+"offers" means when sign-up is closed*).
 
 ### Story order
 

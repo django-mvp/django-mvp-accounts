@@ -34,8 +34,14 @@ from django.template import Context
 from django.test import override_settings
 from django.urls import clear_url_caches, reverse
 from django_cotton.compiler_regex import CottonCompiler
+from django_mcpz.oauth.models import Client
 
-from tests.factories import PASSWORD, AuthTokenFactory, EmailAddressFactory
+from tests.factories import (
+    PASSWORD,
+    AuthTokenFactory,
+    ClientFactory,
+    EmailAddressFactory,
+)
 
 
 @pytest.fixture(scope="session")
@@ -99,6 +105,26 @@ def sign_in(db, settings):
 @pytest.fixture
 def auth_token(db):
     return AuthTokenFactory()
+
+
+@pytest.fixture
+def published_client(db):
+    """A client whose ID is the address of a metadata document its site publishes."""
+    return ClientFactory(
+        kind=Client.Kind.METADATA,
+        client_id="https://assistant.example.com/client.json",
+        name="Published assistant",
+    )
+
+
+@pytest.fixture
+def registered_client(db):
+    """A client that registered itself and sends the browser to another site."""
+    return ClientFactory(
+        kind=Client.Kind.REGISTERED,
+        redirect_uris=["https://other.example.org/callback"],
+        name="Registered assistant",
+    )
 
 
 @pytest.fixture

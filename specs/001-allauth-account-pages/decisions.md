@@ -94,11 +94,13 @@ Those two copies are what has to be compared against allauth's on each release. 
 
 ## D10 — What "offers" means when sign-up is closed
 
-allauth's sign-in page links to sign-up whether sign-up is open or not, and following the link
-shows allauth's "sign-up closed" page. FR-005 forbids this package adding or removing what allauth
-renders, so the link stays. SC-004's sign-up case is read as: the package offers nothing extra,
-and the sign-up page is the closed page. Removing allauth's link would mean overriding its
-sign-in page, which is a request to allauth.
+When the project's account adapter closes sign-up, nothing this package draws offers it. The
+sign-in page leaves out its "Create one" link, and the email sent to an address with no account
+leaves out its sign-up button. allauth's own sign-in page links to sign-up whether it is open or
+not, but this package draws that page, so the link is its to draw or not (FR-005). The closed
+sign-up page, which allauth draws with no way onward, ends with "Already have an account? Sign in",
+as the sign-up page does. This is the one link the package adds to an allauth page, and it leads
+to a page allauth always draws.
 
 **ADR:** none — a reading of one success criterion, local to this feature
 

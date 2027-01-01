@@ -22,7 +22,7 @@ from tests.factories import EmailAddressFactory, PhoneNumberFactory, UserFactory
 
 STYLESHEET = "css/django-mvp.css"
 NAVIGATION = 'aria-label="Main navigation"'
-SIDEBAR_MENU = re.compile(r'<nav(?![^>]*class="dock\b)[^>]*aria-label="([^"]+)"')
+SIDEBAR_MENU = re.compile(r'<nav[^>]*aria-label="([^"]+)"')
 NEW_PHONE = "+491510000123"
 
 
@@ -96,7 +96,7 @@ class TestManagementPages(ManagementPageAssertions):
 
         html = response.content.decode()
         assert sidebar_menus(html)[0] == "Account navigation"
-        assert NAVIGATION not in html
+        assert "Main navigation" not in sidebar_menus(html)
 
     def test_change_email(self, signed_in_client, rebuild_urls) -> None:
         with rebuild_urls(ACCOUNT_CHANGE_EMAIL=True):

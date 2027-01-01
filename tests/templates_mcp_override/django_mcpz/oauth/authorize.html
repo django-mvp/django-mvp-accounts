@@ -1,0 +1,7 @@
+{% extends "django_mcpz/oauth/authorize.html" %}
+{% block consent.access %}
+  <select name="level" data-project-access>
+    <option value="read">Read only</option>
+    <option value="write">Read and write</option>
+  </select>
+{% endblock consent.access %}

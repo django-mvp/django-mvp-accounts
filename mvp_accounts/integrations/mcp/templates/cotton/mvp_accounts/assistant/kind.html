@@ -1,0 +1,18 @@
+{# @description The badge that says where an assistant's name comes from: published by a website, a program on the person's computer, or a name the assistant gave itself. #}
+{# @prop kind:object | required | description:"The assistant's mvp_accounts.integrations.mcp.clients.ClientKind." #}
+{# @prop host:string | description:"The website that publishes the name. Drawn for a published assistant." #}
+{# @prop label:string | description:"What a self-registered assistant's badge says, such as the websites it returns to. Defaults to a line saying its name is unconfirmed." #}
+{% load i18n %}
+<c-vars kind host="" label="" />
+<c-badge size="sm" variant="{{ kind.colour }}" soft class="gap-1 h-auto whitespace-normal break-words" data-source="{{ kind.source }}">
+  {% if kind.icon %}<c-icon name="{{ kind.icon }}" aria-hidden="true" />{% endif %}
+  {% if kind.source == "published" %}
+    {% blocktrans trimmed %}Name published by {{ host }}{% endblocktrans %}
+  {% elif kind.source == "local" %}
+    {% trans "Local agent" %}
+  {% elif label %}
+    {{ label }}
+  {% else %}
+    {% trans "Unconfirmed name" %}
+  {% endif %}
+</c-badge>

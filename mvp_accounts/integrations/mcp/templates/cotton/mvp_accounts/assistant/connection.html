@@ -5,10 +5,10 @@
 {# @slot:details <span>12 notes added</span> — Optional. More facts on the row's last line. #}
 {# @slot:actions <c-mvp.list.row.action text="Change access" href="..." /> — Optional. More actions, before Disconnect. #}
 {# @slot <form>...</form> — Optional. Anything under the row's facts, such as a project's own form. #}
-{% load i18n mvp_accounts_assistant %}
+{% load i18n %}
 <c-vars connection plain="" badges="" details="" actions="" />
 {% url "account_assistant_disconnect" connection.pk as disconnect_url %}
-{% with kind=connection.client|client_kind:connection.redirect_hosts %}
+{% with kind=connection.kind %}
 {% blocktrans asvar row_label with name=connection.name %}{{ name }}{% endblocktrans %}
 <c-mvp.list.row id="connection-{{ connection.pk }}" label="{{ row_label }}" lead="{{ connection.redirect_hosts|join:", " }}" face_class="items-start" data-connection>
   <c-avatar placeholder="{{ connection.name|first|upper }}" content_class="w-12 rounded-box bg-base-300 text-base-content text-lg font-semibold" aria-hidden="true" />
@@ -18,22 +18,13 @@
       <c-mvp.dropdown halign="start" content_class="w-80 p-3 text-sm leading-snug whitespace-normal" data-source="{{ kind.source }}">
         <c-slot name="button">
           <button type="button" tabindex="0" class="cursor-pointer" aria-label="{% blocktrans with name=connection.name %}About {{ name }}'s connection{% endblocktrans %}">
-            <c-badge size="sm" variant="{{ kind.colour }}" soft class="gap-1">
-              <c-icon name="{{ kind.icon }}" aria-hidden="true" />
-              {% if kind.source == "published" %}
-                {{ connection.publisher }}
-              {% elif kind.source == "local" %}
-                {% trans "Local agent" %}
-              {% else %}
-                {{ connection.redirect_hosts|join:", " }}
-              {% endif %}
-            </c-badge>
+            <c-mvp_accounts.assistant.kind :kind="kind" host="{{ connection.publisher }}" label="{{ connection.redirect_hosts|join:", " }}" />
           </button>
         </c-slot>
         <p data-source-detail>
           {% if kind.source == "published" %}
             {% blocktrans trimmed with host=connection.publisher %}
-              This assistant is connected through {{ host }}, which confirms its name.
+              This assistant is connected through {{ host }}, which published its name. Anyone can publish a name, so if you don't recognise {{ host }}, disconnect the assistant.
             {% endblocktrans %}
           {% elif kind.source == "local" %}
             {% blocktrans trimmed %}

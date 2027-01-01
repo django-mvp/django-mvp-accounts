@@ -16,6 +16,7 @@ from tests.conftest import (
     _should_skip_browser_tests,
     answer_request,
 )
+from tests.factories import InvitationFactory
 
 
 class TestShouldSkipBrowserTests:
@@ -117,3 +118,37 @@ class TestRequestsInFlight:
 def _wait_without_sleeping(condition, timeout=5.0, interval=0.02):
     """``wait_until`` with its deadline already passed, so a test need not wait."""
     assert condition(), "the state was never reached"
+
+
+class TestOrganizationRoles:
+    def test_the_owner_is_the_owner_and_an_admin(self, organization_roles) -> None:
+        organization, owner = organization_roles.organization, organization_roles.owner
+
+        assert organization.is_owner(owner)
+        assert organization.is_admin(owner)
+
+    def test_the_admin_is_an_admin_and_not_the_owner(self, organization_roles) -> None:
+        organization, admin = organization_roles.organization, organization_roles.admin
+
+        assert organization.is_admin(admin)
+        assert not organization.is_owner(admin)
+
+    def test_the_member_is_only_a_member(self, organization_roles) -> None:
+        organization = organization_roles.organization
+        member = organization_roles.member
+
+        assert organization.is_member(member)
+        assert not organization.is_admin(member)
+        assert not organization.is_owner(member)
+
+    def test_an_invitation_names_its_inviter_and_has_no_invitee_until_accepted(
+        self, organization_roles
+    ) -> None:
+        invitation = InvitationFactory(
+            organization=organization_roles.organization,
+            invited_by=organization_roles.owner,
+        )
+
+        assert invitation.invited_by == organization_roles.owner
+        assert invitation.invitee is None
+        assert invitation.invitee_identifier

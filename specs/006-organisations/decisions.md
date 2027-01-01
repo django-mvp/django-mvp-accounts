@@ -158,3 +158,16 @@ is theirs.
 
 Creating an invitation and sending its email happen in one atomic block, with the email sent on
 commit. Handing over ownership is atomic.
+
+## D25 — The test factory makes the owner through `add_user`
+
+**Decision:** `OrganizationFactory` builds the organisation as any model factory does, and a
+post-generation hook adds the owner with the organisation's own `add_user`, which makes the first
+person added its owner and an admin.
+
+**Why:** `create_organization` makes the organisation itself, so it cannot follow an organisation
+the factory has already built, and a factory that overrides `_create` breaks the rule against
+underscore names. `add_user` stores exactly what `create_organization` stores: an admin membership
+and the owner record pointing at it.
+
+**Revisit if:** django-organizations changes which person `add_user` makes the owner.

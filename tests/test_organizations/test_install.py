@@ -3,10 +3,15 @@
 The subject is the test project's wiring, so the module mirrors no source file.
 """
 
+import textwrap
+import tomllib
 from io import StringIO
+from pathlib import Path
 
+import pytest
 from django.apps import apps
 from django.core.management import call_command
+from packaging.requirements import Requirement
 
 from demo import urls as demo_urls
 from tests import urls_without_organizations
@@ -49,3 +54,45 @@ class TestOrganizationRoutes:
         assert len(without) == len(demo_urls.urlpatterns) - len(
             demo_urls.organization_urlpatterns
         )
+
+
+IMPORT_SCRIPT = textwrap.dedent(
+    """
+    import json
+    import sys
+
+    import mvp_accounts.organizations.access
+    import mvp_accounts.organizations.current
+
+    print(json.dumps({
+        "imported": sorted(
+            name for name in sys.modules if name.split(".")[0] == "organizations"
+        ),
+    }))
+    """
+)
+
+PYPROJECT = Path(__file__).parents[2] / "pyproject.toml"
+
+
+@pytest.mark.slow
+class TestImportingWithoutDjangoOrganizations:
+    def test_the_access_and_current_modules_do_not_import_it(
+        self, run_in_subprocess
+    ) -> None:
+        result = run_in_subprocess("tests.settings", IMPORT_SCRIPT)
+
+        assert result["imported"] == []
+
+
+class TestTheExtra:
+    def test_it_is_bounded_to_one_major_version(self) -> None:
+        extras = tomllib.loads(PYPROJECT.read_text())["project"][
+            "optional-dependencies"
+        ]
+        requirement = Requirement(extras["organizations"][0])
+        bounds = {spec.operator: spec.version for spec in requirement.specifier}
+        lower, upper = bounds[">="].split("."), bounds["<"].split(".")
+
+        assert requirement.name == "django-organizations"
+        assert upper == [str(int(lower[0]) + 1)]

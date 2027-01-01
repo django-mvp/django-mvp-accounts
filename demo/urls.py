@@ -30,6 +30,15 @@ if apps.is_installed("mvp_accounts.integrations.mcp"):
 
 urlpatterns += assistant_urlpatterns
 
+# The organisation pages exist only where django-organizations is installed.
+organization_urlpatterns = []
+if apps.is_installed("organizations"):
+    organization_urlpatterns = [
+        path("account/organizations/", include("mvp_accounts.organizations.urls")),
+    ]
+
+urlpatterns += organization_urlpatterns
+
 urlpatterns += [
     path("", include("mvp.urls")),
     path("__reload__/", include("django_browser_reload.urls")),

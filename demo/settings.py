@@ -60,6 +60,9 @@ INSTALLED_APPS = [
     # The API the demo's tokens reach, and the package that keeps the tokens.
     "rest_framework",
     "knox",
+    # Keeps the organisations, their members and invitations that the
+    # organisation pages show.
+    "organizations",
     # Stores each person's preferences, which django-mvp's preferences page edits.
     "object_preferences",
     # The demo's MCP server, and its OAuth authorization server.

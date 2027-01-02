@@ -18,9 +18,11 @@ the project has not turned on.
 | [How the package fits with django-mvp](topics/how-it-fits-with-django-mvp.md) | What django-mvp provides and what this package adds to it |
 | [Reference](reference/index.md) | Every setting, template tag, component, class, URL name, system check and overridable template |
 
-The repository's [README](../README.md) describes each feature in detail: the entrance layout,
-what appears in the Account Center, API tokens, two-factor authentication, sessions, social
-sign-in, AI assistant connections and emails.
+One guide covers each feature: the [entrance layout](developer/entrance-layout.md), the
+[Account Center](developer/account-center.md), [API tokens](developer/api-tokens.md),
+[two-factor authentication](developer/two-factor-authentication.md),
+[sessions](developer/signed-in-sessions.md), [social sign-in](developer/social-sign-in.md),
+[AI assistant connections](developer/ai-assistant.md) and [emails](developer/emails.md).
 
 ## Who it is for
 

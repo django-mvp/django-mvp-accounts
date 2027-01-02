@@ -4,6 +4,8 @@ from django.urls import path
 
 from mvp_accounts.organizations.views import (
     CreateOrganizationView,
+    InvitationView,
+    InviteView,
     OrganizationsView,
     OrganizationView,
 )
@@ -13,5 +15,11 @@ urlpatterns = [
     path(
         "create/", CreateOrganizationView.as_view(), name="account_organization_create"
     ),
+    path(
+        "invitations/<uuid:guid>/",
+        InvitationView.as_view(),
+        name="account_organization_invitation",
+    ),
     path("<int:pk>/", OrganizationView.as_view(), name="account_organization"),
+    path("<int:pk>/invite/", InviteView.as_view(), name="account_organization_invite"),
 ]

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 18:53-0600\n"
+"POT-Creation-Date: 2027-01-01 18:59-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -185,6 +185,7 @@ msgstr ""
 
 #: integrations/mcp/templates/mvp_accounts/assistant/disconnect.html:17
 #: templates/mvp_accounts/organizations/create.html:11
+#: templates/mvp_accounts/organizations/invite.html:11
 #: templates/mvp_accounts/tokens/create.html:15
 #: templates/mvp_accounts/tokens/revoke.html:32
 msgid "Cancel"
@@ -353,9 +354,9 @@ msgstr ""
 msgid "Account"
 msgstr ""
 
-#: menus.py:176 organizations/views.py:42 organizations/views.py:49
-#: organizations/views.py:117 organizations/views.py:231
-#: templates/mvp/account/overview.html:65
+#: menus.py:176 organizations/views.py:43 organizations/views.py:50
+#: organizations/views.py:118 organizations/views.py:232
+#: organizations/views.py:306 templates/mvp/account/overview.html:65
 #: templates/mvp/account/overview.html:66
 msgid "Organisations"
 msgstr ""
@@ -366,32 +367,58 @@ msgstr ""
 msgid "API tokens"
 msgstr ""
 
-#: organizations/forms.py:40
+#: organizations/backends.py:121
+#, python-format
+msgid "%(inviter)s invited you to join %(organization)s"
+msgstr ""
+
+#: organizations/forms.py:41
 msgid "The name cannot hold control characters."
 msgstr ""
 
-#: organizations/views.py:43
+#: organizations/forms.py:71
+msgid "Email address"
+msgstr ""
+
+#: organizations/forms.py:91
+msgid "That person is already a member of this organisation."
+msgstr ""
+
+#: organizations/views.py:44
 msgid "The groups you belong to, and the part you play in each."
 msgstr ""
 
-#: organizations/views.py:48 organizations/views.py:116
-#: organizations/views.py:230 tokens/views.py:90 tokens/views.py:217
-#: tokens/views.py:232
+#: organizations/views.py:49 organizations/views.py:117
+#: organizations/views.py:231 organizations/views.py:305 tokens/views.py:90
+#: tokens/views.py:217 tokens/views.py:232
 msgid "Account Center"
 msgstr ""
 
-#: organizations/views.py:105
+#: organizations/views.py:106
 msgid "Create an organisation"
 msgstr ""
 
-#: organizations/views.py:118
+#: organizations/views.py:119
 #: templates/mvp_accounts/organizations/create.html:10
 #: templates/mvp_accounts/organizations/list.html:12 tokens/views.py:219
 msgid "Create"
 msgstr ""
 
-#: organizations/views.py:128
+#: organizations/views.py:129
 msgid "The organisation was created."
+msgstr ""
+
+#: organizations/views.py:299
+msgid "Invite someone"
+msgstr ""
+
+#: organizations/views.py:308
+#: templates/mvp_accounts/organizations/detail.html:12
+msgid "Invite"
+msgstr ""
+
+#: organizations/views.py:327
+msgid "The invitation was sent."
 msgstr ""
 
 #: templates/account/email/account_already_exists_message.html:3
@@ -758,42 +785,75 @@ msgstr ""
 msgid "If the button doesn't work, paste this address into your browser:"
 msgstr ""
 
+#: templates/mvp_accounts/email/organization_invitation.html:3
+#, python-format
+msgid "Join %(name)s with the link in this email."
+msgstr ""
+
+#: templates/mvp_accounts/email/organization_invitation.html:5
+#, python-format
+msgid "Join %(name)s"
+msgstr ""
+
+#: templates/mvp_accounts/email/organization_invitation.html:6
+#: templates/mvp_accounts/email/organization_invitation.txt:1
+#, python-format
+msgid "%(inviter)s has invited you to join %(name)s."
+msgstr ""
+
+#: templates/mvp_accounts/email/organization_invitation.html:7
+msgid "View the invitation"
+msgstr ""
+
+#: templates/mvp_accounts/email/organization_invitation.html:10
+#: templates/mvp_accounts/email/organization_invitation.txt:7
+msgid "This mail can be safely ignored if you were not expecting it."
+msgstr ""
+
+#: templates/mvp_accounts/email/organization_invitation.txt:3
+msgid "Open the invitation with this link:"
+msgstr ""
+
 #: templates/mvp_accounts/entrance/layout.html:11
 msgid "Home"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/detail.html:7
-#: templates/mvp_accounts/organizations/detail.html:9
+#: templates/mvp_accounts/organizations/detail.html:17
+#: templates/mvp_accounts/organizations/detail.html:19
 msgid "Members"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/detail.html:18
+#: templates/mvp_accounts/organizations/detail.html:28
 msgid "you"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/detail.html:25
+#: templates/mvp_accounts/organizations/detail.html:35
 #: templates/mvp_accounts/organizations/list.html:29
 msgid "Owner"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/detail.html:27
+#: templates/mvp_accounts/organizations/detail.html:37
 #: templates/mvp_accounts/organizations/list.html:31
 msgid "Admin"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/detail.html:29
+#: templates/mvp_accounts/organizations/detail.html:39
 #: templates/mvp_accounts/organizations/list.html:33
 msgid "Member"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/detail.html:41
-#: templates/mvp_accounts/organizations/detail.html:43
+#: templates/mvp_accounts/organizations/detail.html:51
+#: templates/mvp_accounts/organizations/detail.html:53
 msgid "Pending invitations"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/detail.html:49
+#: templates/mvp_accounts/organizations/detail.html:59
 #, python-format
 msgid "Invited by %(name)s"
+msgstr ""
+
+#: templates/mvp_accounts/organizations/invite.html:10
+msgid "Send invitation"
 msgstr ""
 
 #: templates/mvp_accounts/organizations/list.html:19

@@ -7,6 +7,7 @@ module, which is why it may import django-organizations.
 import unicodedata
 
 from django import forms
+from django.apps import apps
 from django.utils.translation import gettext_lazy as _
 from organizations.models import Organization
 from organizations.utils import create_organization
@@ -55,3 +56,64 @@ class OrganizationForm(forms.ModelForm):
             user, self.cleaned_data["name"]
         )
         return organization
+
+
+class InviteForm(forms.Form):
+    """Ask for the email address to invite to an organisation.
+
+    Args:
+        organization: The organisation being invited to.
+
+    Attributes:
+        organization: The organisation being invited to.
+    """
+
+    address = forms.EmailField(label=_("Email address"))
+
+    def __init__(self, *args, organization: Organization, **kwargs):
+        """Remember the organisation, to refuse an address a member holds."""
+        super().__init__(*args, **kwargs)
+        self.organization = organization
+
+    def clean_address(self) -> str:
+        """Lower-case the address, and refuse one a member already holds.
+
+        Returns:
+            The address, trimmed and in lower case.
+
+        Raises:
+            ValidationError: A member's account email or confirmed or
+                unconfirmed allauth address is the same, in any case.
+        """
+        address: str = self.cleaned_data["address"].strip().lower()
+        if self.is_held_by_a_member(address):
+            raise forms.ValidationError(
+                _("That person is already a member of this organisation."),
+                code="already_member",
+            )
+        return address
+
+    def is_held_by_a_member(self, address: str) -> bool:
+        """Say whether a member of the organisation holds the address.
+
+        Args:
+            address: The email address, in any case.
+
+        Returns:
+            True when a member's account email, or an address allauth lists for
+            them, matches it.
+        """
+        members = self.organization.users.all()
+        user_model = members.model
+        field = user_model.get_email_field_name()
+        if members.filter(**{f"{field}__iexact": address}).exists():
+            return True
+        if not apps.is_installed("allauth.account"):
+            return False
+        from allauth.account.models import EmailAddress
+
+        return bool(
+            EmailAddress.objects.filter(
+                user__in=members, email__iexact=address
+            ).exists()
+        )

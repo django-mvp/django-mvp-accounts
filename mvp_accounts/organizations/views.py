@@ -18,19 +18,20 @@ from django.db.models import (
     Value,
     When,
 )
-from django.http import HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import never_cache
-from django.views.generic import FormView
+from django.views.generic import FormView, View
 from mvp.views import MVPTemplateView
 from mvp.views.base import PageMixin
 from organizations.models import Organization, OrganizationOwner, OrganizationUser
 
 from mvp_accounts.organizations.access import may_create_organizations
-from mvp_accounts.organizations.forms import OrganizationForm
+from mvp_accounts.organizations.backends import InvitationBackend
+from mvp_accounts.organizations.forms import InviteForm, OrganizationForm
 from mvp_accounts.utils import get_display_name
 
 
@@ -288,3 +289,52 @@ class OrganizationView(OrganizationMixin, MVPTemplateView):
             invitations=invitations,
             **kwargs,
         )
+
+
+class InviteView(OrganizationMixin, PageMixin, FormView):
+    """Ask for an address, then invite it to the organisation."""
+
+    template_name = "mvp_accounts/organizations/invite.html"
+    form_class = InviteForm
+    page_title = _("Invite someone")
+    required_role = OrganizationMixin.ADMIN
+
+    def get_breadcrumbs(self) -> list[dict]:
+        """Lead back to the organisation's page."""
+        return [
+            {"text": _("Account Center"), "href": reverse("account-center")},
+            {"text": _("Organisations"), "href": reverse("account_organizations")},
+            {"text": self.organization.name, "href": self.get_success_url()},
+            {"text": _("Invite")},
+        ]
+
+    def get_form_kwargs(self) -> dict:
+        """Give the form the organisation."""
+        return {**super().get_form_kwargs(), "organization": self.organization}
+
+    def get_success_url(self) -> str:
+        """Return to the organisation's page."""
+        return reverse("account_organization", args=[self.organization.pk])
+
+    def form_valid(self, form: InviteForm) -> HttpResponse:
+        """Invite the address, tell the person, and move on."""
+        InvitationBackend().invite(
+            self.request,
+            self.organization,
+            form.cleaned_data["address"],
+            self.request.user,
+        )
+        messages.success(self.request, _("The invitation was sent."))
+        return super().form_valid(form)
+
+
+class InvitationView(View):
+    """Answer an invitation link as one that names nothing."""
+
+    def get(self, request, *args, **kwargs):
+        """Raise Http404 whatever the link.
+
+        Raises:
+            Http404: Always.
+        """
+        raise Http404

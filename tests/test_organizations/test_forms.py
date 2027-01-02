@@ -3,8 +3,8 @@
 import pytest
 from organizations.models import Organization
 
-from mvp_accounts.organizations.forms import OrganizationForm
-from tests.factories import OrganizationFactory, UserFactory
+from mvp_accounts.organizations.forms import InviteForm, OrganizationForm
+from tests.factories import EmailAddressFactory, OrganizationFactory, UserFactory
 
 
 class TestOrganizationForm:
@@ -60,3 +60,73 @@ class TestOrganizationFormCreate:
         form.create(UserFactory())
 
         assert Organization.objects.filter(name="Greenfield").count() == 2
+
+
+class TestInviteForm:
+    def test_an_address_is_all_it_asks_for(self, organization_roles) -> None:
+        form = InviteForm(organization=organization_roles.organization)
+
+        assert list(form.fields) == ["address"]
+
+    @pytest.mark.parametrize(
+        ("data", "code"),
+        [({}, "required"), ({"address": "not an address"}, "invalid")],
+    )
+    def test_a_missing_or_malformed_address_is_refused_on_its_field(
+        self, organization_roles, data, code
+    ) -> None:
+        form = InviteForm(data, organization=organization_roles.organization)
+
+        assert form.has_error("address", code=code)
+
+    def test_the_address_is_trimmed_and_lower_cased(self, organization_roles) -> None:
+        form = InviteForm(
+            {"address": "  New@Example.COM "},
+            organization=organization_roles.organization,
+        )
+
+        assert form.is_valid()
+        assert form.cleaned_data["address"] == "new@example.com"
+
+    def test_an_address_of_someone_who_is_not_a_member_is_accepted(
+        self, organization_roles
+    ) -> None:
+        UserFactory(email="elsewhere@example.com")
+        form = InviteForm(
+            {"address": "elsewhere@example.com"},
+            organization=organization_roles.organization,
+        )
+
+        assert form.is_valid()
+
+    def test_a_members_account_address_is_refused_whatever_its_case(
+        self, organization_roles
+    ) -> None:
+        form = InviteForm(
+            {"address": organization_roles.member.email.upper()},
+            organization=organization_roles.organization,
+        )
+
+        assert form.has_error("address", code="already_member")
+
+    def test_a_members_other_address_is_refused(self, organization_roles) -> None:
+        EmailAddressFactory(
+            user=organization_roles.member, email="Second@Example.com", primary=False
+        )
+        form = InviteForm(
+            {"address": "second@example.com"},
+            organization=organization_roles.organization,
+        )
+
+        assert form.has_error("address", code="already_member")
+
+    def test_the_address_of_a_member_of_another_organisation_is_accepted(
+        self, organization_roles
+    ) -> None:
+        other = OrganizationFactory()
+        form = InviteForm(
+            {"address": other.owner.organization_user.user.email},
+            organization=organization_roles.organization,
+        )
+
+        assert form.is_valid()

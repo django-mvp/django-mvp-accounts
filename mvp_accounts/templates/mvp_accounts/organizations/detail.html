@@ -2,7 +2,17 @@
 {% load i18n %}
 {% block account.content %}
   <c-mvp.page>
-    <c-mvp.page.title :title="page.title" inline_actions />
+    <c-mvp.page.title :title="page.title" inline_actions>
+      {% if is_admin %}
+        <c-slot name="actions">
+          <c-button href="{% url "account_organization_invite" organization.pk %}"
+                    variant="primary"
+                    icon="add"
+                    class="whitespace-nowrap"
+                    text="{% trans "Invite" %}" />
+        </c-slot>
+      {% endif %}
+    </c-mvp.page.title>
     <c-card>
       <c-card.header title="{% trans "Members" %}" />
       <c-card.body>

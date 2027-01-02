@@ -203,3 +203,43 @@ the sign-up leaves to confirm.
 member for the handover page, which would be another name here.
 
 **ADR:** none - seed data and a demo setting decide no structure for the package.
+
+## D28 — The display name helper lives in `mvp_accounts/utils.py`
+
+**Decision:** `get_display_name(user)` returns a person's full name, or their email address when
+they have none. It sits in `mvp_accounts/utils.py`, not in the organisations subpackage.
+
+**Why:** the organisation page and the invitation email both name people this way. A module called
+`utils.py` inside `mvp_accounts/organizations/` is found by the type checker under the same dotted
+name as django-organizations' own `organizations.utils`, and it stops with "source file found twice".
+
+**Revisit if:** the subpackage is renamed, or a second helper of the package's pages needs a home.
+
+**ADR:** none - a helper's location decides no structure for the package.
+
+## D29 — An invitation's email is prepared in the transaction and sent when it commits
+
+**Decision:** `InvitationBackend.invite` creates or reuses the pending invitation and renders the
+email inside one `transaction.atomic()` block, and sends it with `transaction.on_commit`. An email
+that cannot be rendered rolls the invitation back. A mail server that refuses the message after the
+commit leaves the invitation pending, so the reminder sends it again.
+
+**Why:** sending inside the block would email people about an invitation a rollback then removes,
+which D24 rules out. Rendering inside it catches the failures the package controls.
+
+**Revisit if:** a project wants a send that fails to be reported to the person who invited.
+
+**ADR:** none - this applies D24.
+
+## D30 — The invitation route answers "not found" until its page is built
+
+**Decision:** `account_organization_invitation` is routed with a view that answers 404 for every
+link, so the invitation email has an address to point at. The page that answers it replaces the
+view.
+
+**Why:** the email carries the route's absolute address, and reversing it needs the name to exist.
+A 404 names neither the organisation nor the inviter.
+
+**Revisit if:** the invitation page is built differently from the plan.
+
+**ADR:** none - a placeholder decides no structure.

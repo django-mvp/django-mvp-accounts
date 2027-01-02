@@ -1,0 +1,135 @@
+"""Invitations to an organisation, kept in the database and sent by email.
+
+Only a project that routes ``mvp_accounts.organizations.urls`` ever imports this
+module, which is why it may import django-organizations.
+"""
+
+from django.conf import settings
+from django.core.mail import EmailMultiAlternatives
+from django.db import transaction
+from django.http import HttpRequest
+from django.template.loader import render_to_string
+from django.urls import reverse
+from django.utils.translation import gettext as _
+from organizations.backends.modeled import ModelInvitation
+from organizations.models import Organization, OrganizationInvitation
+
+from mvp_accounts.utils import get_display_name
+
+
+class InvitationBackend(ModelInvitation):
+    """Create invitations and send them on the site's branded email layout.
+
+    The package's pages use it directly, so no setting names it. It serves no
+    URLs: the invitation's link leads to the package's own page, never to
+    django-organizations' registration form. Emails go out from
+    ``DEFAULT_FROM_EMAIL`` with no reply address, once the write that made the
+    invitation has committed.
+
+    Attributes:
+        html_template: The template of the email's HTML part.
+        text_template: The template of the email's plain text part.
+    """
+
+    html_template = "mvp_accounts/email/organization_invitation.html"
+    text_template = "mvp_accounts/email/organization_invitation.txt"
+
+    def get_urls(self) -> list:
+        """Serve no URLs."""
+        return []
+
+    def get_pending(
+        self, organization: Organization, address: str
+    ) -> OrganizationInvitation | None:
+        """Return the invitation nobody has accepted yet for an address, if any.
+
+        Args:
+            organization: The organisation invited to.
+            address: The email address, in any case.
+
+        Returns:
+            The oldest pending invitation of the organisation for the address,
+            or ``None``.
+        """
+        invitation: OrganizationInvitation | None = (
+            self.invitation_model.objects.filter(
+                organization=organization,
+                invitee__isnull=True,
+                invitee_identifier__iexact=address,
+            )
+            .order_by("pk")
+            .first()
+        )
+        return invitation
+
+    def invite(
+        self,
+        request: HttpRequest,
+        organization: Organization,
+        address: str,
+        sender,
+    ) -> OrganizationInvitation:
+        """Invite an address to an organisation and send it the email.
+
+        An address that already has a pending invitation keeps it, and gets the
+        email again. The email is prepared inside the transaction, so one that
+        cannot be prepared leaves no invitation, and is sent once it commits,
+        so a write that rolls back sends nothing.
+
+        Args:
+            request: The request, which gives the invitation's absolute link.
+            organization: The organisation invited to.
+            address: The email address, in any case and with stray spaces.
+            sender: The person inviting.
+
+        Returns:
+            The invitation, new or reused.
+        """
+        address = address.strip().lower()
+        with transaction.atomic():
+            invitation = self.get_pending(organization, address)
+            if invitation is None:
+                invitation = self.invitation_model.objects.create(
+                    organization=organization,
+                    invited_by=sender,
+                    invitee_identifier=address,
+                )
+            message = self.build_message(request, invitation, sender)
+            transaction.on_commit(message.send)
+        return invitation
+
+    def build_message(
+        self, request: HttpRequest, invitation: OrganizationInvitation, sender
+    ) -> EmailMultiAlternatives:
+        """Prepare the invitation email, in HTML and in plain text.
+
+        Args:
+            request: The request, which gives the absolute link.
+            invitation: The invitation to send.
+            sender: The person the email names as inviting.
+
+        Returns:
+            The message, not yet sent.
+        """
+        context = {
+            "inviter_name": get_display_name(sender),
+            "organization": invitation.organization,
+            "url": request.build_absolute_uri(
+                reverse("account_organization_invitation", args=[invitation.guid])
+            ),
+        }
+        subject = _("%(inviter)s invited you to join %(organization)s") % {
+            "inviter": context["inviter_name"],
+            "organization": invitation.organization.name,
+        }
+        message = EmailMultiAlternatives(
+            " ".join(subject.split()),
+            render_to_string(self.text_template, context, request=request),
+            settings.DEFAULT_FROM_EMAIL,
+            [invitation.invitee_identifier],
+        )
+        message.attach_alternative(
+            render_to_string(self.html_template, context, request=request),
+            "text/html",
+        )
+        return message

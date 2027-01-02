@@ -188,6 +188,15 @@ class TestOrganizationsWithoutAllauth:
 CREATE_URL = "/account/organizations/create/"
 
 
+def pending_invitations(organization) -> list:
+    """The organisation's invitations nobody has accepted."""
+    return list(
+        OrganizationInvitation.objects.filter(
+            organization=organization, invitee__isnull=True
+        ).order_by("pk")
+    )
+
+
 def hrefs_in(response) -> set[str]:
     """Every address a link on the page goes to."""
     page = BeautifulSoup(response.content.decode(), "html.parser")
@@ -539,3 +548,109 @@ class TestEveryRouteOfAnOrganisationRefusesANonMember:
         assert checked > 0
         assert failures == []
         assert organization_state(organization) == before
+
+
+class TestInviteView:
+    def url_for(self, organization) -> str:
+        return reverse("account_organization_invite", args=[organization.pk])
+
+    def test_a_visitor_is_sent_to_sign_in(self, client, organization_roles) -> None:
+        url = self.url_for(organization_roles.organization)
+
+        response = client.get(url)
+
+        assert response.status_code == 302
+        assert response["Location"] == f"{resolve_url('account_login')}?next={url}"
+
+    def test_a_member_who_is_not_an_admin_is_refused_on_get_and_post(
+        self, client, organization_roles, mailoutbox, django_capture_on_commit_callbacks
+    ) -> None:
+        roles = organization_roles
+        client.force_login(roles.member)
+        url = self.url_for(roles.organization)
+
+        with django_capture_on_commit_callbacks(execute=True):
+            got = client.get(url)
+            posted = client.post(url, {"address": "new@example.com"})
+
+        assert (got.status_code, posted.status_code) == (403, 403)
+        assert pending_invitations(roles.organization) == []
+        assert mailoutbox == []
+
+    @pytest.mark.parametrize("role", ["owner", "admin"])
+    def test_an_owner_and_an_admin_are_shown_the_form(
+        self, client, organization_roles, role
+    ) -> None:
+        client.force_login(getattr(organization_roles, role))
+
+        response = client.get(self.url_for(organization_roles.organization))
+
+        assert response.status_code == 200
+        assert list(response.context["form"].fields) == ["address"]
+
+    def test_inviting_keeps_a_pending_invitation_and_sends_the_email(
+        self, client, organization_roles, mailoutbox, django_capture_on_commit_callbacks
+    ) -> None:
+        roles = organization_roles
+        client.force_login(roles.admin)
+
+        with django_capture_on_commit_callbacks(execute=True):
+            response = client.post(
+                self.url_for(roles.organization), {"address": "New@Example.com"}
+            )
+
+        [invitation] = pending_invitations(roles.organization)
+        assert invitation.invitee_identifier == "new@example.com"
+        assert response.status_code == 302
+        assert response["Location"] == reverse(
+            "account_organization", args=[roles.organization.pk]
+        )
+        assert [m.to for m in mailoutbox] == [["new@example.com"]]
+        levels = [message.level for message in get_messages(response.wsgi_request)]
+        assert levels == [messages.SUCCESS]
+        page = client.get(response["Location"])
+        assert invitations_of(page) == [str(invitation.pk)]
+
+    def test_a_member_address_is_refused_on_its_field_and_nothing_is_sent(
+        self, client, organization_roles, mailoutbox, django_capture_on_commit_callbacks
+    ) -> None:
+        roles = organization_roles
+        client.force_login(roles.admin)
+
+        with django_capture_on_commit_callbacks(execute=True):
+            response = client.post(
+                self.url_for(roles.organization), {"address": roles.member.email}
+            )
+
+        assert response.status_code == 200
+        assert response.context["form"].has_error("address", code="already_member")
+        assert pending_invitations(roles.organization) == []
+        assert mailoutbox == []
+
+    def test_inviting_an_address_again_sends_its_email_again_on_the_same_invitation(
+        self, client, organization_roles, mailoutbox, django_capture_on_commit_callbacks
+    ) -> None:
+        roles = organization_roles
+        client.force_login(roles.admin)
+        url = self.url_for(roles.organization)
+
+        with django_capture_on_commit_callbacks(execute=True):
+            client.post(url, {"address": "new@example.com"})
+            client.post(url, {"address": "new@example.com"})
+
+        assert len(pending_invitations(roles.organization)) == 1
+        assert len(mailoutbox) == 2
+
+    def test_the_page_links_to_inviting_for_an_admin_and_not_for_a_member(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        detail = reverse("account_organization", args=[roles.organization.pk])
+
+        client.force_login(roles.admin)
+        as_admin = hrefs_in(client.get(detail))
+        client.force_login(roles.member)
+        as_member = hrefs_in(client.get(detail))
+
+        assert self.url_for(roles.organization) in as_admin
+        assert self.url_for(roles.organization) not in as_member

@@ -7,6 +7,7 @@ package may.
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.core.exceptions import PermissionDenied
 from django.db.models import (
     Case,
     Count,
@@ -18,6 +19,7 @@ from django.db.models import (
     When,
 )
 from django.http import HttpRequest, HttpResponse
+from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
@@ -29,6 +31,7 @@ from organizations.models import Organization, OrganizationOwner, OrganizationUs
 
 from mvp_accounts.organizations.access import may_create_organizations
 from mvp_accounts.organizations.forms import OrganizationForm
+from mvp_accounts.utils import get_display_name
 
 
 @method_decorator(never_cache, name="dispatch")
@@ -124,3 +127,164 @@ class CreateOrganizationView(UserPassesTestMixin, PageMixin, FormView):
         form.create(self.request.user)
         messages.success(self.request, _("The organisation was created."))
         return super().form_valid(form)
+
+
+class OrganizationMixin(LoginRequiredMixin):
+    """Look the organisation up among the person's own, and guard it by role.
+
+    The organisation is found among the signed-in person's active organisations
+    only, so a person who does not belong, a superuser included, is told it is not
+    found and learns nothing about it. A member who lacks the role a page asks
+    for is refused, since they already know it exists.
+
+    Attributes:
+        required_role: ``member``, ``admin`` or ``owner``: who may use the page.
+        organization: The organisation the address names, set before the page
+            answers.
+    """
+
+    MEMBER = "member"
+    ADMIN = "admin"
+    OWNER = "owner"
+
+    required_role = MEMBER
+    request: HttpRequest
+    kwargs: dict
+
+    def dispatch(self, request, *args, **kwargs):
+        """Find the organisation and check the role before the page answers.
+
+        A visitor who is not signed in is sent to sign in first, by the
+        ``LoginRequiredMixin``.
+
+        Raises:
+            Http404: The person does not belong to the organisation, or it is
+                not active.
+            PermissionDenied: The person belongs, and lacks the page's role.
+        """
+        if request.user.is_authenticated:
+            self.organization = self.get_organization()
+            self.check_role()
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_organization(self) -> Organization:
+        """Return the organisation the address names, if the person belongs to it.
+
+        Returns:
+            The active organisation with the address's primary key.
+
+        Raises:
+            Http404: The person does not belong to it, or it is not active.
+        """
+        return get_object_or_404(
+            Organization.active.get_for_user(self.request.user), pk=self.kwargs["pk"]
+        )
+
+    def is_admin(self) -> bool:
+        """Say whether the person is an admin of the organisation."""
+        return bool(self.organization.is_admin(self.request.user))
+
+    def is_owner(self) -> bool:
+        """Say whether the person is the organisation's owner.
+
+        An organisation whose owner's account was deleted has no owner record,
+        and is read as having nobody as its owner.
+        """
+        return bool(
+            OrganizationOwner.objects.filter(
+                organization=self.organization,
+                organization_user__user=self.request.user,
+            ).exists()
+        )
+
+    def check_role(self) -> None:
+        """Refuse a person who lacks the page's role.
+
+        Raises:
+            PermissionDenied: The page asks for an admin or the owner, and the
+                person is not.
+        """
+        if self.required_role == self.ADMIN and not self.is_admin():
+            raise PermissionDenied
+        if self.required_role == self.OWNER and not self.is_owner():
+            raise PermissionDenied
+
+    def get_context_data(self, **kwargs):
+        """Add the organisation."""
+        return super().get_context_data(organization=self.organization, **kwargs)
+
+
+@method_decorator(never_cache, name="dispatch")
+class OrganizationView(OrganizationMixin, MVPTemplateView):
+    """Show an organisation's members, and its pending invitations to its admins."""
+
+    template_name = "mvp_accounts/organizations/detail.html"
+
+    def get_page_title(self) -> str:
+        """Title the page with the organisation's name."""
+        return str(self.organization.name)
+
+    def get_breadcrumbs(self) -> list[dict]:
+        """Lead back to the organisations page."""
+        return [
+            {"text": _("Account Center"), "href": reverse("account-center")},
+            {"text": _("Organisations"), "href": reverse("account_organizations")},
+            {"text": self.organization.name},
+        ]
+
+    def get_members(self) -> list[OrganizationUser]:
+        """Return the organisation's members: owner, admins, then members.
+
+        Each is ordered by name within its role. Each carries ``role``,
+        ``display_name`` and ``is_you``. The order is worked out here, not by
+        the database, because a project's user model need not have name fields.
+
+        Returns:
+            The memberships, read in one query.
+        """
+        members = list(
+            OrganizationUser.objects.filter(organization=self.organization)
+            .select_related("user")
+            .annotate(
+                is_owner=Exists(
+                    OrganizationOwner.objects.filter(organization_user=OuterRef("pk"))
+                )
+            )
+        )
+        for member in members:
+            member.role = (
+                "owner" if member.is_owner else "admin" if member.is_admin else "member"
+            )
+            member.display_name = get_display_name(member.user)
+            member.is_you = member.user_id == self.request.user.pk
+        rank = {"owner": 0, "admin": 1, "member": 2}
+        return sorted(
+            members, key=lambda m: (rank[m.role], m.display_name.casefold(), m.pk)
+        )
+
+    def get_invitations(self) -> QuerySet:
+        """Return the invitations nobody has accepted yet, by address.
+
+        Returns:
+            The organisation's pending invitations, with who sent each.
+        """
+        invitations: QuerySet = (
+            self.organization.organization_invites.filter(invitee__isnull=True)
+            .select_related("invited_by")
+            .order_by("invitee_identifier", "pk")
+        )
+        return invitations
+
+    def get_context_data(self, **kwargs):
+        """Add the members, and the pending invitations for an admin."""
+        members = self.get_members()
+        is_admin = any(m.is_you and m.is_admin for m in members)
+        invitations = list(self.get_invitations()) if is_admin else []
+        for invitation in invitations:
+            invitation.inviter_name = get_display_name(invitation.invited_by)
+        return super().get_context_data(
+            members=members,
+            is_admin=is_admin,
+            invitations=invitations,
+            **kwargs,
+        )

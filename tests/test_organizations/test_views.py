@@ -10,9 +10,15 @@ from django.db import connection
 from django.shortcuts import resolve_url
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
-from organizations.models import Organization
+from organizations.models import (
+    Organization,
+    OrganizationInvitation,
+    OrganizationOwner,
+    OrganizationUser,
+)
 
-from tests.factories import OrganizationFactory, UserFactory
+from mvp_accounts.organizations import urls
+from tests.factories import InvitationFactory, OrganizationFactory, UserFactory
 
 LIST_URL = "/account/organizations/"
 
@@ -278,3 +284,258 @@ class TestCreateOrganizationView:
         response = signed_in_client.get(reverse("account_organizations"))
 
         assert reverse("account_organization_create") not in hrefs_in(response)
+
+
+def members_of(response) -> list[dict[str, str | bool]]:
+    """The members the page lists, in the order it draws them."""
+    page = BeautifulSoup(response.content.decode(), "html.parser")
+    return [
+        {
+            "user": row["data-member"],
+            "role": row["data-role"],
+            "you": row["data-you"] == "true",
+        }
+        for row in page.select("[data-member]")
+    ]
+
+
+def invitations_of(response) -> list[str]:
+    """The primary keys of the pending invitations the page lists."""
+    page = BeautifulSoup(response.content.decode(), "html.parser")
+    return [row["data-invitation"] for row in page.select("[data-invitation]")]
+
+
+def has_invitations_card(response) -> bool:
+    page = BeautifulSoup(response.content.decode(), "html.parser")
+    return bool(page.select("[data-invitations]"))
+
+
+class TestOrganizationView:
+    def test_a_visitor_is_sent_to_sign_in(self, client, organization_roles) -> None:
+        url = reverse("account_organization", args=[organization_roles.organization.pk])
+
+        response = client.get(url)
+
+        assert response.status_code == 302
+        assert response["Location"] == f"{resolve_url('account_login')}?next={url}"
+
+    def test_a_member_sees_every_member_with_their_role_and_no_invitations(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        InvitationFactory(organization=roles.organization)
+        client.force_login(roles.member)
+
+        response = client.get(
+            reverse("account_organization", args=[roles.organization.pk])
+        )
+
+        assert response.status_code == 200
+        assert {row["user"]: row["role"] for row in members_of(response)} == {
+            str(roles.owner.pk): "owner",
+            str(roles.admin.pk): "admin",
+            str(roles.member.pk): "member",
+        }
+        assert invitations_of(response) == []
+        assert not has_invitations_card(response)
+
+    @pytest.mark.parametrize("role", ["owner", "admin"])
+    def test_an_owner_and_an_admin_see_the_pending_invitations(
+        self, client, organization_roles, role
+    ) -> None:
+        roles = organization_roles
+        pending = InvitationFactory(organization=roles.organization)
+        accepted = InvitationFactory(
+            organization=roles.organization, invitee=UserFactory()
+        )
+        client.force_login(getattr(roles, role))
+
+        response = client.get(
+            reverse("account_organization", args=[roles.organization.pk])
+        )
+
+        assert has_invitations_card(response)
+        assert invitations_of(response) == [str(pending.pk)]
+        assert str(accepted.pk) not in invitations_of(response)
+
+    def test_the_invitations_card_is_left_out_when_nothing_is_pending(
+        self, client, organization_roles
+    ) -> None:
+        client.force_login(organization_roles.owner)
+
+        response = client.get(
+            reverse("account_organization", args=[organization_roles.organization.pk])
+        )
+
+        assert not has_invitations_card(response)
+
+    def test_the_owner_comes_first_then_admins_then_members_each_by_name(
+        self, client, db
+    ) -> None:
+        owner = UserFactory(first_name="Zed")
+        organization = OrganizationFactory(owner=owner)
+        people = {
+            "Bea": True,
+            "Cat": False,
+            "Amy": True,
+            "Abe": False,
+        }
+        added = {name: UserFactory(first_name=name) for name in people}
+        for name, is_admin in people.items():
+            organization.add_user(added[name], is_admin=is_admin)
+        nameless = UserFactory(username="a-nameless@example.com")
+        organization.add_user(nameless)
+        client.force_login(owner)
+
+        response = client.get(reverse("account_organization", args=[organization.pk]))
+
+        assert [row["user"] for row in members_of(response)] == [
+            str(person.pk)
+            for person in (
+                owner,
+                added["Amy"],
+                added["Bea"],
+                nameless,
+                added["Abe"],
+                added["Cat"],
+            )
+        ]
+
+    def test_only_the_row_of_the_person_looking_is_marked(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        client.force_login(roles.admin)
+
+        response = client.get(
+            reverse("account_organization", args=[roles.organization.pk])
+        )
+
+        assert [row["user"] for row in members_of(response) if row["you"]] == [
+            str(roles.admin.pk)
+        ]
+
+    def test_a_person_who_is_not_a_member_gets_not_found_and_no_name(
+        self, signed_in_client, organization_roles
+    ) -> None:
+        organization = organization_roles.organization
+
+        response = signed_in_client.get(
+            reverse("account_organization", args=[organization.pk])
+        )
+
+        assert response.status_code == 404
+        assert organization.name not in response.content.decode()
+
+    def test_a_superuser_who_is_not_a_member_gets_not_found(
+        self, client, organization_roles
+    ) -> None:
+        client.force_login(UserFactory(is_superuser=True, is_staff=True))
+
+        response = client.get(
+            reverse("account_organization", args=[organization_roles.organization.pk])
+        )
+
+        assert response.status_code == 404
+
+    def test_an_inactive_organisation_gets_not_found_for_its_members(
+        self, client, organization_roles
+    ) -> None:
+        organization = organization_roles.organization
+        organization.is_active = False
+        organization.save()
+        client.force_login(organization_roles.owner)
+
+        response = client.get(reverse("account_organization", args=[organization.pk]))
+
+        assert response.status_code == 404
+
+    def test_an_organisation_whose_owner_account_was_deleted_still_opens(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        roles.owner.delete()
+        client.force_login(roles.admin)
+
+        response = client.get(
+            reverse("account_organization", args=[roles.organization.pk])
+        )
+
+        assert response.status_code == 200
+        assert {row["role"] for row in members_of(response)} == {"admin", "member"}
+
+    def test_the_list_links_each_row_to_its_organisation(
+        self, signed_in_client
+    ) -> None:
+        mine = OrganizationFactory(owner=signed_in_client.user)
+
+        response = signed_in_client.get(reverse("account_organizations"))
+
+        assert reverse("account_organization", args=[mine.pk]) in hrefs_in(response)
+
+    def test_the_page_costs_the_same_queries_for_one_member_and_several(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        url = reverse("account_organization", args=[roles.organization.pk])
+        client.force_login(roles.owner)
+        InvitationFactory(organization=roles.organization)
+        client.get(url)  # the first request also records the session
+        with CaptureQueriesContext(connection) as one:
+            client.get(url)
+        for _ in range(3):
+            roles.organization.add_user(UserFactory())
+            InvitationFactory(organization=roles.organization)
+
+        with CaptureQueriesContext(connection) as several:
+            client.get(url)
+
+        assert len(several) == len(one)
+
+
+def organization_state(organization) -> list:
+    """Every row that belongs to the organisation, to compare before and after."""
+    return [
+        list(Organization.objects.filter(pk=organization.pk).values()),
+        list(OrganizationUser.objects.filter(organization=organization).values()),
+        list(OrganizationOwner.objects.filter(organization=organization).values()),
+        list(OrganizationInvitation.objects.filter(organization=organization).values()),
+    ]
+
+
+def sample_kwargs(route, organization) -> dict:
+    """The arguments to reverse ``route``, with the organisation's own primary key."""
+    kwargs = {"pk": organization.pk}
+    for name in route.pattern.converters:
+        kwargs.setdefault(name, 1)
+    return kwargs
+
+
+class TestEveryRouteOfAnOrganisationRefusesANonMember:
+    @pytest.mark.parametrize("superuser", [False, True], ids=["person", "superuser"])
+    def test_each_route_answers_not_found_and_changes_nothing(
+        self, client, organization_roles, superuser
+    ) -> None:
+        organization = organization_roles.organization
+        InvitationFactory(organization=organization)
+        outsider = UserFactory(is_superuser=superuser, is_staff=superuser)
+        client.force_login(outsider)
+        before = organization_state(organization)
+        failures = []
+        checked = 0
+
+        for route in urls.urlpatterns:
+            if "pk" not in route.pattern.converters:
+                continue
+            checked += 1
+            methods = set(route.callback.view_class.http_method_names) & {"get", "post"}
+            path = reverse(route.name, kwargs=sample_kwargs(route, organization))
+            for method in sorted(methods):
+                response = getattr(client, method)(path)
+                body = response.content.decode()
+                if response.status_code != 404 or organization.name in body:
+                    failures.append((route.name, method, response.status_code))
+
+        assert checked > 0
+        assert failures == []
+        assert organization_state(organization) == before

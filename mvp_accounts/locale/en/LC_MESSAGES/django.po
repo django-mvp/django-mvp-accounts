@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 18:45-0600\n"
+"POT-Creation-Date: 2027-01-01 18:53-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -353,8 +353,9 @@ msgstr ""
 msgid "Account"
 msgstr ""
 
-#: menus.py:176 organizations/views.py:39 organizations/views.py:46
-#: organizations/views.py:114 templates/mvp/account/overview.html:65
+#: menus.py:176 organizations/views.py:42 organizations/views.py:49
+#: organizations/views.py:117 organizations/views.py:231
+#: templates/mvp/account/overview.html:65
 #: templates/mvp/account/overview.html:66
 msgid "Organisations"
 msgstr ""
@@ -369,26 +370,27 @@ msgstr ""
 msgid "The name cannot hold control characters."
 msgstr ""
 
-#: organizations/views.py:40
+#: organizations/views.py:43
 msgid "The groups you belong to, and the part you play in each."
 msgstr ""
 
-#: organizations/views.py:45 organizations/views.py:113 tokens/views.py:90
-#: tokens/views.py:217 tokens/views.py:232
+#: organizations/views.py:48 organizations/views.py:116
+#: organizations/views.py:230 tokens/views.py:90 tokens/views.py:217
+#: tokens/views.py:232
 msgid "Account Center"
 msgstr ""
 
-#: organizations/views.py:102
+#: organizations/views.py:105
 msgid "Create an organisation"
 msgstr ""
 
-#: organizations/views.py:115
+#: organizations/views.py:118
 #: templates/mvp_accounts/organizations/create.html:10
 #: templates/mvp_accounts/organizations/list.html:12 tokens/views.py:219
 msgid "Create"
 msgstr ""
 
-#: organizations/views.py:125
+#: organizations/views.py:128
 msgid "The organisation was created."
 msgstr ""
 
@@ -760,20 +762,42 @@ msgstr ""
 msgid "Home"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/list.html:19
-msgid "Your organisations"
+#: templates/mvp_accounts/organizations/detail.html:7
+#: templates/mvp_accounts/organizations/detail.html:9
+msgid "Members"
 msgstr ""
 
+#: templates/mvp_accounts/organizations/detail.html:18
+msgid "you"
+msgstr ""
+
+#: templates/mvp_accounts/organizations/detail.html:25
 #: templates/mvp_accounts/organizations/list.html:29
 msgid "Owner"
 msgstr ""
 
+#: templates/mvp_accounts/organizations/detail.html:27
 #: templates/mvp_accounts/organizations/list.html:31
 msgid "Admin"
 msgstr ""
 
+#: templates/mvp_accounts/organizations/detail.html:29
 #: templates/mvp_accounts/organizations/list.html:33
 msgid "Member"
+msgstr ""
+
+#: templates/mvp_accounts/organizations/detail.html:41
+#: templates/mvp_accounts/organizations/detail.html:43
+msgid "Pending invitations"
+msgstr ""
+
+#: templates/mvp_accounts/organizations/detail.html:49
+#, python-format
+msgid "Invited by %(name)s"
+msgstr ""
+
+#: templates/mvp_accounts/organizations/list.html:19
+msgid "Your organisations"
 msgstr ""
 
 #: templates/mvp_accounts/organizations/list.html:38

@@ -23,7 +23,7 @@
                           data-role="{{ organization.role }}"
                           data-members="{{ organization.member_count }}">
                 <div class="list-col-grow">
-                  <div class="wrap-anywhere">{{ organization.name }}</div>
+                  <a href="{% url "account_organization" organization.pk %}" class="link link-hover wrap-anywhere">{{ organization.name }}</a>
                   <div class="text-xs opacity-60">
                     {% if organization.role == "owner" %}
                       {% trans "Owner" %}

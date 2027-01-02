@@ -1,0 +1,62 @@
+{% extends "mvp/account/base.html" %}
+{% load i18n %}
+{% block account.content %}
+  <c-mvp.page>
+    <c-mvp.page.title :title="page.title" inline_actions />
+    <c-card>
+      <c-card.header title="{% trans "Members" %}" />
+      <c-card.body>
+        <c-list aria-label="{% trans "Members" %}">
+          {% for member in members %}
+            <c-list.row class="px-0"
+                        data-member="{{ member.user_id }}"
+                        data-role="{{ member.role }}"
+                        data-you="{{ member.is_you|yesno:"true,false" }}">
+              <div class="list-col-grow">
+                <div class="wrap-anywhere">
+                  {{ member.display_name }}
+                  {% if member.is_you %}<span class="opacity-60">({% trans "you" %})</span>{% endif %}
+                </div>
+                {% if member.display_name != member.user.email %}
+                  <div class="text-xs opacity-60 wrap-anywhere">{{ member.user.email }}</div>
+                {% endif %}
+                <div class="text-xs opacity-60">
+                  {% if member.role == "owner" %}
+                    {% trans "Owner" %}
+                  {% elif member.role == "admin" %}
+                    {% trans "Admin" %}
+                  {% else %}
+                    {% trans "Member" %}
+                  {% endif %}
+                </div>
+              </div>
+            </c-list.row>
+          {% endfor %}
+        </c-list>
+      </c-card.body>
+    </c-card>
+    {% if invitations %}
+      <div data-invitations>
+        <c-card>
+          <c-card.header title="{% trans "Pending invitations" %}" />
+          <c-card.body>
+            <c-list aria-label="{% trans "Pending invitations" %}">
+              {% for invitation in invitations %}
+                <c-list.row class="px-0" data-invitation="{{ invitation.pk }}">
+                  <div class="list-col-grow">
+                    <div class="wrap-anywhere">{{ invitation.invitee_identifier }}</div>
+                    <div class="text-xs opacity-60 wrap-anywhere">
+                      {% blocktrans trimmed with name=invitation.inviter_name %}
+                        Invited by {{ name }}
+                      {% endblocktrans %}
+                    </div>
+                  </div>
+                </c-list.row>
+              {% endfor %}
+            </c-list>
+          </c-card.body>
+        </c-card>
+      </div>
+    {% endif %}
+  </c-mvp.page>
+{% endblock account.content %}

@@ -183,6 +183,10 @@ MFA_TOTP_INSECURE_BYPASS_CODE = "123456"
 # Left unset, every signed-in person may.
 MVP_ACCOUNTS_API_TOKEN_ACCESS = "demo.access.staff_only"
 
+# People at the students' domain may not create organisations here, so the demo
+# shows a site that limits it. Left unset, every signed-in person may.
+MVP_ACCOUNTS_ORGANIZATION_CREATE_ACCESS = "demo.access.not_a_student"
+
 # The sessions page can show when each session was last used. The demo turns
 # it on so that column can be seen; the package leaves it to the project.
 USERSESSIONS_TRACK_ACTIVITY = True

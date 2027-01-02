@@ -40,10 +40,20 @@ from knox.settings import knox_settings
 from packaging.requirements import Requirement
 
 from demo import settings as demo_settings
+from demo.access import not_a_student
 from demo.adapter import DemoAccountAdapter
 from demo.assistant import server as assistant_server
 from demo.mail import OutboxEmailBackend
 from tests.factories import AuthTokenFactory, PhoneNumberFactory, UserFactory
+
+SEEDED_SIGN_INS = [
+    "regular.user@example.com",
+    "staff.user@example.com",
+    "super.user@example.com",
+    "mfa.user@example.com",
+    "social.user@example.com",
+    "student.user@students.example.com",
+]
 
 
 class TestOverviewPage:
@@ -697,3 +707,29 @@ class TestSeedAssistantConnections:
 
         with pytest.raises(CommandError):
             call_command("seed_assistant_connections", stdout=StringIO())
+
+
+class TestDemoOrganizationCreateAccess:
+    FUNCTION = "demo.access.not_a_student"
+
+    def test_the_demo_names_its_function(self) -> None:
+        assert demo_settings.MVP_ACCOUNTS_ORGANIZATION_CREATE_ACCESS == self.FUNCTION
+
+    def test_the_suites_own_settings_do_not_carry_the_demos_setting(
+        self, settings
+    ) -> None:
+        assert not hasattr(settings, "MVP_ACCOUNTS_ORGANIZATION_CREATE_ACCESS")
+
+    def test_an_address_at_the_students_domain_is_refused(self) -> None:
+        assert (
+            not_a_student(UserFactory.build(email="kit@students.example.com")) is False
+        )
+
+    def test_any_other_address_is_let_in(self) -> None:
+        assert not_a_student(UserFactory.build(email="kit@example.com")) is True
+
+    def test_a_lookalike_domain_is_let_in(self) -> None:
+        assert (
+            not_a_student(UserFactory.build(email="kit@notstudents.example.com"))
+            is True
+        )

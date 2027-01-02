@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-02 04:09-0600\n"
+"POT-Creation-Date: 2027-01-02 04:31-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -601,7 +601,7 @@ msgstr ""
 #: organizations/views.py:881
 #: templates/mvp_accounts/organizations/detail.html:31
 #: templates/mvp_accounts/organizations/handover.html:20
-#: templates/mvp_accounts/organizations/leave_owner.html:14
+#: templates/mvp_accounts/organizations/leave_owner.html:13
 msgid "Hand over ownership"
 msgstr ""
 
@@ -1036,7 +1036,7 @@ msgstr ""
 
 #: templates/mvp_accounts/organizations/delete.html:17
 #: templates/mvp_accounts/organizations/handover.html:27
-#: templates/mvp_accounts/organizations/leave_owner.html:15
+#: templates/mvp_accounts/organizations/leave_owner.html:14
 msgid "Delete organisation"
 msgstr ""
 
@@ -1107,7 +1107,7 @@ msgid ""
 msgstr ""
 
 #: templates/mvp_accounts/organizations/handover.html:28
-#: templates/mvp_accounts/organizations/leave_owner.html:16
+#: templates/mvp_accounts/organizations/leave_owner.html:15
 msgid "Back"
 msgstr ""
 

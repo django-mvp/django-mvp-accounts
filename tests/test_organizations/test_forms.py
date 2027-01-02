@@ -115,6 +115,29 @@ class TestInviteForm:
 
         assert form.has_error("address", code="already_member")
 
+    def test_a_member_whose_stored_address_has_capitals_is_refused(
+        self, organization_roles
+    ) -> None:
+        roles = organization_roles
+        roles.member.email = "Mixed.Case@Example.com"
+        roles.member.save()
+        form = InviteForm(
+            {"address": "mixed.case@example.com"}, organization=roles.organization
+        )
+
+        assert form.has_error("address", code="already_member")
+
+    def test_an_address_someone_outside_the_organisation_has_confirmed_is_accepted(
+        self, organization_roles
+    ) -> None:
+        EmailAddressFactory(user=UserFactory(), email="elsewhere@example.com")
+        form = InviteForm(
+            {"address": "elsewhere@example.com"},
+            organization=organization_roles.organization,
+        )
+
+        assert form.is_valid()
+
     def test_a_members_other_address_is_refused(self, organization_roles) -> None:
         EmailAddressFactory(
             user=organization_roles.member, email="Second@Example.com", primary=False
@@ -184,6 +207,19 @@ class TestHandoverForm:
 
         assert offered == [str(roles.member.pk), str(roles.admin.pk)]
         assert form.has_members
+
+    def test_a_member_with_a_name_is_listed_with_their_address_to_tell_them_apart(
+        self, organization_roles
+    ) -> None:
+        roles = organization_roles
+        roles.admin.first_name, roles.admin.last_name = "Zed", "Adams"
+        roles.admin.save()
+        form = HandoverForm(organization=roles.organization)
+
+        labels = dict(form.fields["member"].choices)
+
+        assert roles.admin.email in labels[str(roles.admin.pk)]
+        assert labels[str(roles.member.pk)] == roles.member.email
 
     def test_an_organisation_of_its_owner_alone_has_nobody_to_offer(self, db) -> None:
         form = HandoverForm(organization=OrganizationFactory())

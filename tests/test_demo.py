@@ -729,6 +729,11 @@ class TestDemoOrganizationCreateAccess:
     def test_any_other_address_is_let_in(self) -> None:
         assert not_a_student(UserFactory.build(email="kit@example.com")) is True
 
+    def test_the_students_domain_is_refused_in_any_case(self) -> None:
+        assert (
+            not_a_student(UserFactory.build(email="Kit@Students.Example.com")) is False
+        )
+
     def test_a_lookalike_domain_is_let_in(self) -> None:
         assert (
             not_a_student(UserFactory.build(email="kit@notstudents.example.com"))
@@ -800,6 +805,26 @@ class TestSeededOrganizations:
         assert self.organizations_of("social.user@example.com") == set()
         assert self.organizations_of("student.user@students.example.com") == set()
 
+    def test_the_student_has_an_address_nobody_has_confirmed(
+        self, seeded_twice
+    ) -> None:
+        address = EmailAddress.objects.get(email="student.user@students.example.com")
+
+        assert not address.verified
+
+    def test_the_pending_invitations_come_from_the_owner_of_greenfield(
+        self, seeded_twice
+    ) -> None:
+        from organizations.models import OrganizationInvitation
+
+        senders = set(
+            OrganizationInvitation.objects.filter(
+                organization__name=self.GREENFIELD
+            ).values_list("invited_by__email", flat=True)
+        )
+
+        assert senders == {"staff.user@example.com"}
+
     def test_running_it_twice_changes_no_row(self, db) -> None:
         from organizations.models import (
             Organization,
@@ -849,6 +874,24 @@ class TestDemoWorkingIn:
         response = client.get(reverse("working_in"))
 
         assert response.context["organization"].name == "Greenfield School"
+
+    def test_the_page_shows_the_organisation_it_reports_and_none_for_nobody(
+        self, seeded
+    ) -> None:
+        def shown(email: str) -> str:
+            client = Client()
+            client.force_login(EmailAddress.objects.get(email=email).user)
+            page = BeautifulSoup(
+                client.get(reverse("working_in")).content.decode(), "html.parser"
+            )
+            return page.select_one("main [data-current-organization]")[
+                "data-current-organization"
+            ]
+
+        staff = shown("staff.user@example.com")
+
+        assert staff != ""
+        assert shown("social.user@example.com") == ""
 
     def test_it_reports_none_for_a_person_in_no_organisation(self, seeded) -> None:
         client = Client()

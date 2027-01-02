@@ -27,6 +27,7 @@ from mvp_accounts.organizations.current import (
     CurrentOrganization,
     get_current_organization,
 )
+from mvp_accounts.organizations.views import LeaveOrganizationView
 from tests.factories import (
     EmailAddressFactory,
     InvitationFactory,
@@ -63,6 +64,57 @@ class TestOrganizationsView:
         assert response["Location"] == (
             f"{resolve_url('account_login')}?next={LIST_URL}"
         )
+
+    def test_each_row_states_how_many_members_it_has(self, signed_in_client) -> None:
+        for size in (1, 2, 3):
+            organization = OrganizationFactory(owner=signed_in_client.user)
+            for _ in range(size - 1):
+                organization.add_user(UserFactory())
+
+        page = BeautifulSoup(
+            signed_in_client.get(LIST_URL).content.decode(), "html.parser"
+        )
+
+        shown = [
+            row.get_text(" ", strip=True).split()[-2]
+            for row in page.select("[data-organization]")
+        ]
+        assert sorted(shown) == ["1", "2", "3"]
+
+    def test_a_role_reads_the_same_on_the_list_as_on_the_organisations_own_page(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        client.force_login(roles.member)
+        own_page = BeautifulSoup(
+            client.get(
+                reverse("account_organization", args=[roles.organization.pk])
+            ).content.decode(),
+            "html.parser",
+        )
+        label_of = {
+            role: own_page.select_one(f'[data-member="{person.pk}"]')
+            .get_text("\n", strip=True)
+            .splitlines()[-1]
+            for role, person in (
+                ("owner", roles.owner),
+                ("admin", roles.admin),
+                ("member", roles.member),
+            )
+        }
+        person = UserFactory()
+        OrganizationFactory(owner=person)
+        OrganizationFactory().add_user(person, is_admin=True)
+        OrganizationFactory().add_user(person)
+        client.force_login(person)
+
+        listed = BeautifulSoup(client.get(LIST_URL).content.decode(), "html.parser")
+
+        assert len(set(label_of.values())) == 3
+        assert {
+            row["data-role"]: row.get_text("\n", strip=True).splitlines()[1]
+            for row in listed.select("[data-organization]")
+        } == label_of
 
     def test_it_lists_the_organisations_the_person_belongs_to_and_no_others(
         self, signed_in_client
@@ -222,6 +274,21 @@ def hrefs_in(response) -> set[str]:
     return {link["href"] for link in page.select("a[href]")}
 
 
+def main_of(response) -> BeautifulSoup:
+    """The page's own content, without the navigation the layout draws."""
+    return BeautifulSoup(response.content.decode(), "html.parser").select_one("main")
+
+
+def main_links(response) -> list[str]:
+    """Where the links in the page's own content go, in the order they are drawn."""
+    return [link["href"] for link in main_of(response).select("a[href]")]
+
+
+def main_form_actions(response) -> list[str]:
+    """Where the forms in the page's own content post to."""
+    return [form["action"] for form in main_of(response).select("form[method=post]")]
+
+
 class TestCreateOrganizationView:
     def test_a_visitor_is_sent_to_sign_in(self, client, db) -> None:
         response = client.get(reverse("account_organization_create"))
@@ -230,6 +297,14 @@ class TestCreateOrganizationView:
         assert response["Location"] == (
             f"{resolve_url('account_login')}?next={CREATE_URL}"
         )
+
+    def test_the_form_posts_back_to_this_page_and_cancel_returns_to_the_list(
+        self, signed_in_client
+    ) -> None:
+        response = signed_in_client.get(CREATE_URL)
+
+        assert main_form_actions(response) == [CREATE_URL]
+        assert main_links(response) == [reverse("account_organizations")]
 
     def test_the_form_is_shown_to_a_person_who_may_create(
         self, signed_in_client
@@ -346,6 +421,50 @@ class TestOrganizationView:
 
         assert response.status_code == 302
         assert response["Location"] == f"{resolve_url('account_login')}?next={url}"
+
+    def test_only_its_own_members_and_invitations_are_listed(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        elsewhere = OrganizationFactory()
+        elsewhere.add_user(UserFactory())
+        InvitationFactory(organization=elsewhere)
+        own = InvitationFactory(organization=roles.organization)
+        client.force_login(roles.admin)
+
+        response = client.get(
+            reverse("account_organization", args=[roles.organization.pk])
+        )
+
+        assert {row["user"] for row in members_of(response)} == {
+            str(person.pk) for person in (roles.owner, roles.admin, roles.member)
+        }
+        assert invitations_of(response) == [str(own.pk)]
+
+    def test_a_member_with_a_name_is_shown_with_their_address_too(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        roles.admin.first_name, roles.admin.last_name = "Ada", "Lovelace"
+        roles.admin.save()
+        nameless = UserFactory(
+            username="nameless@example.com", email="nameless@example.com"
+        )
+        roles.organization.add_user(nameless)
+        client.force_login(roles.member)
+
+        response = client.get(
+            reverse("account_organization", args=[roles.organization.pk])
+        )
+
+        page = BeautifulSoup(response.content.decode(), "html.parser")
+
+        def row_text(person) -> str:
+            row = page.select_one(f'[data-member="{person.pk}"]')
+            return " ".join(row.get_text(" ", strip=True).split())
+
+        assert row_text(roles.admin).count(roles.admin.email) == 1
+        assert row_text(nameless).count(nameless.email) == 1
 
     def test_a_member_sees_every_member_with_their_role_and_no_invitations(
         self, client, organization_roles
@@ -581,6 +700,20 @@ class TestInviteView:
         assert response.status_code == 302
         assert response["Location"] == f"{resolve_url('account_login')}?next={url}"
 
+    def test_the_form_posts_back_to_this_page_and_cancel_returns_to_the_organisation(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        client.force_login(roles.admin)
+        url = reverse("account_organization_invite", args=[roles.organization.pk])
+
+        response = client.get(url)
+
+        assert main_form_actions(response) == [url]
+        assert main_links(response) == [
+            reverse("account_organization", args=[roles.organization.pk])
+        ]
+
     def test_a_member_who_is_not_an_admin_is_refused_on_get_and_post(
         self, client, organization_roles, mailoutbox, django_capture_on_commit_callbacks
     ) -> None:
@@ -811,6 +944,20 @@ class TestRenameOrganizationView:
         assert response.status_code == 302
         assert response["Location"] == f"{resolve_url('account_login')}?next={url}"
 
+    def test_the_form_posts_back_to_this_page_and_cancel_returns_to_the_organisation(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        client.force_login(roles.admin)
+        url = self.url_for(roles.organization)
+
+        response = client.get(url)
+
+        assert main_form_actions(response) == [url]
+        assert main_links(response) == [
+            reverse("account_organization", args=[roles.organization.pk])
+        ]
+
     def test_a_member_who_is_not_an_admin_is_refused_and_nothing_changes(
         self, client, organization_roles
     ) -> None:
@@ -889,6 +1036,35 @@ class TestDeleteOrganizationView:
 
         assert response.status_code == 302
         assert response["Location"] == f"{resolve_url('account_login')}?next={url}"
+
+    def test_the_page_names_the_organisation_posts_to_itself_and_cancel_goes_back(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        client.force_login(roles.owner)
+        url = self.url_for(roles.organization)
+
+        response = client.get(url)
+
+        assert roles.organization.name in main_of(response).get_text()
+        assert main_form_actions(response) == [url]
+        assert main_links(response) == [
+            reverse("account_organization", args=[roles.organization.pk])
+        ]
+
+    def test_the_owner_of_another_organisation_is_not_the_owner_of_this_one(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        OrganizationFactory(owner=roles.member)
+        client.force_login(roles.member)
+        url = self.url_for(roles.organization)
+
+        got = client.get(url)
+        posted = client.post(url)
+
+        assert (got.status_code, posted.status_code) == (403, 403)
+        assert Organization.objects.filter(pk=roles.organization.pk).exists()
 
     @pytest.mark.parametrize("role", ["admin", "member"])
     def test_anyone_but_the_owner_is_refused_on_get_and_post(
@@ -999,6 +1175,41 @@ def invited(organization, address="invited@example.com", **kwargs):
     return invitation, person
 
 
+def invitation_page(client, state):
+    """Open an invitation as a person in ``state``.
+
+    Returns:
+        The response, the invitation and its organisation.
+    """
+    inviter = UserFactory(first_name="Quentin", last_name="Inviter")
+    organization = OrganizationFactory(name="Zyxwvut Guild", owner=inviter)
+    address = f"invited-{state}@example.com"
+    invitation, holder = invited(organization, address)
+    if state == "open":
+        client.force_login(holder)
+    elif state == "member":
+        organization.add_user(holder)
+        client.force_login(holder)
+    elif state == "other_address":
+        client.force_login(
+            EmailAddressFactory(email=f"stranger-{state}@example.com").user
+        )
+    elif state == "unconfirmed":
+        client.force_login(
+            EmailAddressFactory(
+                email=address,
+                user=UserFactory(email=f"other.login-{state}@example.com"),
+                verified=False,
+                primary=False,
+            ).user
+        )
+    elif state == "unusable":
+        organization.is_active = False
+        organization.save()
+        client.force_login(holder)
+    return client.get(invitation_url(invitation)), invitation, organization
+
+
 class TestInvitationView:
     def test_the_invited_person_is_shown_the_invitation_and_can_accept_or_wait(
         self, client, organization_roles
@@ -1014,6 +1225,102 @@ class TestInvitationView:
         assert response.context["organization"] == roles.organization
         assert accepts(response)
         assert reverse("account-center") in hrefs_in(response)
+
+    @pytest.mark.parametrize(
+        "state", ["signed_out", "unconfirmed", "other_address", "unusable"]
+    )
+    def test_a_state_that_is_not_the_invited_persons_own_gives_the_page_no_names(
+        self, client, db, state
+    ) -> None:
+        response, _, _ = invitation_page(client, state)
+
+        assert state_of(response) == state
+        assert "organization" not in response.context
+        assert "inviter_name" not in response.context
+
+    def test_a_link_that_is_not_an_invitation_identifier_is_not_found(
+        self, client, db
+    ) -> None:
+        response = client.get("/account/organizations/invitations/not-an-identifier/")
+
+        assert response.status_code == 404
+
+    def test_the_open_page_names_the_organisation_and_who_invited(
+        self, client, db
+    ) -> None:
+        response, _, _ = invitation_page(client, "open")
+
+        text = main_of(response).get_text(" ", strip=True)
+        assert "Zyxwvut Guild" in text
+        assert "Quentin Inviter" in text
+
+    def test_the_member_page_names_the_organisation_but_not_who_invited(
+        self, client, db
+    ) -> None:
+        response, _, _ = invitation_page(client, "member")
+
+        text = main_of(response).get_text(" ", strip=True)
+        assert "Zyxwvut Guild" in text
+        assert "Quentin" not in text
+
+    def test_the_unconfirmed_page_names_the_address_to_confirm(
+        self, client, db
+    ) -> None:
+        response, invitation, _ = invitation_page(client, "unconfirmed")
+
+        assert invitation.invitee_identifier in main_of(response).get_text()
+
+    def test_each_state_explains_itself_apart_from_the_others(self, client, db) -> None:
+        explained = {}
+        for state in ("open", "unconfirmed", "other_address", "member", "unusable"):
+            response, _, _ = invitation_page(client, state)
+            card = main_of(response).select_one("[data-state-card] [data-state]")
+            explained[state] = card.find_all(recursive=False)[0].get_text(
+                " ", strip=True
+            )
+
+        assert len(set(explained.values())) == 5
+
+    @pytest.mark.parametrize(
+        "state", ["open", "unconfirmed", "member", "other_address", "unusable"]
+    )
+    def test_each_state_offers_its_own_way_on(self, client, db, state) -> None:
+        response, invitation, organization = invitation_page(client, state)
+
+        link = {
+            "open": reverse("account-center"),
+            "unconfirmed": reverse("account_email"),
+            "member": reverse("account_organization", args=[organization.pk]),
+            "other_address": reverse("account-center"),
+            "unusable": reverse("account-center"),
+        }[state]
+        assert main_links(response) == [link]
+        assert main_form_actions(response) == (
+            [invitation_url(invitation)] if state in ("open", "unconfirmed") else []
+        )
+
+    def test_only_the_unconfirmed_form_asks_for_the_confirmation_email(
+        self, client, db
+    ) -> None:
+        def field_names(response) -> set[str]:
+            return {field["name"] for field in main_of(response).select("form [name]")}
+
+        unconfirmed, _, _ = invitation_page(client, "unconfirmed")
+        open_, _, _ = invitation_page(client, "open")
+
+        assert "confirm_address" in field_names(unconfirmed)
+        assert "confirm_address" not in field_names(open_)
+
+    def test_asking_for_the_confirmation_email_reports_that_it_was_sent(
+        self, client, db, mailoutbox
+    ) -> None:
+        _, invitation, _ = invitation_page(client, "unconfirmed")
+
+        response = client.post(invitation_url(invitation), {"confirm_address": "1"})
+
+        levels = [m.level for m in get_messages(response.wsgi_request)]
+        assert messages.SUCCESS in levels
+        assert messages.WARNING not in levels
 
     def test_accepting_makes_a_member_with_the_member_role_and_uses_the_invitation(
         self, client, organization_roles
@@ -1434,6 +1741,68 @@ class TestLeaveOrganizationView:
         assert response.status_code == 302
         assert response["Location"] == f"{resolve_url('account_login')}?next={url}"
 
+    def test_the_page_names_the_organisation_posts_to_itself_and_cancel_goes_back(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        client.force_login(roles.member)
+        url = reverse("account_organization_leave", args=[roles.organization.pk])
+
+        response = client.get(url)
+
+        assert roles.organization.name in main_of(response).get_text()
+        assert main_form_actions(response) == [url]
+        assert main_links(response) == [
+            reverse("account_organization", args=[roles.organization.pk])
+        ]
+
+    def test_the_owner_is_offered_handing_over_deleting_or_going_back(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        pk = roles.organization.pk
+        client.force_login(roles.owner)
+
+        response = client.get(reverse("account_organization_leave", args=[pk]))
+
+        assert roles.organization.name in main_of(response).get_text()
+        assert main_form_actions(response) == []
+        assert main_links(response) == [
+            reverse("account_organization_handover", args=[pk]),
+            reverse("account_organization_delete", args=[pk]),
+            reverse("account_organization", args=[pk]),
+        ]
+
+    def test_the_owners_page_has_a_title_of_its_own(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        url = reverse("account_organization_leave", args=[roles.organization.pk])
+        titles = {}
+        for role in ("owner", "member"):
+            client.force_login(getattr(roles, role))
+            response = client.get(url)
+            titles[role] = main_of(response).select_one("h1").get_text(strip=True)
+
+        assert titles["member"] == str(LeaveOrganizationView.page_title)
+        assert titles["owner"] != titles["member"]
+
+    def test_a_member_who_owns_another_organisation_can_leave_this_one(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        OrganizationFactory(owner=roles.member)
+        client.force_login(roles.member)
+
+        response = client.post(
+            reverse("account_organization_leave", args=[roles.organization.pk])
+        )
+
+        assert response.status_code == 302
+        assert not OrganizationUser.objects.filter(
+            organization=roles.organization, user=roles.member
+        ).exists()
+
     @pytest.mark.parametrize("role", ["admin", "member"])
     def test_getting_the_page_asks_a_non_owner_to_confirm_and_leaves_nothing(
         self, client, organization_roles, role
@@ -1764,6 +2133,24 @@ class TestRemoveMemberView:
         assert response.status_code == 302
         assert response["Location"] == f"{resolve_url('account_login')}?next={url}"
 
+    def test_the_page_names_the_member_posts_to_itself_and_cancel_goes_back(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        client.force_login(roles.admin)
+        url = reverse(
+            "account_organization_member_remove",
+            args=[roles.organization.pk, roles.member.pk],
+        )
+
+        response = client.get(url)
+
+        assert roles.member.email in main_of(response).get_text()
+        assert main_form_actions(response) == [url]
+        assert main_links(response) == [
+            reverse("account_organization", args=[roles.organization.pk])
+        ]
+
     def test_a_member_who_is_not_an_admin_is_refused_and_nothing_changes(
         self, client, organization_roles
     ) -> None:
@@ -1952,6 +2339,50 @@ class TestHandoverView:
 
         assert response.status_code == 302
         assert response["Location"] == f"{resolve_url('account_login')}?next={url}"
+
+    def test_the_form_posts_back_to_this_page_and_cancel_returns_to_the_organisation(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        client.force_login(roles.owner)
+        url = reverse("account_organization_handover", args=[roles.organization.pk])
+
+        response = client.get(url)
+
+        assert main_form_actions(response) == [url]
+        assert main_links(response) == [
+            reverse("account_organization", args=[roles.organization.pk])
+        ]
+
+    def test_with_nobody_to_hand_it_to_it_offers_deleting_or_going_back(
+        self, client, db
+    ) -> None:
+        organization = OrganizationFactory()
+        client.force_login(organization.owner.organization_user.user)
+
+        response = client.get(
+            reverse("account_organization_handover", args=[organization.pk])
+        )
+
+        assert main_form_actions(response) == []
+        assert main_links(response) == [
+            reverse("account_organization_delete", args=[organization.pk]),
+            reverse("account_organization", args=[organization.pk]),
+        ]
+
+    def test_the_owner_of_another_organisation_is_not_the_owner_of_this_one(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        OrganizationFactory(owner=roles.member)
+        client.force_login(roles.member)
+        url = reverse("account_organization_handover", args=[roles.organization.pk])
+
+        got = client.get(url)
+        posted = client.post(url, {"member": str(roles.admin.pk)})
+
+        assert (got.status_code, posted.status_code) == (403, 403)
+        assert Organization.objects.get(pk=roles.organization.pk).is_owner(roles.owner)
 
     @pytest.mark.parametrize("role", ["admin", "member"])
     def test_anyone_but_the_owner_is_refused_on_get_and_post_and_nothing_changes(

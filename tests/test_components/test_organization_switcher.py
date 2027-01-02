@@ -127,6 +127,16 @@ class TestSwitcherComponents:
         assert page.find(True) is None
 
 
+class TestSwitcherBar:
+    def test_the_button_names_the_organisation_the_person_works_in(
+        self, render, person, alpha, beta
+    ) -> None:
+        page = render_for(render, BAR, person, chosen=beta)
+
+        button = page.select_one("[data-organization-switcher] [role=button]")
+        assert button.get_text(strip=True) == beta.name
+
+
 class TestPlacedTogether:
     def test_both_on_one_page_post_through_forms_of_their_own(
         self, render, person, alpha, beta

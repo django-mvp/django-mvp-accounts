@@ -2,10 +2,12 @@
 
 import pytest
 from bs4 import BeautifulSoup
+from django.contrib.auth.models import AnonymousUser
+from django.template.loader import render_to_string
 from django.urls import reverse
 from mvp.menus import AccountCenterMenu
 
-from tests.factories import AuthTokenFactory, UserFactory
+from tests.factories import AuthTokenFactory, OrganizationFactory, UserFactory
 
 WITHOUT_PHONE = ["email*", "password1*", "password2*"]
 
@@ -139,6 +141,59 @@ class TestOrganizationsEntry:
 
         assert href("account_email") in page
         assert link not in page
+
+    def test_a_visitor_is_offered_neither_the_entry_nor_the_card(self, rf, db) -> None:
+        entry = next(
+            child
+            for child in AccountCenterMenu.get("account").children
+            if child.name == "organizations"
+        )
+        request = rf.get("/")
+        request.user = AnonymousUser()
+
+        page = render_to_string("mvp/account/overview.html", request=request)
+
+        assert not entry.check(request)
+        assert reverse("account_organizations") not in page
+
+    def test_a_signed_in_person_is_offered_the_entry(self, rf, db) -> None:
+        entry = next(
+            child
+            for child in AccountCenterMenu.get("account").children
+            if child.name == "organizations"
+        )
+        request = rf.get("/")
+        request.user = UserFactory()
+
+        assert entry.check(request)
+
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "account_organization_create",
+            "account_organization",
+            "account_organization_invite",
+            "account_organization_rename",
+            "account_organization_member_remove",
+            "account_organization_leave",
+            "account_organization_handover",
+            "account_organization_delete",
+        ],
+    )
+    def test_the_account_sidebar_stays_on_every_page_under_the_organisations(
+        self, signed_in_client, name
+    ) -> None:
+        organization = OrganizationFactory(owner=signed_in_client.user)
+        member = UserFactory()
+        organization.add_user(member)
+        args = {
+            "account_organization_create": [],
+            "account_organization_member_remove": [organization.pk, member.pk],
+        }.get(name, [organization.pk])
+
+        page = signed_in_client.get(reverse(name, args=args)).content.decode()
+
+        assert href("account_email") in page
 
     def test_the_account_sidebar_stays_on_the_organisations_page(
         self, signed_in_client

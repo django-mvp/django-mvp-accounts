@@ -3,6 +3,7 @@
 from email.utils import parseaddr
 
 import pytest
+from bs4 import BeautifulSoup
 from django.apps import apps
 from django.contrib.auth.models import AnonymousUser
 from django.db import IntegrityError, transaction
@@ -105,6 +106,58 @@ class TestInvitationBackendInvite:
         assert link in html
         assert roles.organization.name in message.body
         assert roles.organization.name in html
+
+    def test_the_html_part_links_to_the_invitation_from_its_button_and_beneath_it(
+        self,
+        backend,
+        request_for,
+        organization_roles,
+        mailoutbox,
+        django_capture_on_commit_callbacks,
+    ) -> None:
+        roles = organization_roles
+        request = request_for(roles.admin)
+
+        with django_capture_on_commit_callbacks(execute=True):
+            invitation = backend.invite(
+                request, roles.organization, "new@example.com", roles.admin
+            )
+
+        link = request.build_absolute_uri(
+            reverse("account_organization_invitation", args=[invitation.guid])
+        )
+        [(html, _)] = mailoutbox[0].alternatives
+        hrefs = [
+            a["href"] for a in BeautifulSoup(html, "html.parser").select("a[href]")
+        ]
+        # The button, and the address written out beneath it.
+        assert hrefs.count(link) == 2
+
+    def test_the_html_sentence_names_the_inviter_and_the_organisation_together(
+        self,
+        backend,
+        request_for,
+        organization_roles,
+        mailoutbox,
+        django_capture_on_commit_callbacks,
+    ) -> None:
+        roles = organization_roles
+        roles.admin.first_name, roles.admin.last_name = "Ada", "Lovelace"
+        roles.admin.save()
+
+        with django_capture_on_commit_callbacks(execute=True):
+            backend.invite(
+                request_for(roles.admin),
+                roles.organization,
+                "a@example.com",
+                roles.admin,
+            )
+
+        [(html, _)] = mailoutbox[0].alternatives
+        sentence = BeautifulSoup(html, "html.parser").find(
+            string=lambda text: text and "Ada Lovelace" in text
+        )
+        assert roles.organization.name in sentence
 
     def test_the_inviter_is_named_by_their_full_name(
         self,
@@ -253,6 +306,24 @@ class TestInvitationBackendInvite:
 
     def test_it_serves_no_urls(self, backend) -> None:
         assert backend.get_urls() == []
+
+
+class TestInvitationBackendGetPending:
+    def test_an_invitation_stored_in_another_case_is_found_for_the_address(
+        self, backend, db
+    ) -> None:
+        invitation = InvitationFactory(invitee_identifier="Mixed.Case@Example.com")
+
+        found = backend.get_pending(invitation.organization, "mixed.case@example.com")
+
+        assert found == invitation
+
+    def test_an_invitation_already_accepted_is_not_pending(self, backend, db) -> None:
+        accepted = InvitationFactory(invitee=UserFactory())
+
+        found = backend.get_pending(accepted.organization, accepted.invitee_identifier)
+
+        assert found is None
 
 
 class TestInvitationBackendRemind:

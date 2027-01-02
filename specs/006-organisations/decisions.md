@@ -450,3 +450,10 @@ with the rows added, which is what the README tells a project to do.
 lists, or the sidebar footer a slot for extra rows.
 
 **ADR:** none - this is how the demo places the components D11 leaves to the project.
+
+## D40 — The public surface names the two switcher components
+
+`tests/test_app.py` lists the components the package ships. The organisation switcher adds the bar
+component and the account menu rows, so the list names them.
+
+**ADR:** none - a test follows the components FR-014 adds.

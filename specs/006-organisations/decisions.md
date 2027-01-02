@@ -465,3 +465,19 @@ The button took a width class the packaged stylesheet does not emit, so it did n
 instead of widening the navigation bar.
 
 **ADR:** none - a class the stylesheet emits.
+
+## D42 — A member who leaves or is removed withdraws the invitations they sent
+
+django-organizations has no way to withdraw an invitation (D8), so an admin who was removed could rejoin
+through an invitation they sent earlier by adding the invited address to their own account and accepting.
+Leaving and removing delete the person's pending invitations in that organisation. An invitee whose link
+was withdrawn sees it can no longer be used, and is invited again by someone who remains.
+
+**ADR:** none - a rule on two pages, recorded in the README.
+
+## D43 — An organisation with no members left cannot be joined
+
+An account deletion can leave an organisation with no members and no owner (D22). Accepting an invitation
+to it would make the person its owner, so its invitations are unusable instead.
+
+**ADR:** none - it applies D22.

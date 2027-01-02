@@ -409,3 +409,85 @@ The demo's navigation bar lists a component of its own that wraps the package's 
 hides it on a phone, and the account menu carries the package's rows. Tests: the seeded person in two
 organisations sees both placements on a page; the person in none sees neither. README section on
 placing the components (the setting, the wrapper for hiding it on a phone, the rows slot).
+
+---
+
+## Phase 7: Review fixes
+
+### Group 7
+
+- [ ] T022 [US5] The current organisation's order is tested, and the switcher reads the database once per page
+- [ ] T023 [US3] A visitor who opens an unusable invitation link sees only that it cannot be used
+- [ ] T024 [US3] Accepting works on every database, and an organisation with no members cannot be joined
+- [ ] T025 [US4] A member who leaves or is removed takes their pending invitations with them
+- [ ] T026 [US2] Inviting counts confirmed addresses only, and an organisation's name refuses direction-override characters
+- [ ] T027 [US1] The README and the demo's tests say what is true
+
+### T022 — The current organisation's order is tested, and the switcher reads the database once per page
+
+**Files**: `tests/test_organizations/test_current.py`, `tests/test_components/test_organization_switcher.py`,
+`tests/test_templatetags/test_mvp_accounts_organizations.py`, `mvp_accounts/templatetags/mvp_accounts_organizations.py`
+
+Every fixture creates "Alpha" before "Beta", so creation order and name order agree and ordering by
+primary key would pass. In each of the three fixture pairs, and in one fallback test with a third
+organisation, create "Beta" before "Alpha". The repaired tests must fail under an `order_by("pk")`
+mutation (FR-014, US5 scenarios 3 and 5). The switcher tag's result is kept on the request on its
+first call, so the bar, the rows and the demo's wrapper share one read; a test compares the queries of
+a request with one organisation against one with several.
+
+### T023 — A visitor who opens an unusable invitation link sees only that it cannot be used
+
+**Files**: `mvp_accounts/templates/mvp_accounts/organizations/invitation.html`,
+`tests/test_organizations/test_views.py`
+
+The signed-out branch draws the sign-in prompt whatever the state, with an empty address in an unusable
+one. It draws the prompt only for the signed-out state, and otherwise the same "can no longer be used"
+paragraph the signed-in card shows (D31). A test that an anonymous GET of an unusable link has no link
+to sign in or sign up, found through `data-state` and the absence of those links, fails against the
+current template.
+
+### T024 — Accepting works on every database, and an organisation with no members cannot be joined
+
+**Files**: `mvp_accounts/organizations/backends.py`, `tests/test_organizations/test_backends.py`
+
+`select_for_update(of=("self",))` with `.first()` cannot be compiled on MariaDB or Oracle. The lock asks
+for `of` only where the connection's `has_select_for_update_of` feature is true, and reads the invitation
+with `get(guid=…)` caught on `DoesNotExist`. An invitation to an organisation with no members left is
+unusable (`get_state`), so accepting never makes a stranger its owner (D43). Tests: the unusable state,
+and the lock's query compiled against a connection whose feature is off.
+
+### T025 — A member who leaves or is removed takes their pending invitations with them
+
+**Files**: `mvp_accounts/organizations/views.py`, `tests/test_organizations/test_views.py`
+
+An admin who is removed or leaves can rejoin through invitations they sent earlier, by adding the
+invited address to their own account and accepting (D10, D8). Inside the existing `transaction.atomic()`
+of the leave and remove views, the organisation's pending invitations sent by the departing person are
+deleted (D42). Tests: after removing, and after leaving, those invitations are gone and another admin's
+are not.
+
+### T026 — Inviting counts confirmed addresses only, and an organisation's name refuses direction-override characters
+
+**Files**: `mvp_accounts/organizations/forms.py`, `tests/test_organizations/test_forms.py`,
+`tests/test_organizations/test_views.py`, `README.md`
+
+`InviteForm.is_held_by_a_member` filters allauth's addresses without `verified=True`, so an unconfirmed
+address on a member's account blocks inviting it, while accepting needs a verified one. It counts
+verified addresses only, and its docstring and the README sentence say so. `OrganizationForm.clean_name`
+also refuses U+202A to U+202E and U+2066 to U+2069, with the same error code. Tests: an unconfirmed
+member address gets the invitation (302 and one pending invitation), and each refused character.
+
+### T027 — The README and the demo's tests say what is true
+
+**Files**: `README.md`, `tests/test_demo.py`, `docs/adr/0009-organisations-leaving-handover-current-and-joining.md`
+
+Delete the README sentence about subclassing `CurrentOrganization` through `session_key`: nothing in the
+package honours a subclass. The Quickstart bullet on accepting says that with allauth the address must be
+verified and that without allauth the account's own email is trusted as it stands, so a project without
+allauth that wants invitations verifies that field itself. One sentence in "Join an organisation": do not
+route django-organizations' own invitation or registration URLs beside this package, because they accept
+the same invitations with no address check. State that the pages need a user model with
+`get_full_name()` and an email address. Say that removing or leaving withdraws the person's pending
+invitations. Delete `test_the_bar_is_hidden_on_a_phone_and_the_rows_are_not` in `tests/test_demo.py`: it
+pins a project template's classes (testing standard section 1). The decision record's "Revisit if" says
+a person removed can be invited again.

@@ -787,7 +787,7 @@ for the browser session, and reading it never changes it. Whenever the chosen or
 longer theirs, or no longer active, they are back in their first remaining one.
 `CurrentOrganization` is the class behind the function. Its `get(request)` does the same, and
 its `set(request, organization)` chooses one, changing nothing for an organisation the person
-does not belong to. Subclass it to change where the choice is kept through `session_key`.
+does not belong to.
 
 ### Who may create organisations
 
@@ -890,7 +890,9 @@ the invitation, so they come back to it. With allauth the links go to `account_s
 when `is_open_for_signup` says sign-up is closed, and `account_login`. Without allauth the one
 link goes to your `LOGIN_URL`. A person who signs up from an invitation returns to the page in the
 `unconfirmed` state until they follow allauth's confirmation email, then opens the invitation again
-and accepts. django-organizations' own registration form is never routed.
+and accepts. django-organizations' own registration form is never routed. Do not route its
+own invitation or registration URLs beside this package either: they accept the same
+invitations, by the same link, with no check of the address.
 
 `InvitationBackend` decides all of this. `get_invitation(guid)` reads the link's invitation,
 `get_state(invitation, user)` returns one of `SIGNED_OUT`, `OPEN`, `UNCONFIRMED`, `OTHER_ADDRESS`,
@@ -904,8 +906,9 @@ address for the person as unconfirmed.
 
 Every member has Leave in the "more" menu beside the organisation's title. `LeaveOrganizationView`,
 routed as `account_organization_leave`, asks them to confirm, and confirming removes their
-membership, so the organisation is gone from their list and, if it was the one they were working
-in, `get_current_organization` returns their next one. The owner cannot leave: their page says to
+membership and withdrawing the invitations they sent that nobody has accepted, so the organisation
+is gone from their list and, if it was the one they were working in,
+`get_current_organization` returns their next one. The owner cannot leave: their page says to
 hand ownership to another member or delete the organisation first, with a link to each, and a
 POST from them changes nothing. Someone who does not belong gets a 404.
 
@@ -938,7 +941,8 @@ the page for an admin, finds the membership in `membership` and refuses the owne
 
 An owner or an admin chooses Remove in a member's row menu. `RemoveMemberView`, routed as
 `account_organization_member_remove`, asks them to confirm on its own page, which names the member by
-their email address, and confirming removes their membership. The owner cannot be removed and
+their email address, and confirming removes their membership and withdraws the invitations they
+sent that nobody has accepted. The owner cannot be removed and
 neither can the person themselves, who leaves instead: each is a 403, and neither row offers the
 link. A `user_pk` of someone who is not a member of this organisation is a 404. A person who was
 removed can be invited again.
@@ -1071,9 +1075,13 @@ colours, and how to check an email in a mail catcher, is in
 - A role says who runs an organisation and nothing more. An owner, an admin and a member have
   the same access to everything in your project, and what each may do with your own objects is
   yours to decide.
-- Accepting an invitation needs an address the person has confirmed. A person who signs up from
-  an invitation comes back to it, and where your site does not confirm addresses at sign-up they
-  confirm the address first and open the link again.
+- With allauth, accepting an invitation needs an address the person has confirmed. A person who
+  signs up from an invitation comes back to it, and where your site does not confirm addresses at
+  sign-up they confirm the address first and open the link again. Without allauth, the account's
+  own email is trusted as it stands, so a project without allauth that turns invitations on
+  verifies that field itself.
+- The organisation pages read a person's name from `get_full_name()` and their address from the
+  user model's email field, so the user model needs both, as Django's `AbstractUser` has.
 - An organisation whose owner's account was deleted has no owner. Its pages keep working for the
   members, and only deleting it and handing it over, which are the owner's alone, are
   unavailable. Delete it in the Django admin or your own code. An organisation with no members

@@ -45,3 +45,6 @@ issue for any of them, so there is nothing to link and nothing waiting to be bui
   account, which needs a model this package does not have.
 - A person needs to join by an address other than the one invited. Accepting is limited to a
   verified address the person holds, and a second route would reopen what that closes.
+- django-organizations adds a way to withdraw an invitation. Leaving and removing delete the
+  person's pending invitations in the organisation today, and a person removed can be invited
+  again by someone who remains. Withdrawing through the package would replace the deletion.

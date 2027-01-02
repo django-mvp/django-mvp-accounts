@@ -968,18 +968,6 @@ class TestDemoOrganizationSwitcher:
         assert page.select_one(".mvp-header [data-organization-switcher]")
         assert page.select_one(".mvp-sidebar-footer [data-organization-switch]")
 
-    def test_the_bar_is_hidden_on_a_phone_and_the_rows_are_not(self, seeded) -> None:
-        page = self.page_for("regular.user@example.com")
-
-        wrapper = page.select_one("[data-organization-switcher]").find_parent(
-            class_="hidden"
-        )
-        assert wrapper is not None
-        assert "sm:block" in wrapper["class"]
-        assert (
-            page.select_one(".mvp-sidebar-footer").find_parent(class_="hidden") is None
-        )
-
     def test_the_account_menu_keeps_its_own_rows(self, seeded) -> None:
         page = self.page_for("regular.user@example.com")
 

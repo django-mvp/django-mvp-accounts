@@ -207,6 +207,10 @@ class OrganizationMixin(LoginRequiredMixin):
             Organization.active.get_for_user(self.request.user), pk=self.kwargs["pk"]
         )
 
+    def get_organization_url(self) -> str:
+        """Return the address of the organisation's page."""
+        return reverse("account_organization", args=[self.organization.pk])
+
     def is_admin(self) -> bool:
         """Say whether the person is an admin of the organisation."""
         return bool(self.organization.is_admin(self.request.user))
@@ -345,7 +349,7 @@ class InviteView(OrganizationMixin, PageMixin, FormView):
 
     def get_success_url(self) -> str:
         """Return to the organisation's page."""
-        return reverse("account_organization", args=[self.organization.pk])
+        return self.get_organization_url()
 
     def form_valid(self, form: InviteForm) -> HttpResponse:
         """Invite the address, tell the person, and move on."""
@@ -608,9 +612,7 @@ class RemindView(OrganizationMixin, View):
         )
         InvitationBackend().remind(request, invitation)
         messages.success(request, _("The invitation was sent again."))
-        return HttpResponseRedirect(
-            reverse("account_organization", args=[self.organization.pk])
-        )
+        return HttpResponseRedirect(self.get_organization_url())
 
 
 class RenameOrganizationView(OrganizationMixin, PageMixin, UpdateView):
@@ -647,7 +649,7 @@ class RenameOrganizationView(OrganizationMixin, PageMixin, UpdateView):
 
     def get_success_url(self) -> str:
         """Return to the organisation's page."""
-        return reverse("account_organization", args=[self.organization.pk])
+        return self.get_organization_url()
 
     def form_valid(self, form: ModelForm) -> HttpResponse:
         """Rename the organisation and tell the person."""
@@ -671,10 +673,7 @@ class DeleteOrganizationView(OrganizationMixin, PageMixin, DeleteView):
         return [
             {"text": _("Account Center"), "href": reverse("account-center")},
             {"text": _("Organisations"), "href": reverse("account_organizations")},
-            {
-                "text": self.organization.name,
-                "href": reverse("account_organization", args=[self.organization.pk]),
-            },
+            {"text": self.organization.name, "href": self.get_organization_url()},
             {"text": _("Delete")},
         ]
 
@@ -717,10 +716,7 @@ class LeaveOrganizationView(OrganizationMixin, PageMixin, TemplateView):
         return [
             {"text": _("Account Center"), "href": reverse("account-center")},
             {"text": _("Organisations"), "href": reverse("account_organizations")},
-            {
-                "text": self.organization.name,
-                "href": reverse("account_organization", args=[self.organization.pk]),
-            },
+            {"text": self.organization.name, "href": self.get_organization_url()},
             {"text": _("Leave")},
         ]
 
@@ -807,9 +803,7 @@ class ChangeMemberRoleView(MemberMixin, View):
             messages.success(request, _("The role was changed."))
         else:
             messages.error(request, _("Choose admin or member."))
-        return HttpResponseRedirect(
-            reverse("account_organization", args=[self.organization.pk])
-        )
+        return HttpResponseRedirect(self.get_organization_url())
 
 
 class RemoveMemberView(MemberMixin, PageMixin, TemplateView):
@@ -839,10 +833,7 @@ class RemoveMemberView(MemberMixin, PageMixin, TemplateView):
         return [
             {"text": _("Account Center"), "href": reverse("account-center")},
             {"text": _("Organisations"), "href": reverse("account_organizations")},
-            {
-                "text": self.organization.name,
-                "href": reverse("account_organization", args=[self.organization.pk]),
-            },
+            {"text": self.organization.name, "href": self.get_organization_url()},
             {"text": _("Remove member")},
         ]
 
@@ -864,9 +855,7 @@ class RemoveMemberView(MemberMixin, PageMixin, TemplateView):
         with transaction.atomic():
             self.organization.remove_user(self.membership.user)
         messages.success(request, _("The member was removed."))
-        return HttpResponseRedirect(
-            reverse("account_organization", args=[self.organization.pk])
-        )
+        return HttpResponseRedirect(self.get_organization_url())
 
 
 class HandoverView(OrganizationMixin, PageMixin, FormView):
@@ -896,7 +885,7 @@ class HandoverView(OrganizationMixin, PageMixin, FormView):
 
     def get_success_url(self) -> str:
         """Return to the organisation's page."""
-        return reverse("account_organization", args=[self.organization.pk])
+        return self.get_organization_url()
 
     def form_valid(self, form: HandoverForm) -> HttpResponse:
         """Make the chosen member an admin and the owner, and tell the person."""

@@ -14,8 +14,9 @@ the project has not turned on.
 
 | Guide | What it covers |
 | --- | --- |
-| [Getting started](getting-started.md) | Requirements, installation, settings, URLs and how the package fits with django-mvp |
-| [Reference](reference.md) | Every setting, template tag, component, class, URL name, system check and overridable template |
+| [Getting started](tutorial/getting-started.md) | Requirements, installation, settings, URLs and how the package fits with django-mvp |
+| [How the package fits with django-mvp](topics/how-it-fits-with-django-mvp.md) | What django-mvp provides and what this package adds to it |
+| [Reference](reference/index.md) | Every setting, template tag, component, class, URL name, system check and overridable template |
 
 The repository's [README](../README.md) describes each feature in detail: the entrance layout,
 what appears in the Account Center, API tokens, two-factor authentication, sessions, social

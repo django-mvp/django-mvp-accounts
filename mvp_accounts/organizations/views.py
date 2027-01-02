@@ -42,7 +42,12 @@ from organizations.models import (
 
 from mvp_accounts.organizations.access import may_create_organizations
 from mvp_accounts.organizations.backends import InvitationBackend
-from mvp_accounts.organizations.forms import InviteForm, OrganizationForm, RoleForm
+from mvp_accounts.organizations.forms import (
+    HandoverForm,
+    InviteForm,
+    OrganizationForm,
+    RoleForm,
+)
 from mvp_accounts.utils import get_display_name
 
 
@@ -805,3 +810,44 @@ class RemoveMemberView(MemberMixin, PageMixin, TemplateView):
         return HttpResponseRedirect(
             reverse("account_organization", args=[self.organization.pk])
         )
+
+
+class HandoverView(OrganizationMixin, PageMixin, FormView):
+    """Ask the owner which other member is to own the organisation, and hand it over.
+
+    The former owner stays an admin. An organisation with no other member is
+    shown without the form, and offers deleting instead.
+    """
+
+    template_name = "mvp_accounts/organizations/handover.html"
+    form_class = HandoverForm
+    page_title = _("Hand over ownership")
+    required_role = OrganizationMixin.OWNER
+
+    def get_breadcrumbs(self) -> list[dict]:
+        """Lead back to the organisation's page."""
+        return [
+            {"text": _("Account Center"), "href": reverse("account-center")},
+            {"text": _("Organisations"), "href": reverse("account_organizations")},
+            {"text": self.organization.name, "href": self.get_success_url()},
+            {"text": _("Hand over")},
+        ]
+
+    def get_form_kwargs(self) -> dict:
+        """Give the form the organisation."""
+        return {**super().get_form_kwargs(), "organization": self.organization}
+
+    def get_success_url(self) -> str:
+        """Return to the organisation's page."""
+        return reverse("account_organization", args=[self.organization.pk])
+
+    def form_valid(self, form: HandoverForm) -> HttpResponse:
+        """Make the chosen member an admin and the owner, and tell the person."""
+        new_owner = form.cleaned_data["member"]
+        with transaction.atomic():
+            if not new_owner.is_admin:
+                new_owner.is_admin = True
+                new_owner.save(update_fields=["is_admin"])
+            self.organization.change_owner(new_owner)
+        messages.success(self.request, _("Ownership was handed over."))
+        return super().form_valid(form)

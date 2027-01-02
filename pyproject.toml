@@ -207,9 +207,9 @@ extend_exclude = ["tests/", "demo/", "docs/"]
 # and the extra names it so both arrive at versions that were tested together.
 # The mcp extra's django-mcpz is reached through its own templates and routes.
 DEP002 = ["django-mcpz", "django-mvp", "djangorestframework"]
-# flex_menu comes in through django-mvp, which builds its menus on it, so
-# django-mvp's requirement is the pin that matters.
-DEP003 = ["flex_menu"]
+# flex_menu and mvp_forms come in through django-mvp, which builds its menus and
+# forms on them, so django-mvp's requirement is the pin that matters.
+DEP003 = ["flex_menu", "mvp_forms"]
 # allauth is the host project's install, bounded in the README, and the tokens
 # pages work without it. The create page imports it only where it is installed.
 DEP004 = ["allauth"]

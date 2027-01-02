@@ -1,0 +1,34 @@
+{% extends "mvp/account/base.html" %}
+{% load i18n %}
+{% block head %}
+  {{ block.super }}
+  {% if form.has_members %}{{ form.media.css }}{% endif %}
+{% endblock head %}
+{% block extra_js %}
+  {{ block.super }}
+  {% if form.has_members %}{{ form.media.js }}{% endif %}
+{% endblock extra_js %}
+{% block account.content %}
+  <c-mvp.page>
+    <c-mvp.page.title :title="page.title" />
+    <c-card>
+      <c-card.body>
+        {% if form.has_members %}
+          <c-mvp.form method="post" action="{{ request.path }}" :form-obj="form" class="flex flex-col gap-4">
+            <p>{% trans "The person you choose becomes the owner and an admin. You stay on as an admin." %}</p>
+            <div class="flex flex-wrap items-center gap-2">
+              <c-button type="submit" variant="primary" text="{% trans "Hand over ownership" %}" />
+              <c-button href="{% url "account_organization" organization.pk %}" ghost text="{% trans "Cancel" %}" />
+            </div>
+          </c-mvp.form>
+        {% else %}
+          <p>{% trans "Nobody else belongs to this organisation yet, so there is no one to hand it to. Invite someone first, or delete the organisation." %}</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <c-button href="{% url "account_organization_delete" organization.pk %}" variant="error" text="{% trans "Delete organisation" %}" />
+            <c-button href="{% url "account_organization" organization.pk %}" ghost text="{% trans "Back" %}" />
+          </div>
+        {% endif %}
+      </c-card.body>
+    </c-card>
+  </c-mvp.page>
+{% endblock account.content %}

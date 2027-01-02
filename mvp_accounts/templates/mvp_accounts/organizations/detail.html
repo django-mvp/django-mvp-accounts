@@ -26,6 +26,11 @@
                   <span>{% trans "Rename" %}</span>
                 </c-menu.item>
               {% endif %}
+              {% if is_owner %}
+                <c-menu.item icon="user" href="{% url "account_organization_handover" organization.pk %}" only>
+                  <span>{% trans "Hand over ownership" %}</span>
+                </c-menu.item>
+              {% endif %}
               <c-menu.item icon="logout" href="{% url "account_organization_leave" organization.pk %}" only>
                 <span>{% trans "Leave" %}</span>
               </c-menu.item>

@@ -1939,3 +1939,196 @@ class TestRemoveMemberView:
             self.url_for(roles.organization, user) not in hrefs_in(as_member)
             for user in (roles.owner, roles.admin, roles.member)
         )
+
+
+class TestHandoverView:
+    def url_for(self, organization) -> str:
+        return reverse("account_organization_handover", args=[organization.pk])
+
+    def test_a_visitor_is_sent_to_sign_in(self, client, organization_roles) -> None:
+        url = self.url_for(organization_roles.organization)
+
+        response = client.get(url)
+
+        assert response.status_code == 302
+        assert response["Location"] == f"{resolve_url('account_login')}?next={url}"
+
+    @pytest.mark.parametrize("role", ["admin", "member"])
+    def test_anyone_but_the_owner_is_refused_on_get_and_post_and_nothing_changes(
+        self, client, organization_roles, role
+    ) -> None:
+        roles = organization_roles
+        person = getattr(roles, role)
+        client.force_login(person)
+        url = self.url_for(roles.organization)
+        before = organization_state(roles.organization)
+
+        got = client.get(url)
+        posted = client.post(url, {"member": str(person.pk)})
+
+        assert (got.status_code, posted.status_code) == (403, 403)
+        assert organization_state(roles.organization) == before
+
+    def test_the_page_offers_a_tom_select_of_the_other_members_and_renders_its_media(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        client.force_login(roles.owner)
+
+        response = client.get(self.url_for(roles.organization))
+
+        assert response.status_code == 200
+        assert "mvp_accounts/organizations/handover.html" in [
+            t.name for t in response.templates
+        ]
+        page = BeautifulSoup(response.content.decode(), "html.parser")
+        select = page.select_one("select[name=member][data-tom-select]")
+        assert {o["value"] for o in select.select("option[value]") if o["value"]} == {
+            str(roles.admin.pk),
+            str(roles.member.pk),
+        }
+        assert page.select("script[src*='tomselect.js']")
+        assert page.select("link[href*='tomselect.css']")
+        assert not page.select("input[type=radio]")
+
+    def test_getting_the_page_changes_nothing(self, client, organization_roles) -> None:
+        roles = organization_roles
+        client.force_login(roles.owner)
+        before = organization_state(roles.organization)
+
+        client.get(self.url_for(roles.organization))
+
+        assert organization_state(roles.organization) == before
+
+    @pytest.mark.parametrize("chosen", ["member", "admin"])
+    def test_choosing_a_member_makes_them_owner_and_the_former_owner_stays_admin(
+        self, client, organization_roles, chosen
+    ) -> None:
+        roles = organization_roles
+        person = getattr(roles, chosen)
+        client.force_login(roles.owner)
+
+        response = client.post(
+            self.url_for(roles.organization), {"member": str(person.pk)}
+        )
+
+        assert response.status_code == 302
+        assert response["Location"] == reverse(
+            "account_organization", args=[roles.organization.pk]
+        )
+        assert [m.level for m in get_messages(response.wsgi_request)] == [
+            messages.SUCCESS
+        ]
+        organization = Organization.objects.get(pk=roles.organization.pk)
+        assert organization.is_owner(person)
+        assert not organization.is_owner(roles.owner)
+        assert membership_of(person, organization).is_admin
+        assert membership_of(roles.owner, organization).is_admin
+        assert OrganizationOwner.objects.filter(organization=organization).count() == 1
+
+    def test_the_former_owner_is_no_longer_offered_or_allowed_the_owners_pages(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        client.force_login(roles.owner)
+        client.post(self.url_for(roles.organization), {"member": str(roles.member.pk)})
+        detail = reverse("account_organization", args=[roles.organization.pk])
+
+        menu = menu_hrefs(client.get(detail))
+
+        assert self.url_for(roles.organization) not in menu
+        assert (
+            reverse("account_organization_delete", args=[roles.organization.pk])
+            not in menu
+        )
+        assert client.get(self.url_for(roles.organization)).status_code == 403
+
+    def test_the_former_owner_may_leave_once_they_have_handed_over(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        client.force_login(roles.owner)
+        client.post(self.url_for(roles.organization), {"member": str(roles.member.pk)})
+
+        client.force_login(roles.owner)
+        left = client.post(
+            reverse("account_organization_leave", args=[roles.organization.pk])
+        )
+
+        assert left.status_code == 302
+        assert not Organization.active.get_for_user(roles.owner).exists()
+
+    @pytest.mark.parametrize("which", ["outsider", "owner", "nothing", "garbage"])
+    def test_a_value_that_is_not_another_member_is_refused_and_nothing_changes(
+        self, client, organization_roles, which
+    ) -> None:
+        roles = organization_roles
+        outsider = UserFactory()
+        OrganizationFactory().add_user(outsider)
+        value = {
+            "outsider": str(outsider.pk),
+            "owner": str(roles.owner.pk),
+            "nothing": "",
+            "garbage": "nonsense",
+        }[which]
+        client.force_login(roles.owner)
+        before = organization_state(roles.organization)
+
+        response = client.post(self.url_for(roles.organization), {"member": value})
+
+        assert response.status_code == 200
+        assert response.context["form"].has_error("member")
+        assert organization_state(roles.organization) == before
+        assert roles.organization.is_owner(roles.owner)
+
+    def test_an_organisation_with_no_other_member_shows_no_form_and_offers_deleting(
+        self, client, db
+    ) -> None:
+        organization = OrganizationFactory()
+        owner = organization.owner.organization_user.user
+        client.force_login(owner)
+        before = organization_state(organization)
+
+        got = client.get(self.url_for(organization))
+        posted = client.post(self.url_for(organization), {"member": str(owner.pk)})
+
+        for response in (got, posted):
+            assert response.status_code == 200
+            page = BeautifulSoup(response.content.decode(), "html.parser")
+            assert not page.select("select, form[method=post] [name=member]")
+            assert reverse("account_organization_delete", args=[organization.pk]) in (
+                hrefs_in(response)
+            )
+        assert organization_state(organization) == before
+
+    def test_the_menu_offers_handing_over_to_the_owner_between_renaming_and_leaving(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        detail = reverse("account_organization", args=[roles.organization.pk])
+        pk = roles.organization.pk
+
+        client.force_login(roles.owner)
+        as_owner = menu_hrefs(client.get(detail))
+        client.force_login(roles.admin)
+        as_admin = menu_hrefs(client.get(detail))
+
+        assert as_owner == [
+            reverse("account_organization_rename", args=[pk]),
+            self.url_for(roles.organization),
+            reverse("account_organization_leave", args=[pk]),
+            reverse("account_organization_delete", args=[pk]),
+        ]
+        assert self.url_for(roles.organization) not in as_admin
+
+    def test_the_owners_leave_page_links_to_handing_over(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        client.force_login(roles.owner)
+
+        response = client.get(
+            reverse("account_organization_leave", args=[roles.organization.pk])
+        )
+
+        assert self.url_for(roles.organization) in hrefs_in(response)

@@ -325,3 +325,39 @@ owner cannot restore, while removing oneself here would skip the leave page.
 **Revisit if:** the leave page gains a choice that removing cannot offer.
 
 **ADR:** none - this applies the plan's rule on who may do what.
+
+## D36 — The hand-over choice is a plain choice field over the members, not a model choice field
+
+**Decision:** `HandoverForm.member` is a `ChoiceField` whose values are the other members' user
+primary keys, listed by display name and then by membership key, and its cleaned value is the
+member's `OrganizationUser`. The list shows the email address in brackets beside a name that is not
+the address. The new owner is made an admin first, in the same transaction as `change_owner`, so
+the former owner stays an admin without being touched. The owner's leave page links to the
+hand-over page in every case, and the hand-over page offers deleting when nobody else belongs.
+
+**Why:** the members are ordered by a name the user model may not store as fields, so the order
+is worked out in Python as the members list does (D28), which a model choice field's queryset
+cannot do. One person of the same name as another would otherwise be indistinguishable in the list,
+which is what the address in brackets is for. Linking the leave page to hand-over without asking
+whether anyone else belongs keeps that page's text true for both cases and puts the empty case
+in one place.
+
+**Revisit if:** an organisation grows large enough that the whole member list should be searched on
+the server rather than drawn as options.
+
+**ADR:** none - this applies the plan's ruling that hand-over is a searchable select.
+
+## D37 — `mvp_forms` is a transitive dependency, declared like `flex_menu`
+
+**Decision:** The hand-over form imports `TomSelect` from `mvp_forms.widgets`, and the dependency
+check's list of accepted transitive imports (`DEP003` in `pyproject.toml`) gains `mvp_forms`
+beside `flex_menu`. No dependency is added.
+
+**Why:** django-mvp requires django-mvp-forms and draws every form on it, so the range of django-mvp
+this package already pins decides which version of the widget arrives, the same reason `flex_menu`
+is accepted. A second pin on a package nothing else here names would have to move with django-mvp's.
+
+**Revisit if:** the package imports more of `mvp_forms` than the widgets, or django-mvp stops
+requiring it.
+
+**ADR:** none - this follows the existing handling of `flex_menu`.

@@ -904,7 +904,7 @@ Every member has Leave in the "more" menu beside the organisation's title. `Leav
 routed as `account_organization_leave`, asks them to confirm, and confirming removes their
 membership, so the organisation is gone from their list and, if it was the one they were working
 in, `get_current_organization` returns their next one. The owner cannot leave: their page says to
-hand ownership to another member or delete the organisation first, with a link to delete, and a
+hand ownership to another member or delete the organisation first, with a link to each, and a
 POST from them changes nothing. Someone who does not belong gets a 404.
 
 ### Rename or delete an organisation
@@ -940,6 +940,16 @@ their email address, and confirming removes their membership. The owner cannot b
 neither can the person themselves, who leaves instead: each is a 403, and neither row offers the
 link. A `user_pk` of someone who is not a member of this organisation is a 404. A person who was
 removed can be invited again.
+
+### Hand over ownership
+
+The owner chooses Hand over ownership in the "more" menu, between Rename and Leave, or on their own
+leave page. `HandoverView`, routed as `account_organization_handover`, shows a searchable select
+of the other members, by name, from `HandoverForm`, whose `media` the page renders. Choosing one and
+confirming makes that member the owner and an admin, in one transaction, and the former owner stays
+on as an admin. A value that is not another member of this organisation is refused on the field and
+nothing changes. An organisation with nobody else in it shows the page without the form and offers
+deleting. An admin or a member gets a 403 on the page and the POST, and is offered no link to it.
 
 ## Emails
 

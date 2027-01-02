@@ -6,6 +6,7 @@ from mvp_accounts.organizations.views import (
     ChangeMemberRoleView,
     CreateOrganizationView,
     DeleteOrganizationView,
+    HandoverView,
     InvitationView,
     InviteView,
     LeaveOrganizationView,
@@ -52,6 +53,11 @@ urlpatterns = [
         "<int:pk>/leave/",
         LeaveOrganizationView.as_view(),
         name="account_organization_leave",
+    ),
+    path(
+        "<int:pk>/handover/",
+        HandoverView.as_view(),
+        name="account_organization_handover",
     ),
     path(
         "<int:pk>/delete/",

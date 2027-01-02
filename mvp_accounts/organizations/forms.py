@@ -5,12 +5,16 @@ module, which is why it may import django-organizations.
 """
 
 import unicodedata
+from typing import cast
 
 from django import forms
 from django.apps import apps
 from django.utils.translation import gettext_lazy as _
-from organizations.models import Organization
+from mvp_forms.widgets import TomSelect
+from organizations.models import Organization, OrganizationOwner, OrganizationUser
 from organizations.utils import create_organization
+
+from mvp_accounts.utils import get_display_name
 
 
 class OrganizationForm(forms.ModelForm):
@@ -132,3 +136,73 @@ class RoleForm(forms.Form):
         label=_("Role"),
         choices=[(ADMIN, _("Admin")), (MEMBER, _("Member"))],
     )
+
+
+class HandoverForm(forms.Form):
+    """Ask which other member is to become the organisation's owner.
+
+    The choices are the organisation's members but the owner, by name, and a
+    value that is not one of them is refused. The chosen value is the person's
+    primary key, and the cleaned value is their membership.
+
+    Args:
+        organization: The organisation whose ownership is handed over.
+
+    Attributes:
+        organization: The organisation whose ownership is handed over.
+        has_members: Whether the organisation has a member to hand it to.
+    """
+
+    member = forms.ChoiceField(
+        label=_("New owner"),
+        widget=TomSelect(placeholder=_("Search the members")),
+    )
+
+    def __init__(self, *args, organization: Organization, **kwargs):
+        """Offer the organisation's other members, by name."""
+        super().__init__(*args, **kwargs)
+        self.organization = organization
+        self.members = {
+            str(membership.user_id): membership
+            for membership in sorted(
+                OrganizationUser.objects.filter(organization=organization)
+                .exclude(
+                    pk__in=OrganizationOwner.objects.filter(
+                        organization=organization
+                    ).values("organization_user")
+                )
+                .select_related("user"),
+                key=lambda m: (get_display_name(m.user).casefold(), m.pk),
+            )
+        }
+        cast("forms.ChoiceField", self.fields["member"]).choices = [
+            ("", ""),
+            *((value, self.label_of(m)) for value, m in self.members.items()),
+        ]
+
+    @property
+    def has_members(self) -> bool:
+        """Say whether there is a member to hand the organisation to."""
+        return bool(self.members)
+
+    @staticmethod
+    def label_of(membership: OrganizationUser) -> str:
+        """Name a member in the list: their name, with their address when it differs.
+
+        Args:
+            membership: The member.
+
+        Returns:
+            The name, and the email address in brackets when the person has a name.
+        """
+        name = get_display_name(membership.user)
+        email = membership.user.email
+        return name if name == email else f"{name} ({email})"
+
+    def clean_member(self) -> OrganizationUser:
+        """Return the chosen member's membership.
+
+        Returns:
+            The membership of the chosen person in this organisation.
+        """
+        return self.members[self.cleaned_data["member"]]

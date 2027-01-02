@@ -457,3 +457,11 @@ lists, or the sidebar footer a slot for extra rows.
 component and the account menu rows, so the list names them.
 
 **ADR:** none - a test follows the components FR-014 adds.
+
+## D41 — The bar switcher's button is as wide as the stylesheet allows
+
+The button took a width class the packaged stylesheet does not emit, so it did nothing. It takes
+`max-w-xs`, which the stylesheet emits, so a long organisation name is cut short with an ellipsis
+instead of widening the navigation bar.
+
+**ADR:** none - a class the stylesheet emits.

@@ -1,12 +1,13 @@
 """The mirror of ``mvp_accounts/organizations/backends.py``."""
 
+import uuid
 from email.utils import parseaddr
 
 import pytest
 from bs4 import BeautifulSoup
 from django.apps import apps
 from django.contrib.auth.models import AnonymousUser
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 from django.urls import reverse
 from organizations.models import OrganizationInvitation
 
@@ -425,6 +426,19 @@ class TestInvitationBackendGetState:
 
         assert states == {backend.UNUSABLE}
 
+    def test_an_organisation_with_nobody_left_is_unusable(
+        self, backend, organization_roles
+    ) -> None:
+        roles = organization_roles
+        invitation = InvitationFactory(
+            organization=roles.organization, invitee_identifier="invited@example.com"
+        )
+        roles.organization.organization_users.all().delete()
+
+        state = backend.get_state(invitation, holder_of("invited@example.com"))
+
+        assert state == backend.UNUSABLE
+
 
 class TestInvitationBackendHoldsAddress:
     def test_allauth_counts_only_a_confirmed_address_in_any_case(
@@ -523,3 +537,28 @@ class TestInvitationBackendAccept:
         invitation.refresh_from_db()
         assert result == backend.MEMBER
         assert invitation.invitee is None
+
+    def test_a_link_that_names_nothing_is_unusable(self, backend, db) -> None:
+        result = backend.accept(uuid.uuid4(), holder_of("invited@example.com"))
+
+        assert result == backend.UNUSABLE
+
+    def test_it_accepts_where_the_database_cannot_lock_one_table_or_limit_a_lock(
+        self, backend, organization_roles, monkeypatch
+    ) -> None:
+        roles = organization_roles
+        invitee = holder_of("invited@example.com")
+        invitation = InvitationFactory(
+            organization=roles.organization, invitee_identifier="invited@example.com"
+        )
+        features = connection.features
+        monkeypatch.setattr(features, "has_select_for_update", True)
+        monkeypatch.setattr(features, "has_select_for_update_of", False)
+        monkeypatch.setattr(features, "supports_select_for_update_with_limit", False)
+        monkeypatch.setattr(
+            connection.ops, "for_update_sql", lambda *args, **kwargs: "", raising=False
+        )
+
+        result = backend.accept(invitation.guid, invitee)
+
+        assert result == backend.JOINED

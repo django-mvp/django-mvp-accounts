@@ -1707,6 +1707,7 @@ WITHOUT_ALLAUTH_SIGNED_OUT = textwrap.dedent(
     call_command("migrate", verbosity=0)
     user = get_user_model().objects.create_user("person", password="password")
     organization = Organization.objects.create(name="Wide Guild")
+    organization.add_user(user)
     invitation = OrganizationInvitation.objects.create(
         organization=organization, invited_by=user, invitee_identifier="a@example.com"
     )

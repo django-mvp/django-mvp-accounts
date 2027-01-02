@@ -7,7 +7,7 @@ module, which is why it may import django-organizations.
 from django.apps import apps
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 from django.http import HttpRequest
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -241,14 +241,15 @@ class InvitationBackend(ModelInvitation):
             user: The person opening it, or a visitor who is not signed in.
 
         Returns:
-            ``UNUSABLE`` when it is accepted, its organisation is not active or it
-            does not exist, otherwise ``SIGNED_OUT``, ``MEMBER``, ``OPEN``,
+            ``UNUSABLE`` when it is accepted, its organisation is not active or has
+            no members left, or it does not exist, otherwise ``SIGNED_OUT``, ``MEMBER``, ``OPEN``,
             ``UNCONFIRMED`` or ``OTHER_ADDRESS``.
         """
         if (
             invitation is None
             or invitation.invitee_id is not None
             or not invitation.organization.is_active
+            or not invitation.organization.users.exists()
         ):
             return self.UNUSABLE
         if user is None or not user.is_authenticated:
@@ -265,8 +266,9 @@ class InvitationBackend(ModelInvitation):
         """Make the person a member if they may accept the invitation.
 
         The state is read again inside a transaction that locks the invitation,
-        so two requests cannot both accept it. A person who becomes a member
-        in between is read as already one.
+        so two requests cannot both accept it. On a database that cannot lock
+        one table of a join, the organisation's row is locked with it. A person
+        who becomes a member in between is read as already one.
 
         Args:
             guid: The link's identifier.
@@ -278,12 +280,18 @@ class InvitationBackend(ModelInvitation):
         """
         try:
             with transaction.atomic():
-                invitation = (
-                    self.invitation_model.objects.select_for_update(of=("self",))
-                    .select_related("organization")
-                    .filter(guid=str(guid))
-                    .first()
-                )
+                try:
+                    invitation = (
+                        self.invitation_model.objects.select_for_update(
+                            of=("self",)
+                            if connection.features.has_select_for_update_of
+                            else ()
+                        )
+                        .select_related("organization")
+                        .get(guid=str(guid))
+                    )
+                except self.invitation_model.DoesNotExist:
+                    invitation = None
                 state = self.get_state(invitation, user)
                 if state != self.OPEN or invitation is None:
                     return state

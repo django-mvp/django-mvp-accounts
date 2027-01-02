@@ -1076,7 +1076,8 @@ colours, and how to check an email in a mail catcher, is in
   confirm the address first and open the link again.
 - An organisation whose owner's account was deleted has no owner. Its pages keep working for the
   members, and only deleting it and handing it over, which are the owner's alone, are
-  unavailable. Delete it in the Django admin or your own code.
+  unavailable. Delete it in the Django admin or your own code. An organisation with no members
+  left cannot be joined: its invitations can no longer be used.
 - The package does not rate-limit the invite and remind routes. Inviting any address is the
   feature, and a reminder sends the email again. Limit them in your project if they are exposed to
   people you do not trust.

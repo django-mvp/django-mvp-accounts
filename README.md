@@ -67,7 +67,7 @@ which will be retired once everything it provides is available here.
 
 - Python 3.12 or later.
 - Django 5.2, 6.0 or 6.1.
-- [django-mvp](https://github.com/django-mvp/django-mvp) 0.34.0 or later.
+- [django-mvp](https://github.com/django-mvp/django-mvp) 0.54 (`>=0.54.0,<0.55`).
 
 ## Installation
 
@@ -753,20 +753,14 @@ colours, and how to check an email in a mail catcher, is in
 
 ## Quickstart
 
-<!--
-  The smallest complete example: what goes in the view, what goes in the
-  template, and what appears on the page. Real code that runs, not a sketch.
-  If the example needs three files, show three files.
--->
+Install the package and django-allauth, list `mvp_accounts` ahead of `allauth` and `mvp` in
+`INSTALLED_APPS`, include allauth's URLs and open `/accounts/login/`. The steps are under
+[Installation](#installation) and in [Getting started](docs/getting-started.md).
 
 ## Public surface
 
-<!--
-  Everything a host project can touch: components and their attributes,
-  settings, template tags, models, views. Being able to list it exhaustively is
-  a feature of a package this size, and the list is what makes an addition to
-  it a deliberate decision rather than a side effect.
--->
+Every setting, template tag, component, class, URL name, system check and overridable template is
+listed in the [reference](docs/reference.md).
 
 ## Contributing
 

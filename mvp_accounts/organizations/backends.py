@@ -94,9 +94,33 @@ class InvitationBackend(ModelInvitation):
                     invited_by=sender,
                     invitee_identifier=address,
                 )
-            message = self.build_message(request, invitation, sender)
-            transaction.on_commit(message.send)
+            self.queue_email(request, invitation, sender)
         return invitation
+
+    def remind(self, request: HttpRequest, invitation: OrganizationInvitation) -> None:
+        """Send a pending invitation's email again, and change nothing else.
+
+        The email names the person who invited, as the first one did, and is sent
+        once the surrounding write commits.
+
+        Args:
+            request: The request, which gives the invitation's absolute link.
+            invitation: The pending invitation to send again.
+        """
+        with transaction.atomic():
+            self.queue_email(request, invitation, invitation.invited_by)
+
+    def queue_email(
+        self, request: HttpRequest, invitation: OrganizationInvitation, sender
+    ) -> None:
+        """Prepare the invitation email now and send it when the write commits.
+
+        Args:
+            request: The request, which gives the absolute link.
+            invitation: The invitation to send.
+            sender: The person the email names as inviting.
+        """
+        transaction.on_commit(self.build_message(request, invitation, sender).send)
 
     def build_message(
         self, request: HttpRequest, invitation: OrganizationInvitation, sender

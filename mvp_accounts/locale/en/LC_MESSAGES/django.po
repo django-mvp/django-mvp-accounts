@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 18:59-0600\n"
+"POT-Creation-Date: 2027-01-01 19:04-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -367,7 +367,7 @@ msgstr ""
 msgid "API tokens"
 msgstr ""
 
-#: organizations/backends.py:121
+#: organizations/backends.py:145
 #, python-format
 msgid "%(inviter)s invited you to join %(organization)s"
 msgstr ""
@@ -419,6 +419,10 @@ msgstr ""
 
 #: organizations/views.py:327
 msgid "The invitation was sent."
+msgstr ""
+
+#: organizations/views.py:361
+msgid "The invitation was sent again."
 msgstr ""
 
 #: templates/account/email/account_already_exists_message.html:3
@@ -850,6 +854,15 @@ msgstr ""
 #: templates/mvp_accounts/organizations/detail.html:59
 #, python-format
 msgid "Invited by %(name)s"
+msgstr ""
+
+#: templates/mvp_accounts/organizations/detail.html:65
+#, python-format
+msgid "Remind %(address)s"
+msgstr ""
+
+#: templates/mvp_accounts/organizations/detail.html:70
+msgid "Remind"
 msgstr ""
 
 #: templates/mvp_accounts/organizations/invite.html:10

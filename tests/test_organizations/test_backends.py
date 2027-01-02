@@ -8,7 +8,7 @@ from django.urls import reverse
 from organizations.models import OrganizationInvitation
 
 from mvp_accounts.organizations.backends import InvitationBackend
-from tests.factories import OrganizationFactory
+from tests.factories import InvitationFactory, OrganizationFactory
 
 LAYOUT = 'class="mvp-email-card'
 
@@ -246,3 +246,34 @@ class TestInvitationBackendInvite:
 
     def test_it_serves_no_urls(self, backend) -> None:
         assert backend.get_urls() == []
+
+
+class TestInvitationBackendRemind:
+    def test_it_sends_the_invitation_email_again_on_commit_and_changes_nothing(
+        self,
+        backend,
+        request_for,
+        organization_roles,
+        mailoutbox,
+        django_capture_on_commit_callbacks,
+    ) -> None:
+        roles = organization_roles
+        invitation = InvitationFactory(
+            organization=roles.organization, invited_by=roles.owner
+        )
+        before = list(OrganizationInvitation.objects.values())
+        request = request_for(roles.admin)
+
+        with django_capture_on_commit_callbacks() as callbacks:
+            backend.remind(request, invitation)
+        assert mailoutbox == []
+        for callback in callbacks:
+            callback()
+
+        link = request.build_absolute_uri(
+            reverse("account_organization_invitation", args=[invitation.guid])
+        )
+        [message] = mailoutbox
+        assert message.to == [invitation.invitee_identifier]
+        assert link in message.body
+        assert list(OrganizationInvitation.objects.values()) == before

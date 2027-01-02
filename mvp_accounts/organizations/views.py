@@ -18,7 +18,7 @@ from django.db.models import (
     Value,
     When,
 )
-from django.http import Http404, HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils.decorators import method_decorator
@@ -338,3 +338,27 @@ class InvitationView(View):
             Http404: Always.
         """
         raise Http404
+
+
+class RemindView(OrganizationMixin, View):
+    """Send a pending invitation's email again."""
+
+    http_method_names = ["post", "options"]
+    required_role = OrganizationMixin.ADMIN
+
+    def post(self, request, *args, **kwargs) -> HttpResponse:
+        """Send the email again, tell the person, and return to the organisation.
+
+        Raises:
+            Http404: The invitation is not one of this organisation's pending
+                invitations.
+        """
+        invitation = get_object_or_404(
+            self.organization.organization_invites.filter(invitee__isnull=True),
+            pk=self.kwargs["invitation_pk"],
+        )
+        InvitationBackend().remind(request, invitation)
+        messages.success(request, _("The invitation was sent again."))
+        return HttpResponseRedirect(
+            reverse("account_organization", args=[self.organization.pk])
+        )

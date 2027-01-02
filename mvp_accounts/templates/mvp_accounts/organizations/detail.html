@@ -61,6 +61,14 @@
                       {% endblocktrans %}
                     </div>
                   </div>
+                  <c-mvp.form method="post" action="{% url "account_organization_remind" organization.pk invitation.pk %}">
+                    {% blocktrans asvar remind_label with address=invitation.invitee_identifier %}Remind {{ address }}{% endblocktrans %}
+                    <c-button type="submit"
+                              size="sm"
+                              outline
+                              aria-label="{{ remind_label }}"
+                              text="{% trans "Remind" %}" />
+                  </c-mvp.form>
                 </c-list.row>
               {% endfor %}
             </c-list>

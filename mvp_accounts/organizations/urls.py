@@ -8,6 +8,7 @@ from mvp_accounts.organizations.views import (
     InviteView,
     OrganizationsView,
     OrganizationView,
+    RemindView,
 )
 
 urlpatterns = [
@@ -22,4 +23,9 @@ urlpatterns = [
     ),
     path("<int:pk>/", OrganizationView.as_view(), name="account_organization"),
     path("<int:pk>/invite/", InviteView.as_view(), name="account_organization_invite"),
+    path(
+        "<int:pk>/invitations/<int:invitation_pk>/remind/",
+        RemindView.as_view(),
+        name="account_organization_remind",
+    ),
 ]

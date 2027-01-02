@@ -654,3 +654,121 @@ class TestInviteView:
 
         assert self.url_for(roles.organization) in as_admin
         assert self.url_for(roles.organization) not in as_member
+
+
+class TestRemindView:
+    def url_for(self, invitation) -> str:
+        return reverse(
+            "account_organization_remind",
+            args=[invitation.organization_id, invitation.pk],
+        )
+
+    @pytest.mark.parametrize("role", ["owner", "admin"])
+    def test_an_owner_and_an_admin_send_the_email_again_and_change_nothing(
+        self,
+        client,
+        organization_roles,
+        mailoutbox,
+        django_capture_on_commit_callbacks,
+        role,
+    ) -> None:
+        roles = organization_roles
+        invitation = InvitationFactory(
+            organization=roles.organization, invited_by=roles.owner
+        )
+        before = list(OrganizationInvitation.objects.values())
+        client.force_login(getattr(roles, role))
+
+        with django_capture_on_commit_callbacks(execute=True):
+            response = client.post(self.url_for(invitation))
+
+        [message] = mailoutbox
+        assert message.to == [invitation.invitee_identifier]
+        assert str(invitation.guid) in message.body
+        assert list(OrganizationInvitation.objects.values()) == before
+        assert response.status_code == 302
+        assert response["Location"] == reverse(
+            "account_organization", args=[roles.organization.pk]
+        )
+        levels = [message.level for message in get_messages(response.wsgi_request)]
+        assert levels == [messages.SUCCESS]
+
+    def test_a_member_who_is_not_an_admin_is_refused_and_nothing_is_sent(
+        self, client, organization_roles, mailoutbox, django_capture_on_commit_callbacks
+    ) -> None:
+        roles = organization_roles
+        invitation = InvitationFactory(organization=roles.organization)
+        client.force_login(roles.member)
+
+        with django_capture_on_commit_callbacks(execute=True):
+            response = client.post(self.url_for(invitation))
+
+        assert response.status_code == 403
+        assert mailoutbox == []
+
+    def test_a_visitor_is_sent_to_sign_in(self, client, organization_roles) -> None:
+        invitation = InvitationFactory(organization=organization_roles.organization)
+
+        response = client.post(self.url_for(invitation))
+
+        assert response.status_code == 302
+        assert response["Location"].startswith(resolve_url("account_login"))
+
+    def test_only_a_post_is_answered(self, client, organization_roles) -> None:
+        invitation = InvitationFactory(organization=organization_roles.organization)
+        client.force_login(organization_roles.admin)
+
+        response = client.get(self.url_for(invitation))
+
+        assert response.status_code == 405
+
+    def test_an_accepted_invitation_is_not_found_and_nothing_is_sent(
+        self, client, organization_roles, mailoutbox, django_capture_on_commit_callbacks
+    ) -> None:
+        roles = organization_roles
+        accepted = InvitationFactory(
+            organization=roles.organization, invitee=UserFactory()
+        )
+        client.force_login(roles.admin)
+
+        with django_capture_on_commit_callbacks(execute=True):
+            response = client.post(self.url_for(accepted))
+
+        assert response.status_code == 404
+        assert mailoutbox == []
+
+    def test_an_invitation_of_another_organisation_is_not_found(
+        self, client, organization_roles, mailoutbox, django_capture_on_commit_callbacks
+    ) -> None:
+        roles = organization_roles
+        elsewhere = InvitationFactory()
+        client.force_login(roles.admin)
+        url = reverse(
+            "account_organization_remind", args=[roles.organization.pk, elsewhere.pk]
+        )
+
+        with django_capture_on_commit_callbacks(execute=True):
+            response = client.post(url)
+
+        assert response.status_code == 404
+        assert mailoutbox == []
+
+    def test_each_pending_row_carries_the_reminder_for_an_admin(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        invitations = [
+            InvitationFactory(organization=roles.organization) for _ in range(2)
+        ]
+        client.force_login(roles.admin)
+
+        response = client.get(
+            reverse("account_organization", args=[roles.organization.pk])
+        )
+
+        page = BeautifulSoup(response.content.decode(), "html.parser")
+        forms = {
+            row["data-invitation"]: [f["action"] for f in row.select("form[method]")]
+            for row in page.select("[data-invitation]")
+        }
+        assert forms == {str(i.pk): [self.url_for(i)] for i in invitations}

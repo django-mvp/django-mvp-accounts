@@ -20,6 +20,13 @@ so that account has no API tokens entry or card and is refused at the page.
 A reviewer opening this project should not have to invent a login or read the
 code to find out what exists.
 
+Organisations, when django-organizations is installed: Greenfield School is
+owned by staff.user, with super.user as an admin, regular.user as a member and two
+pending invitations whose links never change. regular.user also owns a chess
+club, so it belongs to two. social.user belongs to none. student.user, at the
+students' domain, belongs to none either and may not create one
+(MVP_ACCOUNTS_ORGANIZATION_CREATE_ACCESS).
+
 Safe to run repeatedly, and refuses to run at all unless DEBUG is on — these
 are known passwords, and the only thing standing between them and a deployed
 site is that this command will not execute there.
@@ -27,6 +34,7 @@ site is that this command will not execute there.
 
 from datetime import timedelta
 from importlib import import_module
+from uuid import UUID
 
 from allauth.account.models import EmailAddress
 from allauth.mfa.models import Authenticator
@@ -34,6 +42,7 @@ from allauth.mfa.recovery_codes.internal.auth import RecoveryCodes
 from allauth.mfa.totp.internal.auth import TOTP
 from allauth.socialaccount.models import SocialAccount
 from allauth.usersessions.models import UserSession
+from django.apps import apps
 from django.conf import settings
 from django.contrib.auth import (
     BACKEND_SESSION_KEY,
@@ -79,6 +88,16 @@ OTHER_BROWSERS = [
 # staff.user's API tokens: how many days ago each was created, and how many days
 # until it expires. None never expires, and a negative number has expired.
 STAFF_TOKENS = [(40, None), (6, 84), (0, 30), (45, -15)]
+
+STUDENT_EMAIL = "student.user@students.example.com"
+
+GREENFIELD = "Greenfield School"
+CHESS_CLUB = "Riverside Chess Club"
+# Fixed, so an invitation's link is the same after every run.
+GREENFIELD_INVITATIONS = [
+    (UUID("6f1c2a52-0d0e-4c6f-9a55-3b1f7a0c1001"), "new.teacher@example.com"),
+    (UUID("6f1c2a52-0d0e-4c6f-9a55-3b1f7a0c1002"), "parent.helper@example.com"),
+]
 
 ACCOUNTS = [
     ("regular.user@example.com", {"is_staff": False, "is_superuser": False}),
@@ -126,6 +145,8 @@ class Command(BaseCommand):
         self.seed_states(user_model, username_field)
         self.seed_two_factor_user(user_model, username_field)
         self.seed_tokens(user_model, username_field)
+        if apps.is_installed("organizations"):
+            self.seed_organizations(user_model, username_field)
 
         bypass = settings.MFA_TOTP_INSECURE_BYPASS_CODE
         second_factor = (
@@ -146,8 +167,21 @@ class Command(BaseCommand):
                 "staff.user@example.com holds three API tokens, one with no expiry, "
                 "and one that has expired; super.user@example.com holds as many as "
                 "the demo's limit; regular.user@example.com may not hold tokens, "
-                "because the demo lets in staff only."
+                "because the demo lets in staff only." + self.organizations_note()
             )
+        )
+
+    @staticmethod
+    def organizations_note() -> str:
+        """Say who belongs where, when the demo has organisations."""
+        if not apps.is_installed("organizations"):
+            return ""
+        return (
+            f" {GREENFIELD} is owned by staff.user@example.com, with "
+            "super.user@example.com as an admin and regular.user@example.com as a "
+            "member, and holds two pending invitations. regular.user@example.com "
+            f"also owns {CHESS_CLUB}. social.user@example.com belongs to none, and "
+            f"{STUDENT_EMAIL} belongs to none and may not create one."
         )
 
     def seed_states(self, user_model, username_field):
@@ -283,3 +317,59 @@ class Command(BaseCommand):
         ).exists():
             RecoveryCodes.activate(user)
         self.stdout.write(f"  {'created' if created else 'updated'}  {MFA_EMAIL}")
+
+    def seed_organizations(self, user_model, username_field):
+        """Create the organisations, their people and the pending invitations.
+
+        Each organisation is found by name, and each person and invitation by
+        what names them, so a second run finds what the first made. The student's
+        address is left unconfirmed, which the demo's optional verification lets
+        sign in all the same.
+        """
+        from organizations.models import OrganizationInvitation
+        from organizations.utils import create_organization
+
+        regular, staff, admin = (
+            user_model.objects.get(**{username_field: email}) for email, _ in ACCOUNTS
+        )
+        student, created = user_model.objects.get_or_create(
+            **{username_field: STUDENT_EMAIL}, defaults={"email": STUDENT_EMAIL}
+        )
+        student.set_password(PASSWORD)
+        student.save()
+        EmailAddress.objects.update_or_create(
+            user=student,
+            email=STUDENT_EMAIL,
+            defaults={"verified": False, "primary": True},
+        )
+        self.stdout.write(f"  {'created' if created else 'updated'}  {STUDENT_EMAIL}")
+
+        greenfield = self.organization_named(GREENFIELD, staff, create_organization)
+        self.add_person(greenfield, admin, is_admin=True)
+        self.add_person(greenfield, regular, is_admin=False)
+        for guid, address in GREENFIELD_INVITATIONS:
+            OrganizationInvitation.objects.get_or_create(
+                guid=guid,
+                defaults={
+                    "organization": greenfield,
+                    "invited_by": staff,
+                    "invitee_identifier": address,
+                },
+            )
+        self.organization_named(CHESS_CLUB, regular, create_organization)
+
+    @staticmethod
+    def organization_named(name, owner, create_organization):
+        """Return the organisation called ``name``, made with ``owner`` if absent."""
+        from organizations.models import Organization
+
+        organization = Organization.objects.filter(name=name).first()
+        if organization is None:
+            organization = create_organization(owner, name)
+        return organization
+
+    @staticmethod
+    def add_person(organization, user, is_admin):
+        """Add ``user`` to ``organization`` unless they already belong to it."""
+        if not organization.is_member(user):
+            organization.add_user(user, is_admin=is_admin)

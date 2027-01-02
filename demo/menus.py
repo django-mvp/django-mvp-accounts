@@ -17,5 +17,10 @@ AppMenu.extend(
             view_name="outbox",
             extra_context={"label": "Outbox", "icon": "email"},
         ),
+        MenuItem(
+            name="working_in",
+            view_name="working_in",
+            extra_context={"label": "Working in", "icon": "people"},
+        ),
     ]
 )

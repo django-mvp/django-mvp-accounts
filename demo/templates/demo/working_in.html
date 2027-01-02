@@ -1,0 +1,14 @@
+{% extends "page_view.html" %}
+{% comment %}
+  The demo's "Working in" page: what get_current_organization answers for the
+  request, which a view of the project calls to scope what it shows.
+{% endcomment %}
+{% block page.content %}
+  <c-mvp.section title="Working in" icon="people">
+    {% if organization %}
+      <c-mvp.text data-current-organization="{{ organization.pk }}">{{ organization.name }}</c-mvp.text>
+    {% else %}
+      <c-mvp.text data-current-organization="">No organisation: this person belongs to none, or is not signed in.</c-mvp.text>
+    {% endif %}
+  </c-mvp.section>
+{% endblock page.content %}

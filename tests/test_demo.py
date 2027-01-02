@@ -20,6 +20,7 @@ from allauth.socialaccount.models import SocialAccount
 from allauth.usersessions.models import UserSession
 from bs4 import BeautifulSoup
 from django.apps import apps
+from django.contrib.auth import get_user_model
 from django.contrib.sessions.models import Session
 from django.core.mail import EmailMessage
 from django.core.management import CommandError, call_command
@@ -733,3 +734,149 @@ class TestDemoOrganizationCreateAccess:
             not_a_student(UserFactory.build(email="kit@notstudents.example.com"))
             is True
         )
+
+
+class TestSeededOrganizations:
+    GREENFIELD = "Greenfield School"
+
+    @pytest.fixture(autouse=True)
+    def debug_on(self, settings):
+        settings.DEBUG = True
+
+    @pytest.fixture
+    def seeded_twice(self, db):
+        call_command("seed_demo", stdout=StringIO())
+        call_command("seed_demo", stdout=StringIO())
+
+    @staticmethod
+    def organizations_of(email: str) -> set[str]:
+        from organizations.models import Organization
+
+        user = EmailAddress.objects.get(email=email).user
+        return set(
+            Organization.objects.filter(organization_users__user=user).values_list(
+                "name", flat=True
+            )
+        )
+
+    def test_greenfield_is_there_once_with_its_three_people_by_role(
+        self, seeded_twice
+    ) -> None:
+        from organizations.models import Organization
+
+        greenfield = Organization.objects.get(name=self.GREENFIELD)
+        owner = greenfield.owner.organization_user.user
+        admins = greenfield.organization_users.filter(is_admin=True)
+        members = greenfield.organization_users.filter(is_admin=False)
+
+        assert Organization.objects.filter(name=self.GREENFIELD).count() == 1
+        assert owner.email == "staff.user@example.com"
+        assert {admin.user.email for admin in admins} == {
+            "staff.user@example.com",
+            "super.user@example.com",
+        }
+        assert [member.user.email for member in members] == ["regular.user@example.com"]
+
+    def test_two_pending_invitations_keep_their_links_between_runs(self, db) -> None:
+        from organizations.models import OrganizationInvitation
+
+        call_command("seed_demo", stdout=StringIO())
+        first = set(
+            OrganizationInvitation.objects.values_list("guid", "invitee_identifier")
+        )
+        call_command("seed_demo", stdout=StringIO())
+
+        invitations = OrganizationInvitation.objects.filter(
+            organization__name=self.GREENFIELD
+        )
+        assert set(invitations.values_list("guid", "invitee_identifier")) == first
+        assert invitations.count() == 2
+        assert not invitations.filter(invitee__isnull=False).exists()
+
+    def test_one_person_belongs_to_two_and_two_belong_to_none(
+        self, seeded_twice
+    ) -> None:
+        assert len(self.organizations_of("regular.user@example.com")) == 2
+        assert self.organizations_of("social.user@example.com") == set()
+        assert self.organizations_of("student.user@students.example.com") == set()
+
+    def test_running_it_twice_changes_no_row(self, db) -> None:
+        from organizations.models import (
+            Organization,
+            OrganizationInvitation,
+            OrganizationOwner,
+            OrganizationUser,
+        )
+
+        models = [
+            Organization,
+            OrganizationUser,
+            OrganizationOwner,
+            OrganizationInvitation,
+            get_user_model(),
+        ]
+        call_command("seed_demo", stdout=StringIO())
+        first = [set(model.objects.values_list("pk", flat=True)) for model in models]
+        call_command("seed_demo", stdout=StringIO())
+
+        assert first == [set(m.objects.values_list("pk", flat=True)) for m in models]
+
+
+class TestDemoWorkingIn:
+    @pytest.fixture
+    def seeded(self, db, settings):
+        settings.DEBUG = True
+        call_command("seed_demo", stdout=StringIO())
+
+    def test_each_seeded_person_and_a_visitor_see_it_render(self, seeded) -> None:
+        failures = []
+        for email in [None, *SEEDED_SIGN_INS]:
+            client = Client()
+            if email is not None:
+                client.force_login(EmailAddress.objects.get(email=email).user)
+            response = client.get(reverse("working_in"))
+            if response.status_code != 200:
+                failures.append((email, response.status_code))
+
+        assert failures == []
+
+    def test_it_reports_the_organisation_the_person_is_working_in(self, seeded) -> None:
+        client = Client()
+        client.force_login(
+            EmailAddress.objects.get(email="staff.user@example.com").user
+        )
+
+        response = client.get(reverse("working_in"))
+
+        assert response.context["organization"].name == "Greenfield School"
+
+    def test_it_reports_none_for_a_person_in_no_organisation(self, seeded) -> None:
+        client = Client()
+        client.force_login(
+            EmailAddress.objects.get(email="social.user@example.com").user
+        )
+
+        response = client.get(reverse("working_in"))
+
+        assert response.context["organization"] is None
+
+    def test_it_is_in_the_sidebar(self, seeded) -> None:
+        client = Client()
+        client.force_login(
+            EmailAddress.objects.get(email="staff.user@example.com").user
+        )
+
+        page = client.get(reverse("overview")).content.decode()
+
+        assert f'href="{reverse("working_in")}"' in page
+
+    def test_the_student_signs_in_with_the_demo_password(self, seeded) -> None:
+        client = Client()
+
+        response = client.post(
+            reverse("account_login"),
+            {"login": "student.user@students.example.com", "password": "password"},
+        )
+
+        assert response.status_code == 302
+        assert client.get(reverse("account_organizations")).status_code == 200

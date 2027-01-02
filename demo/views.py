@@ -5,6 +5,7 @@ from django.http import Http404
 from mvp.views import MVPTemplateView
 
 from demo.models import SentMessage
+from mvp_accounts.organizations.current import get_current_organization
 
 
 class OverviewView(MVPTemplateView):
@@ -38,4 +39,19 @@ class OutboxView(MVPTemplateView):
         """Add the twenty newest messages."""
         return super().get_context_data(
             messages_sent=SentMessage.objects.all()[:20], **kwargs
+        )
+
+
+class WorkingInView(MVPTemplateView):
+    """The organisation the person is working in, as a view of the project reads it."""
+
+    template_name = "demo/working_in.html"
+    page_title = "Working in"
+    page_lead = "The organisation this person works in"
+    breadcrumbs = [{"text": "Working in"}]
+
+    def get_context_data(self, **kwargs):
+        """Add what ``get_current_organization`` answers for this request."""
+        return super().get_context_data(
+            organization=get_current_organization(self.request), **kwargs
         )

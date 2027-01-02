@@ -21,6 +21,7 @@ class TestStartup:
             "connections",
             "two_factor",
             "sessions",
+            "organizations",
             "api_tokens",
         ]
 

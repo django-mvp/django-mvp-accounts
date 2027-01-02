@@ -35,6 +35,7 @@ from fido2 import cbor
 from fido2.utils import websafe_encode
 from fido2.webauthn import AttestedCredentialData, AuthenticatorData
 from knox.models import get_token_model
+from organizations.models import Organization, OrganizationInvitation
 
 from demo.models import PhoneNumber
 
@@ -375,3 +376,43 @@ def readme_example(heading: str) -> str:
     text = ASSISTANT_GUIDE.read_text()
     after = text.split(f"### {heading}\n", 1)[1]
     return after.split("```", 2)[1].split("\n", 1)[1]
+
+
+class OrganizationFactory(DjangoModelFactory):
+    """An organisation and its owner, who is also an admin of it.
+
+    ``owner`` is a user to make the owner, and a new user when not given.
+    django-organizations makes the first person added to an organisation its
+    owner and an admin, so the hook adds that person through the model's own
+    ``add_user``.
+    """
+
+    class Meta:
+        model = Organization
+        skip_postgeneration_save = True
+
+    name = factory.Sequence(lambda n: f"Organisation {n}")
+
+    @factory.post_generation
+    def owner(self, create, extracted, **kwargs):
+        """Make ``extracted``, or a new user, the organisation's owner."""
+        if not create:
+            return
+        self.add_user(extracted or UserFactory())
+
+
+class InvitationFactory(DjangoModelFactory):
+    """A pending invitation to an address, sent by a member of the organisation.
+
+    ``invitee`` is left empty, as it is until someone accepts.
+    """
+
+    class Meta:
+        model = OrganizationInvitation
+
+    organization = factory.SubFactory(OrganizationFactory)
+    invited_by = factory.LazyAttribute(
+        lambda invitation: invitation.organization.owner.organization_user.user
+    )
+    invitee_identifier = factory.Sequence(lambda n: f"invited{n}@example.com")
+    invitee = None

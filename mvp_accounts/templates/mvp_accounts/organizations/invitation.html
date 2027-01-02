@@ -1,0 +1,74 @@
+{% extends user.is_authenticated|yesno:"mvp/account/base.html,mvp_accounts/entrance/base.html" %}
+{% load i18n %}
+{% comment %}
+  One page for every state of an invitation. A visitor who is not signed in gets
+  the entrance layout, and a signed-in person the account layout, which wraps
+  its own content in the block this file fills. Only the open
+  and member states name the organisation, and only the open one names who
+  invited, so a stale or forwarded link tells a stranger nothing.
+{% endcomment %}
+{% block heading %}{{ page.title }}{% endblock heading %}
+{% block content %}
+  {% if user.is_authenticated %}
+    {{ block.super }}
+  {% else %}
+    <div data-state="{{ state }}" class="flex flex-col gap-4">
+      {% if state == "signed_out" %}
+        <p>{% trans "Sign in to see this invitation, or sign up if you have no account yet." %}</p>
+        <div class="flex flex-wrap gap-2">
+          {% if signup_url %}<c-button href="{{ signup_url }}" variant="primary" text="{% trans "Sign up" %}" />{% endif %}
+          <c-button href="{{ login_url }}"
+                    {% if signup_url %}outline{% else %}variant="primary"{% endif %}
+                    text="{% trans "Sign in" %}" />
+        </div>
+      {% else %}
+        <p>{% trans "It may have been used already, or the organisation it was for may be gone. Ask whoever invited you to send another." %}</p>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endblock content %}
+{% block account.content %}
+  <c-mvp.page>
+    <c-mvp.page.title :title="page.title" />
+    <c-card data-state-card>
+      <div data-state="{{ state }}">
+        <c-card.body>
+          {% if state == "open" %}
+            <c-mvp.data_field label="{% trans "Organisation" %}">
+              <span class="wrap-anywhere">{{ organization.name }}</span>
+            </c-mvp.data_field>
+            <c-mvp.data_field label="{% trans "Invited by" %}">
+              <span class="wrap-anywhere">{{ inviter_name }}</span>
+            </c-mvp.data_field>
+          {% elif state == "unconfirmed" %}
+            <p>{% blocktrans trimmed with address=address %}This invitation was sent to {{ address }}, which you have added to your account and not yet confirmed. Confirm it, then open the invitation again.{% endblocktrans %}</p>
+          {% elif state == "other_address" %}
+            <p>{% trans "This invitation was sent to an address that is not on your account, so you cannot join with it. Ask whoever invited you to send it to the address you sign in with, or add that address to your account." %}</p>
+          {% elif state == "member" %}
+            <p>{% blocktrans trimmed with name=organization.name %}You already belong to {{ name }}. The invitation stays as it is.{% endblocktrans %}</p>
+          {% else %}
+            <p>{% trans "It may have been used already, or the organisation it was for may be gone. Ask whoever invited you to send another." %}</p>
+          {% endif %}
+        </c-card.body>
+        <c-card.footer>
+          {% if state == "open" %}
+            <c-mvp.form method="post" action="{{ request.path }}" data-accept>
+              <c-button type="submit" variant="primary" text="{% trans "Accept" %}" />
+            </c-mvp.form>
+            <c-button href="{% url "account-center" %}" ghost text="{% trans "Not now" %}" />
+          {% elif state == "unconfirmed" %}
+            <c-mvp.form method="post" action="{{ request.path }}">
+              <input type="hidden" name="confirm_address" value="1">
+              <c-button type="submit" variant="primary" text="{% trans "Send a confirmation email" %}" />
+            </c-mvp.form>
+            <c-button href="{% url "account_email" %}" ghost text="{% trans "Email addresses" %}" />
+          {% elif state == "member" %}
+            <c-button href="{% url "account_organization" organization.pk %}" variant="primary" text="{% trans "Open the organisation" %}" />
+          {% else %}
+            <c-button href="{% url "account-center" %}" ghost text="{% trans "Back to the Account Center" %}" />
+          {% endif %}
+        </c-card.footer>
+      </div>
+    </c-card>
+  </c-mvp.page>
+{% endblock account.content %}

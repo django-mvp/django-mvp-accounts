@@ -63,9 +63,11 @@ class TestWithoutAllauth:
         assert result["package_installed"]
         assert not result["allauth_installed"]
 
-    def test_the_account_group_holds_only_the_api_tokens_entry(self, result) -> None:
+    def test_the_account_group_holds_only_the_entries_that_need_no_allauth(
+        self, result
+    ) -> None:
         assert "account" in result["menu"]
-        assert result["account_entries"] == ["api_tokens"]
+        assert result["account_entries"] == ["organizations", "api_tokens"]
 
     def test_the_demo_overview_renders(self, result) -> None:
         status, _page = result["overview"]

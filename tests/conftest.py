@@ -20,6 +20,7 @@ import threading
 import time
 from contextlib import contextmanager
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from allauth.mfa.totp.internal.auth import (
@@ -41,6 +42,8 @@ from tests.factories import (
     AuthTokenFactory,
     ClientFactory,
     EmailAddressFactory,
+    OrganizationFactory,
+    UserFactory,
 )
 
 
@@ -105,6 +108,22 @@ def sign_in(db, settings):
 @pytest.fixture
 def auth_token(db):
     return AuthTokenFactory()
+
+
+@pytest.fixture
+def organization_roles(db):
+    """An organisation with an owner, an admin and a member, found by role.
+
+    The organisation is ``.organization``, and the three people are ``.owner``,
+    ``.admin`` and ``.member``.
+    """
+    owner, admin, member = UserFactory(), UserFactory(), UserFactory()
+    organization = OrganizationFactory(owner=owner)
+    organization.add_user(admin, is_admin=True)
+    organization.add_user(member)
+    return SimpleNamespace(
+        organization=organization, owner=owner, admin=admin, member=member
+    )
 
 
 @pytest.fixture

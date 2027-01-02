@@ -20,6 +20,7 @@ from allauth.socialaccount.models import SocialAccount
 from allauth.usersessions.models import UserSession
 from bs4 import BeautifulSoup
 from django.apps import apps
+from django.contrib.auth import get_user_model
 from django.contrib.sessions.models import Session
 from django.core.mail import EmailMessage
 from django.core.management import CommandError, call_command
@@ -40,10 +41,20 @@ from knox.settings import knox_settings
 from packaging.requirements import Requirement
 
 from demo import settings as demo_settings
+from demo.access import not_a_student
 from demo.adapter import DemoAccountAdapter
 from demo.assistant import server as assistant_server
 from demo.mail import OutboxEmailBackend
 from tests.factories import AuthTokenFactory, PhoneNumberFactory, UserFactory
+
+SEEDED_SIGN_INS = [
+    "regular.user@example.com",
+    "staff.user@example.com",
+    "super.user@example.com",
+    "mfa.user@example.com",
+    "social.user@example.com",
+    "student.user@students.example.com",
+]
 
 
 class TestOverviewPage:
@@ -697,3 +708,302 @@ class TestSeedAssistantConnections:
 
         with pytest.raises(CommandError):
             call_command("seed_assistant_connections", stdout=StringIO())
+
+
+class TestDemoOrganizationCreateAccess:
+    FUNCTION = "demo.access.not_a_student"
+
+    def test_the_demo_names_its_function(self) -> None:
+        assert demo_settings.MVP_ACCOUNTS_ORGANIZATION_CREATE_ACCESS == self.FUNCTION
+
+    def test_the_suites_own_settings_do_not_carry_the_demos_setting(
+        self, settings
+    ) -> None:
+        assert not hasattr(settings, "MVP_ACCOUNTS_ORGANIZATION_CREATE_ACCESS")
+
+    def test_an_address_at_the_students_domain_is_refused(self) -> None:
+        assert (
+            not_a_student(UserFactory.build(email="kit@students.example.com")) is False
+        )
+
+    def test_any_other_address_is_let_in(self) -> None:
+        assert not_a_student(UserFactory.build(email="kit@example.com")) is True
+
+    def test_the_students_domain_is_refused_in_any_case(self) -> None:
+        assert (
+            not_a_student(UserFactory.build(email="Kit@Students.Example.com")) is False
+        )
+
+    def test_a_lookalike_domain_is_let_in(self) -> None:
+        assert (
+            not_a_student(UserFactory.build(email="kit@notstudents.example.com"))
+            is True
+        )
+
+
+class TestSeededOrganizations:
+    GREENFIELD = "Greenfield School"
+
+    @pytest.fixture(autouse=True)
+    def debug_on(self, settings):
+        settings.DEBUG = True
+
+    @pytest.fixture
+    def seeded_twice(self, db):
+        call_command("seed_demo", stdout=StringIO())
+        call_command("seed_demo", stdout=StringIO())
+
+    @staticmethod
+    def organizations_of(email: str) -> set[str]:
+        from organizations.models import Organization
+
+        user = EmailAddress.objects.get(email=email).user
+        return set(
+            Organization.objects.filter(organization_users__user=user).values_list(
+                "name", flat=True
+            )
+        )
+
+    def test_greenfield_is_there_once_with_its_three_people_by_role(
+        self, seeded_twice
+    ) -> None:
+        from organizations.models import Organization
+
+        greenfield = Organization.objects.get(name=self.GREENFIELD)
+        owner = greenfield.owner.organization_user.user
+        admins = greenfield.organization_users.filter(is_admin=True)
+        members = greenfield.organization_users.filter(is_admin=False)
+
+        assert Organization.objects.filter(name=self.GREENFIELD).count() == 1
+        assert owner.email == "staff.user@example.com"
+        assert {admin.user.email for admin in admins} == {
+            "staff.user@example.com",
+            "super.user@example.com",
+        }
+        assert [member.user.email for member in members] == ["regular.user@example.com"]
+
+    def test_two_pending_invitations_keep_their_links_between_runs(self, db) -> None:
+        from organizations.models import OrganizationInvitation
+
+        call_command("seed_demo", stdout=StringIO())
+        first = set(
+            OrganizationInvitation.objects.values_list("guid", "invitee_identifier")
+        )
+        call_command("seed_demo", stdout=StringIO())
+
+        invitations = OrganizationInvitation.objects.filter(
+            organization__name=self.GREENFIELD
+        )
+        assert set(invitations.values_list("guid", "invitee_identifier")) == first
+        assert invitations.count() == 2
+        assert not invitations.filter(invitee__isnull=False).exists()
+
+    def test_one_person_belongs_to_two_and_two_belong_to_none(
+        self, seeded_twice
+    ) -> None:
+        assert len(self.organizations_of("regular.user@example.com")) == 2
+        assert self.organizations_of("social.user@example.com") == set()
+        assert self.organizations_of("student.user@students.example.com") == set()
+
+    def test_the_student_has_an_address_nobody_has_confirmed(
+        self, seeded_twice
+    ) -> None:
+        address = EmailAddress.objects.get(email="student.user@students.example.com")
+
+        assert not address.verified
+
+    def test_the_pending_invitations_come_from_the_owner_of_greenfield(
+        self, seeded_twice
+    ) -> None:
+        from organizations.models import OrganizationInvitation
+
+        senders = set(
+            OrganizationInvitation.objects.filter(
+                organization__name=self.GREENFIELD
+            ).values_list("invited_by__email", flat=True)
+        )
+
+        assert senders == {"staff.user@example.com"}
+
+    def test_running_it_twice_changes_no_row(self, db) -> None:
+        from organizations.models import (
+            Organization,
+            OrganizationInvitation,
+            OrganizationOwner,
+            OrganizationUser,
+        )
+
+        models = [
+            Organization,
+            OrganizationUser,
+            OrganizationOwner,
+            OrganizationInvitation,
+            get_user_model(),
+        ]
+        call_command("seed_demo", stdout=StringIO())
+        first = [set(model.objects.values_list("pk", flat=True)) for model in models]
+        call_command("seed_demo", stdout=StringIO())
+
+        assert first == [set(m.objects.values_list("pk", flat=True)) for m in models]
+
+
+class TestDemoWorkingIn:
+    @pytest.fixture
+    def seeded(self, db, settings):
+        settings.DEBUG = True
+        call_command("seed_demo", stdout=StringIO())
+
+    def test_each_seeded_person_and_a_visitor_see_it_render(self, seeded) -> None:
+        failures = []
+        for email in [None, *SEEDED_SIGN_INS]:
+            client = Client()
+            if email is not None:
+                client.force_login(EmailAddress.objects.get(email=email).user)
+            response = client.get(reverse("working_in"))
+            if response.status_code != 200:
+                failures.append((email, response.status_code))
+
+        assert failures == []
+
+    def test_it_reports_the_organisation_the_person_is_working_in(self, seeded) -> None:
+        client = Client()
+        client.force_login(
+            EmailAddress.objects.get(email="staff.user@example.com").user
+        )
+
+        response = client.get(reverse("working_in"))
+
+        assert response.context["organization"].name == "Greenfield School"
+
+    def test_the_page_shows_the_organisation_it_reports_and_none_for_nobody(
+        self, seeded
+    ) -> None:
+        def shown(email: str) -> str:
+            client = Client()
+            client.force_login(EmailAddress.objects.get(email=email).user)
+            page = BeautifulSoup(
+                client.get(reverse("working_in")).content.decode(), "html.parser"
+            )
+            return page.select_one("main [data-current-organization]")[
+                "data-current-organization"
+            ]
+
+        staff = shown("staff.user@example.com")
+
+        assert staff != ""
+        assert shown("social.user@example.com") == ""
+
+    def test_it_reports_none_for_a_person_in_no_organisation(self, seeded) -> None:
+        client = Client()
+        client.force_login(
+            EmailAddress.objects.get(email="social.user@example.com").user
+        )
+
+        response = client.get(reverse("working_in"))
+
+        assert response.context["organization"] is None
+
+    def test_it_is_in_the_sidebar(self, seeded) -> None:
+        client = Client()
+        client.force_login(
+            EmailAddress.objects.get(email="staff.user@example.com").user
+        )
+
+        page = client.get(reverse("overview")).content.decode()
+
+        assert f'href="{reverse("working_in")}"' in page
+
+    def test_the_student_signs_in_with_the_demo_password(self, seeded) -> None:
+        client = Client()
+
+        response = client.post(
+            reverse("account_login"),
+            {"login": "student.user@students.example.com", "password": "password"},
+        )
+
+        assert response.status_code == 302
+        assert client.get(reverse("account_organizations")).status_code == 200
+
+
+class TestDemoOrganizationSwitcher:
+    @pytest.fixture
+    def seeded(self, db, settings):
+        settings.DEBUG = True
+        call_command("seed_demo", stdout=StringIO())
+
+    @staticmethod
+    def page_for(email: str, path: str = "overview") -> BeautifulSoup:
+        client = Client()
+        client.force_login(EmailAddress.objects.get(email=email).user)
+        return BeautifulSoup(client.get(reverse(path)).content.decode(), "html.parser")
+
+    def test_the_bar_lists_the_wrapper_and_nothing_else(self) -> None:
+        assert demo_settings.MVP_CONFIG["layout"]["navbar"]["end"] == [
+            "demo.organization_switcher"
+        ]
+
+    def test_a_person_in_two_organisations_sees_both_placements(self, seeded) -> None:
+        page = self.page_for("regular.user@example.com")
+
+        bar = page.select_one("[data-organization-switcher]")
+        assert bar is not None
+        assert page.select_one(".mvp-sidebar-footer [data-current-organization]")
+        assert len(page.select("[data-current-organization]")) == 2
+        assert len(page.select("button[data-organization-switch]")) == 2
+
+    def test_both_placements_post_through_forms_of_their_own(self, seeded) -> None:
+        page = self.page_for("regular.user@example.com")
+
+        ids = {form["id"] for form in page.select("form[action$='switch/']")}
+        assert len(ids) == 2
+        assert {
+            b["form"] for b in page.select("button[data-organization-switch]")
+        } == ids
+
+    def test_the_bar_placement_is_inside_the_header_and_the_rows_in_the_sidebar(
+        self, seeded
+    ) -> None:
+        page = self.page_for("regular.user@example.com")
+
+        assert page.select_one(".mvp-header [data-organization-switcher]")
+        assert page.select_one(".mvp-sidebar-footer [data-organization-switch]")
+
+    def test_the_account_menu_keeps_its_own_rows(self, seeded) -> None:
+        page = self.page_for("regular.user@example.com")
+
+        footer = page.select_one(".mvp-sidebar-footer")
+        assert footer.select_one(f'a[href="{reverse("account-center")}"]')
+        assert footer.select_one("button[form=logoutForm]")
+
+    def test_the_person_in_two_switches_through_the_demo(self, seeded) -> None:
+        client = Client()
+        client.force_login(
+            EmailAddress.objects.get(email="regular.user@example.com").user
+        )
+        page = BeautifulSoup(
+            client.get(reverse("working_in")).content.decode(), "html.parser"
+        )
+        other = page.select_one("button[data-organization-switch]")["value"]
+        before = client.get(reverse("working_in")).context["organization"]
+
+        client.post(reverse("account_organization_switch"), {"organization": other})
+
+        after = client.get(reverse("working_in")).context["organization"]
+        assert str(after.pk) == other
+        assert after != before
+
+    def test_the_person_in_none_sees_neither_placement(self, seeded) -> None:
+        page = self.page_for("social.user@example.com")
+
+        assert page.select("[data-organization-switcher]") == []
+        assert page.select("[data-current-organization]") == []
+        assert page.select("button[data-organization-switch]") == []
+        assert page.select_one(".mvp-sidebar-footer") is not None
+
+    def test_a_visitor_sees_neither_placement(self, seeded) -> None:
+        page = BeautifulSoup(
+            Client().get(reverse("overview")).content.decode(), "html.parser"
+        )
+
+        assert page.select("[data-organization-switcher]") == []
+        assert page.select("[data-current-organization]") == []

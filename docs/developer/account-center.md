@@ -7,8 +7,8 @@ With django-allauth installed, this package adds to django-mvp's Account Center:
 - **A card for each of those pages** on the Account Center landing page: an icon, a title and a
   one-line description, with the whole card linking to the page.
 
-API tokens join the same entries and cards when the project has turned them on, with or
-without allauth (see [API tokens](api-tokens.md)).
+Organisations and API tokens join the same entries and cards when the project has turned them
+on, with or without allauth (see [Organisations](organisations.md) and [API tokens](api-tokens.md)).
 
 A page allauth has not routed gets neither. With phone numbers turned off
 (`"phone"` left out of `ACCOUNT_SIGNUP_FIELDS`), there is no Phone number entry or card.

@@ -1,0 +1,23 @@
+{# @description The organisation switcher for the navigation bar: the organisation the person works in as the button, and a panel no wider than it needs to be that lists their organisations, switches between them and links to the organisations page. Draws nothing for a person in no organisation, for a visitor, and where the switch route is not included. #}
+{# Name it in MVP_CONFIG["layout"]["navbar"]["end"] as "mvp_accounts.organizations.switcher". It takes no attributes there. #}
+{# The panel is a menu of the same rows the account menu takes, so it has its own form id. #}
+{% load i18n mvp_accounts_organizations %}
+{% organization_switcher as switcher %}
+{% url "account_organization_switch" as switch_url %}
+{% if switcher.current and switch_url %}
+  <c-mvp.dropdown valign="bottom" halign="end" content_class="w-max max-w-xs" data-organization-switcher>
+    <c-slot name="button">
+      <div tabindex="0"
+           role="button"
+           aria-label="{% blocktrans with name=switcher.current.name %}Working in {{ name }}. Switch organisation.{% endblocktrans %}"
+           class="btn btn-ghost max-w-xs gap-2">
+        <c-icon name="people" aria-hidden="true" />
+        <span class="truncate">{{ switcher.current.name }}</span>
+        <c-icon name="chevron-expand" class="shrink-0 opacity-60" />
+      </div>
+    </c-slot>
+    <c-menu class="w-full">
+      <c-mvp_accounts.organizations.switcher_rows form_id="organizationSwitchBarForm" />
+    </c-menu>
+  </c-mvp.dropdown>
+{% endif %}

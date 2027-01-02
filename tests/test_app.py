@@ -23,7 +23,13 @@ class TestPackagedApp:
 
     def test_the_public_surface_is_the_components_it_ships(self) -> None:
         components = sorted(path.name for path in COTTON_ROOT.rglob("*.html"))
-        assert components == ["card.html", "created.html", "example.html"]
+        assert components == [
+            "card.html",
+            "created.html",
+            "example.html",
+            "switcher.html",
+            "switcher_rows.html",
+        ]
 
 
 class TestStarterComponent:

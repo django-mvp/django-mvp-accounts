@@ -4,7 +4,7 @@ from django.apps import apps
 from django.urls import include, path
 
 from demo.api import WhoAmIView
-from demo.views import OutboxView, OverviewView
+from demo.views import OutboxView, OverviewView, WorkingInView
 
 urlpatterns = [
     path("", OverviewView.as_view(), name="overview"),
@@ -29,6 +29,16 @@ if apps.is_installed("mvp_accounts.integrations.mcp"):
     ]
 
 urlpatterns += assistant_urlpatterns
+
+# The organisation pages exist only where django-organizations is installed.
+organization_urlpatterns = []
+if apps.is_installed("organizations"):
+    organization_urlpatterns = [
+        path("account/organizations/", include("mvp_accounts.organizations.urls")),
+        path("working-in/", WorkingInView.as_view(), name="working_in"),
+    ]
+
+urlpatterns += organization_urlpatterns
 
 urlpatterns += [
     path("", include("mvp.urls")),

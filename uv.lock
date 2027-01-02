@@ -863,12 +863,15 @@ api = [
 mcp = [
     { name = "django-mcpz" },
 ]
+organizations = [
+    { name = "django-organizations" },
+]
 
 [package.dev-dependencies]
 dev = [
     { name = "daisy-cotton-ext" },
     { name = "django-allauth", extra = ["mfa", "socialaccount"] },
-    { name = "django-mvp-accounts", extra = ["api", "mcp"] },
+    { name = "django-mvp-accounts", extra = ["api", "mcp", "organizations"] },
     { name = "mvp-shared", extra = ["dev", "test"] },
     { name = "pytest-playwright" },
 ]
@@ -878,16 +881,17 @@ requires-dist = [
     { name = "django", specifier = ">=5.2" },
     { name = "django-mcpz", marker = "extra == 'mcp'", specifier = ">=1.2,<2" },
     { name = "django-mvp", specifier = ">=0.54.0,<0.55" },
+    { name = "django-organizations", marker = "extra == 'organizations'", specifier = ">=2.7,<3" },
     { name = "django-rest-knox", marker = "extra == 'api'", specifier = ">=5.0,<7" },
     { name = "djangorestframework", marker = "extra == 'api'", specifier = ">=3.16,<4" },
 ]
-provides-extras = ["api", "mcp"]
+provides-extras = ["api", "mcp", "organizations"]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "daisy-cotton-ext", specifier = ">=0.5.0" },
     { name = "django-allauth", extras = ["mfa", "socialaccount"], specifier = ">=65.19.4,<66" },
-    { name = "django-mvp-accounts", extras = ["api", "mcp"] },
+    { name = "django-mvp-accounts", extras = ["api", "mcp", "organizations"] },
     { name = "mvp-shared", extras = ["dev", "test"], git = "https://github.com/django-mvp/shared.git?tag=v0.8.0" },
     { name = "pytest-playwright" },
 ]
@@ -933,6 +937,19 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/39/08/c29b41acfab5768124a17500c887e29082a5e67eb39caa8c47303419423e/django_object_preferences-0.3.3.tar.gz", hash = "sha256:305ff8a69d5bb014d75cac8e1d78728b947c27b917a31b816a7380e37a0c7142", size = 19041, upload-time = "2026-12-28T07:06:53.79Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/c2/de/4bae3d4c006268c7c74f353afb3c304067542d4b3a93b759d1e391abba2a/django_object_preferences-0.3.3-py3-none-any.whl", hash = "sha256:ca81b7596d434e4ec2577211c0cc18ff7e5507e6bfd5bc014488ef77a227356c", size = 20649, upload-time = "2026-12-28T07:06:52.418Z" },
+]
+
+[[package]]
+name = "django-organizations"
+version = "2.7.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "django" },
+    { name = "django-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/03/f6/dfedc08ea60841a0c0938dc48d9a0a248d1834af0bc406c2b7f0abe748b7/django_organizations-2.7.0.tar.gz", hash = "sha256:7d0f5033983b8d2a13e0fa003df73db189316480dbfa90fb5cbdbc870c4a2ba6", size = 78217, upload-time = "2026-07-03T19:58:43.276Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/55/82/79f2604efbfc1f6aa898f730570d9ae5a7d7a0d276a9dd3e3e6d52a5cc89/django_organizations-2.7.0-py3-none-any.whl", hash = "sha256:aa8e7a10f748e1323ab034aaa4739660ed4c1cdc7bd65fac1f1823b954b84306", size = 55846, upload-time = "2026-07-03T19:58:44.298Z" },
 ]
 
 [[package]]

@@ -57,3 +57,7 @@ MFA_TOTP_INSECURE_BYPASS_CODE = None
 # The demo lets in staff only. The suite runs the package's default, every
 # signed-in person, and the tests of the setting name a function themselves.
 del MVP_ACCOUNTS_API_TOKEN_ACCESS  # noqa: F821
+
+# Likewise the demo limits who creates organisations. The suite runs the
+# default, and the tests of the setting name a function themselves.
+del MVP_ACCOUNTS_ORGANIZATION_CREATE_ACCESS  # noqa: F821

@@ -60,6 +60,15 @@
       </c-card.body>
     </c-card>
   {% endif %}
+  {% url "account_organizations" as organizations_url %}
+  {% if organizations_url and request.user.is_authenticated %}
+    <c-card href="{{ organizations_url }}" label="{% trans "Organisations" %}">
+      <c-card.header title="{% trans "Organisations" %}" icon="people" />
+      <c-card.body>
+        <c-mvp.text>{% trans "See the organisations you belong to." %}</c-mvp.text>
+      </c-card.body>
+    </c-card>
+  {% endif %}
   {% url "account_api_tokens" as tokens_url %}
   {% may_use_api_tokens as tokens_allowed %}
   {% if tokens_url and tokens_allowed %}

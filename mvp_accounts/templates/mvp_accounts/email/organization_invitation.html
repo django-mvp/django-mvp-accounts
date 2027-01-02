@@ -1,0 +1,11 @@
+{% extends "mvp/email/base.html" %}
+{% load i18n %}
+{% block preheader %}{% blocktrans with name=organization.name %}Join {{ name }} with the link in this email.{% endblocktrans %}{% endblock %}
+{% block body %}
+  <h1>{% blocktrans with name=organization.name %}Join {{ name }}{% endblocktrans %}</h1>
+  <c-mvp.email.text>{% blocktrans with inviter=inviter_name name=organization.name %}{{ inviter }} has invited you to join {{ name }}.{% endblocktrans %}</c-mvp.email.text>
+  {% trans "View the invitation" as button_text %}
+  <c-mvp.email.button :href="url" :text="button_text" />
+  {% include "mvp_accounts/email/link_fallback.html" with url=url %}
+  <c-mvp.email.note>{% trans "This mail can be safely ignored if you were not expecting it." %}</c-mvp.email.note>
+{% endblock %}

@@ -123,6 +123,7 @@ Each guide is under [docs/developer](docs/developer):
 
 - [Choosing the entrance layout](docs/developer/entrance-layout.md), and what changes when sign-up is closed
 - [What appears in the Account Center](docs/developer/account-center.md)
+- [Organisations](docs/developer/organisations.md)
 - [API tokens](docs/developer/api-tokens.md)
 - [Two-factor authentication](docs/developer/two-factor-authentication.md)
 - [Signed-in sessions](docs/developer/signed-in-sessions.md)

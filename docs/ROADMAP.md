@@ -146,7 +146,7 @@ Serves G5.
 
 ### R7 — Organisations
 
-*feature · advances G6, G2, G3*
+*delivered in [#70](https://github.com/django-mvp/django-mvp-accounts/issues/70) · advances G6, G2, G3*
 
 A person can belong to organisations as well as having their own account: a
 family sharing a plan, a teacher's class, a language school, a research group.

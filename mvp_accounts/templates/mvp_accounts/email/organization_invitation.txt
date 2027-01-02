@@ -1,0 +1,8 @@
+{% load i18n %}{% autoescape off %}{% blocktrans with inviter=inviter_name name=organization.name %}{{ inviter }} has invited you to join {{ name }}.{% endblocktrans %}
+
+{% trans "Open the invitation with this link:" %}
+
+{{ url }}
+
+{% trans "This mail can be safely ignored if you were not expecting it." %}
+{% endautoescape %}

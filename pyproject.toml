@@ -38,6 +38,10 @@ api = ["djangorestframework>=3.16,<4", "django-rest-knox>=5.0,<7"]
 # What the AI assistant pages run on: django-mcpz serves the MCP server and
 # its OAuth consent. A project without an MCP server installs none of it.
 mcp = ["django-mcpz>=1.2,<2"]
+# What the organisation pages run on: django-organizations keeps the
+# organisations, their members and invitations. A project that does not form
+# organisations installs none of it and gets no organisation pages.
+organizations = ["django-organizations>=2.7,<3"]
 
 [project.urls]
 Homepage = "https://github.com/django-mvp/django-mvp-accounts"
@@ -52,7 +56,7 @@ dev = [
     # The social account providers the demo and tests load import requests.
     # pytest-playwright used to bring it; allauth names it in this extra.
     "django-allauth[mfa,socialaccount]>=65.19.4,<66",
-    "django-mvp-accounts[api,mcp]",
+    "django-mvp-accounts[api,mcp,organizations]",
     # The sign-in page layout the demo project draws its entrance pages in.
     "daisy-cotton-ext>=0.5.0",
     "mvp-shared[dev,test]",
@@ -178,6 +182,7 @@ non-mirror-paths = [
     "tests/test_integrations/test_mcp/test_extending.py",
     "tests/test_integrations/test_mcp/test_install.py",
     "tests/test_management_pages.py",
+    "tests/test_organizations/test_install.py",
     "tests/test_recovery_pages.py",
     "tests/test_security_key_pages.py",
     "tests/test_sessions_page.py",
@@ -189,6 +194,7 @@ non-mirror-paths = [
     "tests/test_without_knox.py",
     "tests/test_without_mcp.py",
     "tests/test_without_mfa.py",
+    "tests/test_without_organizations.py",
     "tests/test_without_socialaccount.py",
     "tests/test_without_usersessions.py",
 ]
@@ -203,9 +209,9 @@ extend_exclude = ["tests/", "demo/", "docs/"]
 # and the extra names it so both arrive at versions that were tested together.
 # The mcp extra's django-mcpz is reached through its own templates and routes.
 DEP002 = ["django-mcpz", "django-mvp", "djangorestframework"]
-# flex_menu comes in through django-mvp, which builds its menus on it, so
-# django-mvp's requirement is the pin that matters.
-DEP003 = ["flex_menu"]
+# flex_menu and mvp_forms come in through django-mvp, which builds its menus and
+# forms on them, so django-mvp's requirement is the pin that matters.
+DEP003 = ["flex_menu", "mvp_forms"]
 # allauth is the host project's install, bounded in the README, and the tokens
 # pages work without it. The create page imports it only where it is installed.
 DEP004 = ["allauth"]

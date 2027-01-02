@@ -1,0 +1,149 @@
+{% extends "mvp/account/base.html" %}
+{% load i18n %}
+{% block account.content %}
+  <c-mvp.page>
+    <c-mvp.page.title :title="page.title" inline_actions>
+      <c-slot name="actions">
+        {% if is_admin %}
+          <c-button href="{% url "account_organization_invite" organization.pk %}"
+                    variant="primary"
+                    icon="add"
+                    class="whitespace-nowrap"
+                    text="{% trans "Invite" %}" />
+        {% endif %}
+          <c-mvp.dropdown halign="end" content_class="p-1" data-organization-actions>
+            <c-slot name="button">
+              <c-button tabindex="0"
+                        role="button"
+                        ghost
+                        square
+                        icon="ellipsis"
+                        aria-label="{% trans "More actions" %}" />
+            </c-slot>
+            <c-menu class="w-full" only>
+              {% if is_admin %}
+                <c-menu.item icon="edit" href="{% url "account_organization_rename" organization.pk %}" only>
+                  <span>{% trans "Rename" %}</span>
+                </c-menu.item>
+              {% endif %}
+              {% if is_owner %}
+                <c-menu.item icon="user" href="{% url "account_organization_handover" organization.pk %}" only>
+                  <span>{% trans "Hand over ownership" %}</span>
+                </c-menu.item>
+              {% endif %}
+              <c-menu.item icon="logout" href="{% url "account_organization_leave" organization.pk %}" only>
+                <span>{% trans "Leave" %}</span>
+              </c-menu.item>
+              {% if is_owner %}
+                <c-menu.item icon="delete" href="{% url "account_organization_delete" organization.pk %}" only>
+                  <span>{% trans "Delete" %}</span>
+                </c-menu.item>
+              {% endif %}
+            </c-menu>
+          </c-mvp.dropdown>
+      </c-slot>
+    </c-mvp.page.title>
+    <c-card>
+      <c-card.header title="{% trans "Members" %}" />
+      <c-card.body>
+        <c-list aria-label="{% trans "Members" %}">
+          {% for member in members %}
+            <c-list.row class="px-0"
+                        data-member="{{ member.user_id }}"
+                        data-role="{{ member.role }}"
+                        data-you="{{ member.is_you|yesno:"true,false" }}">
+              <div class="list-col-grow">
+                <div class="wrap-anywhere">
+                  {{ member.display_name }}
+                  {% if member.is_you %}<span class="opacity-60">({% trans "you" %})</span>{% endif %}
+                </div>
+                {% if member.display_name != member.user.email %}
+                  <div class="text-xs opacity-60 wrap-anywhere">{{ member.user.email }}</div>
+                {% endif %}
+                <div class="text-xs opacity-60">
+                  {% if member.role == "owner" %}
+                    {% trans "Owner" %}
+                  {% elif member.role == "admin" %}
+                    {% trans "Admin" %}
+                  {% else %}
+                    {% trans "Member" %}
+                  {% endif %}
+                </div>
+              </div>
+              {% if is_admin and member.role != "owner" %}
+                <c-mvp.form method="post"
+                            id="role-{{ member.user_id }}"
+                            action="{% url "account_organization_member_role" organization.pk member.user_id %}"
+                            class="hidden"
+                            data-role-change>
+                  <input type="hidden"
+                         name="role"
+                         value="{% if member.is_admin %}member{% else %}admin{% endif %}">
+                </c-mvp.form>
+                <c-mvp.dropdown halign="end" content_class="p-1" data-member-actions>
+                  <c-slot name="button">
+                    {% blocktrans asvar actions_label with name=member.display_name %}Actions for {{ name }}{% endblocktrans %}
+                    <c-button tabindex="0"
+                              role="button"
+                              ghost
+                              square
+                              size="sm"
+                              icon="ellipsis"
+                              aria-label="{{ actions_label }}" />
+                  </c-slot>
+                  <c-menu class="w-full" only>
+                    {% if member.is_admin %}
+                      <c-menu.item icon="user" type="submit" form="role-{{ member.user_id }}" only>
+                        <span>{% trans "Make member" %}</span>
+                      </c-menu.item>
+                    {% else %}
+                      <c-menu.item icon="user" type="submit" form="role-{{ member.user_id }}" only>
+                        <span>{% trans "Make admin" %}</span>
+                      </c-menu.item>
+                    {% endif %}
+                    {% if not member.is_you %}
+                      <c-menu.item icon="delete" href="{% url "account_organization_member_remove" organization.pk member.user_id %}" only>
+                        <span>{% trans "Remove" %}</span>
+                      </c-menu.item>
+                    {% endif %}
+                  </c-menu>
+                </c-mvp.dropdown>
+              {% endif %}
+            </c-list.row>
+          {% endfor %}
+        </c-list>
+      </c-card.body>
+    </c-card>
+    {% if invitations %}
+      <div data-invitations>
+        <c-card>
+          <c-card.header title="{% trans "Pending invitations" %}" />
+          <c-card.body>
+            <c-list aria-label="{% trans "Pending invitations" %}">
+              {% for invitation in invitations %}
+                <c-list.row class="px-0" data-invitation="{{ invitation.pk }}">
+                  <div class="list-col-grow">
+                    <div class="wrap-anywhere">{{ invitation.invitee_identifier }}</div>
+                    <div class="text-xs opacity-60 wrap-anywhere">
+                      {% blocktrans trimmed with name=invitation.inviter_name %}
+                        Invited by {{ name }}
+                      {% endblocktrans %}
+                    </div>
+                  </div>
+                  <c-mvp.form method="post" action="{% url "account_organization_remind" organization.pk invitation.pk %}">
+                    {% blocktrans asvar remind_label with address=invitation.invitee_identifier %}Remind {{ address }}{% endblocktrans %}
+                    <c-button type="submit"
+                              size="sm"
+                              outline
+                              aria-label="{{ remind_label }}"
+                              text="{% trans "Remind" %}" />
+                  </c-mvp.form>
+                </c-list.row>
+              {% endfor %}
+            </c-list>
+          </c-card.body>
+        </c-card>
+      </div>
+    {% endif %}
+  </c-mvp.page>
+{% endblock account.content %}

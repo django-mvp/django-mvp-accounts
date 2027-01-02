@@ -83,6 +83,7 @@ belongs to which.
 
 | To offer | Read |
 | --- | --- |
+| Organisations people can create, join and switch between | [Organisations](../developer/organisations.md) |
 | API tokens | [API tokens](../developer/api-tokens.md) |
 | Two-factor authentication and passkeys | [Two-factor authentication](../developer/two-factor-authentication.md) |
 | A list of signed-in devices | [Signed-in sessions](../developer/signed-in-sessions.md) |

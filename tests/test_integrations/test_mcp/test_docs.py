@@ -19,7 +19,7 @@ from tests.factories import readme_example
 
 TEMPLATES = Path(mcp_app.__file__).parent / "templates"
 LITERAL_NAME = re.compile(r'(?:<c-icon\s+name|\bicon)="([\w-]+)"')
-DOCUMENTED = ("assistant", "plug", "tools", "published", "local-agent", "disconnect")
+DOCUMENTED = ("assistant", "plug", "tools", "local-agent", "disconnect")
 
 
 def drawn_names() -> set[str]:

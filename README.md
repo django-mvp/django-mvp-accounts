@@ -572,7 +572,7 @@ No token is issued and nothing is written to django-mcpz's tables.
 The page reads the signed-in person from the request, so `django.template.context_processors.request`
 must be in your template engine's `context_processors`. django-mvp's own setup already has it.
 
-The pages draw six icon names, which you map to your icon pack in `EASY_ICONS`. `warning` and
+The pages draw five icon names, which you map to your icon pack in `EASY_ICONS`. `warning` and
 `copy` are names the package and django-mvp already document, so they need nothing more:
 
 | Name | Where it is drawn |
@@ -580,7 +580,6 @@ The pages draw six icon names, which you map to your icon pack in `EASY_ICONS`. 
 | `assistant` | The Account Center entry, the connected assistants card, its empty state and the consent page |
 | `plug` | The card that says how to connect an assistant |
 | `tools` | The card that says what a connected assistant can do |
-| `published` | The badge on an assistant its publisher has confirmed |
 | `local-agent` | The badge on a program running on the person's own computer |
 | `disconnect` | The Disconnect action on each connected assistant and on its confirmation page |
 
@@ -592,7 +591,6 @@ EASY_ICONS = {
             "assistant": "bi bi-stars",
             "plug": "bi bi-plug",
             "tools": "bi bi-tools",
-            "published": "bi bi-patch-check",
             "local-agent": "bi bi-terminal",
             "disconnect": "bi bi-plug",
         },
@@ -636,9 +634,13 @@ it, as shown under "Extend the AI assistant pages" below.
 The app also draws django-mcpz's consent page and its error page on your entrance layout, so a
 person who is sent to approve an assistant sees a page like the sign-in page. The consent page names
 the assistant, where its name comes from (published by its own site, a program on the person's
-computer, or a name the assistant gave itself, which comes with a warning) and the address the
-browser goes back to. It posts the person's choice to django-mcpz, which handles it. The error page
-links to the AI assistant page.
+computer, or a name the assistant gave itself) and the address the browser goes back to. An assistant
+whose name a website published is drawn in a neutral colour with no mark of approval, because anyone
+who owns a domain can publish any name; every assistant that is not a local program comes with a
+warning to allow access only if the person started the request. The page shows the scope the
+assistant asked for when it sent one, and a "Not you? Sign out" button that signs the person out and
+brings them back to the same request. It posts the person's choice to django-mcpz, which handles it.
+The error page links to the AI assistant page.
 
 `mvp_accounts.integrations.mcp.clients.ClientKind` decides where an assistant's name comes from, and
 the consent page and each connection's row read the same answer. `ClientKind.of(client,

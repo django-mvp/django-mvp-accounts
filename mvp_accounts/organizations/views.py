@@ -428,15 +428,13 @@ class InvitationView(MVPTemplateView):
         if self.state == InvitationBackend.SIGNED_OUT:
             context.update(self.get_entrance_links())
         invitation = self.invitation
-        if invitation is not None and self.state in (
-            InvitationBackend.OPEN,
-            InvitationBackend.MEMBER,
-        ):
-            context["organization"] = invitation.organization
-        if invitation is not None and self.state == InvitationBackend.OPEN:
-            context["inviter_name"] = get_display_name(invitation.invited_by)
-        if invitation is not None and self.state == InvitationBackend.UNCONFIRMED:
-            context["address"] = invitation.invitee_identifier
+        if invitation is not None:
+            if self.state in (InvitationBackend.OPEN, InvitationBackend.MEMBER):
+                context["organization"] = invitation.organization
+            if self.state == InvitationBackend.OPEN:
+                context["inviter_name"] = get_display_name(invitation.invited_by)
+            if self.state == InvitationBackend.UNCONFIRMED:
+                context["address"] = invitation.invitee_identifier
         return super().get_context_data(**context, **kwargs)
 
     def get_entrance_links(self) -> dict:

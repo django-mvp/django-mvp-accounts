@@ -12,7 +12,10 @@ __all__ = ["ClientKind"]
 
 
 class Display(NamedTuple):
-    """What a template draws for a kind: a colour name and an icon name."""
+    """What a template draws for a kind: a colour name and an icon name.
+
+    Either is empty when the kind draws none.
+    """
 
     colour: str
     icon: str
@@ -22,7 +25,9 @@ class ClientKind(Enum):
     """Where an assistant's name comes from, as django-mcpz records it.
 
     A published client's ID is the address of a metadata document its site
-    serves, so its name is what that site publishes. A local client registered
+    serves, so its name is what that site publishes. Anyone who owns a domain
+    can publish any name, so no kind vouches for a name and a published client
+    draws neither a colour nor an icon. A local client registered
     itself and sends the browser back to this computer, so it is an app the
     person runs. A self-registered client sent the browser to another site, so
     its name is only what it calls itself.
@@ -71,12 +76,12 @@ class ClientKind(Enum):
 
     @property
     def icon(self) -> str:
-        """The icon name the badge draws."""
+        """The icon name the badge draws, empty when it draws none."""
         return DISPLAY[self].icon
 
 
 DISPLAY = {
-    ClientKind.PUBLISHED: Display(colour="success", icon="published"),
+    ClientKind.PUBLISHED: Display(colour="", icon=""),
     ClientKind.LOCAL: Display(colour="", icon="local-agent"),
     ClientKind.SELF_REGISTERED: Display(colour="warning", icon="warning"),
 }

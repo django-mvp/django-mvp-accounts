@@ -5,6 +5,7 @@ from datetime import timedelta
 import pytest
 from bs4 import BeautifulSoup
 from django.contrib.messages import SUCCESS, get_messages
+from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
 
@@ -145,6 +146,20 @@ class TestDisconnectView:
         for token in tokens:
             token.refresh_from_db()
             assert token.revoked_at is not None
+
+    def test_post_without_a_csrf_token_is_refused(self, db, connected) -> None:
+        mcp_client, tokens = connected
+        strict = Client(enforce_csrf_checks=True)
+        strict.force_login(tokens[0].user)
+
+        response = strict.post(
+            reverse("account_assistant_disconnect", args=[mcp_client.pk])
+        )
+
+        assert response.status_code == 403
+        for token in tokens:
+            token.refresh_from_db()
+            assert token.revoked_at is None
 
     @pytest.mark.parametrize("method", ["get", "post"])
     def test_another_persons_connection_is_not_found(

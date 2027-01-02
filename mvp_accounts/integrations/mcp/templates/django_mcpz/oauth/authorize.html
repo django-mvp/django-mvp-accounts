@@ -18,16 +18,7 @@
     <div class="min-w-0 flex-1">
       <div class="flex flex-wrap items-center gap-2">
         <strong class="break-words">{{ client }}</strong>
-        <c-badge size="sm" variant="{{ kind.colour }}" soft class="gap-1" data-source="{{ kind.source }}">
-            <c-icon name="{{ kind.icon }}" aria-hidden="true" />
-            {% if kind.source == "published" %}
-              {{ client|publisher }}
-            {% elif kind.source == "local" %}
-              {% trans "Local agent" %}
-            {% else %}
-              {% trans "Unconfirmed name" %}
-            {% endif %}
-          </c-badge>
+        <c-mvp_accounts.assistant.kind :kind="kind" host="{{ client|publisher }}" />
       </div>
       <p class="text-sm opacity-70 break-words" data-redirect-host>
         {% if redirect_is_local %}
@@ -41,7 +32,15 @@
     </div>
   </div>
 
-  {% if kind.source == "self_registered" %}
+  {% if kind.source == "published" %}
+    <c-alert variant="warning" soft icon="warning">
+      <span>
+        {% blocktrans trimmed with host=client|publisher %}
+          Anyone can publish a name. Only allow access if you started this request and recognise {{ host }}.
+        {% endblocktrans %}
+      </span>
+    </c-alert>
+  {% elif kind.source == "self_registered" %}
     <c-alert variant="warning" soft icon="warning">
       <span>
         {% blocktrans trimmed %}
@@ -50,6 +49,12 @@
         {% endblocktrans %}
       </span>
     </c-alert>
+  {% endif %}
+
+  {% if scope %}
+    <p class="text-sm opacity-70 break-words">
+      {% trans "Requested scope:" %} <code data-scope>{{ scope }}</code>
+    </p>
   {% endif %}
 
   {% assistant_tools resource as tools %}
@@ -63,10 +68,22 @@
     {% csrf_token %}
     {% block consent.access %}{% endblock consent.access %}
 
+    {% url "account_assistant" as assistant_url %}
+    {% url "account_logout" as logout_url %}
     <p class="text-sm opacity-70">
-      {% blocktrans trimmed with email=user.email|default:user %}
-        You're signed in as {{ email }}. You can disconnect it at any time under Account › AI assistant.
-      {% endblocktrans %}
+      {% if assistant_url %}
+        {% blocktrans trimmed with email=user.email|default:user url=assistant_url %}
+          You're signed in as {{ email }}. You can disconnect it at any time on the <a href="{{ url }}" class="link">AI assistant</a> page.
+        {% endblocktrans %}
+      {% else %}
+        {% blocktrans trimmed with email=user.email|default:user %}
+          You're signed in as {{ email }}.
+        {% endblocktrans %}
+      {% endif %}
+      {% if logout_url %}
+        {% trans "Not you?" %}
+        <button type="submit" form="consent-sign-out" class="link">{% trans "Sign out" %}</button>
+      {% endif %}
     </p>
 
     <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -74,5 +91,12 @@
       <c-button type="submit" name="decision" value="allow" variant="primary" text="{% trans "Allow" %}" data-allow />
     </div>
   </form>
+  {% if logout_url %}
+    {# Outside the consent form, which it cannot nest in. It brings the person back to this same request. #}
+    <form id="consent-sign-out" method="post" action="{{ logout_url }}" data-sign-out>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    </form>
+  {% endif %}
   {% endwith %}
 {% endblock consent %}

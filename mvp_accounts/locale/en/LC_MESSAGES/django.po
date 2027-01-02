@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-06 14:50+0100\n"
+"POT-Creation-Date: 2027-01-01 17:16-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -22,27 +22,355 @@ msgstr ""
 msgid "Accounts"
 msgstr ""
 
+#: integrations/mcp/apps.py:13
+msgid "Accounts: AI assistant"
+msgstr ""
+
+#: integrations/mcp/menus.py:18 integrations/mcp/views.py:22
+msgid "AI assistant"
+msgstr ""
+
+#: integrations/mcp/templates/cotton/mvp_accounts/assistant/connection.html:12
+#, python-format
+msgid "%(name)s"
+msgstr ""
+
+#: integrations/mcp/templates/cotton/mvp_accounts/assistant/connection.html:20
+#, python-format
+msgid "About %(name)s's connection"
+msgstr ""
+
+#: integrations/mcp/templates/cotton/mvp_accounts/assistant/connection.html:26
+#, python-format
+msgid ""
+"This assistant is connected through %(host)s, which published its name. "
+"Anyone can publish a name, so if you don't recognise %(host)s, disconnect "
+"the assistant."
+msgstr ""
+
+#: integrations/mcp/templates/cotton/mvp_accounts/assistant/connection.html:30
+msgid ""
+"This assistant runs on the computer you connected it from, such as a command-"
+"line tool. If you don't recognise it, disconnect it."
+msgstr ""
+
+#: integrations/mcp/templates/cotton/mvp_accounts/assistant/connection.html:34
+#, python-format
+msgid ""
+"This assistant is connected through %(hosts)s. We could not confirm its "
+"name. If you don't recognise this website, disconnect the assistant."
+msgstr ""
+
+#: integrations/mcp/templates/cotton/mvp_accounts/assistant/connection.html:43
+msgid "Connected"
+msgstr ""
+
+#: integrations/mcp/templates/cotton/mvp_accounts/assistant/connection.html:44
+msgid "Active"
+msgstr ""
+
+#: integrations/mcp/templates/cotton/mvp_accounts/assistant/connection.html:44
+#, python-format
+msgid "%(since)s ago"
+msgstr ""
+
+#: integrations/mcp/templates/cotton/mvp_accounts/assistant/connection.html:51
+#, python-format
+msgid "Disconnect %(name)s"
+msgstr ""
+
+#: integrations/mcp/templates/cotton/mvp_accounts/assistant/connection.html:52
+#: integrations/mcp/templates/mvp_accounts/assistant/disconnect.html:20
+msgid "Disconnect"
+msgstr ""
+
+#: integrations/mcp/templates/cotton/mvp_accounts/assistant/kind.html:10
+#, python-format
+msgid "Name published by %(host)s"
+msgstr ""
+
+#: integrations/mcp/templates/cotton/mvp_accounts/assistant/kind.html:12
+msgid "Local agent"
+msgstr ""
+
+#: integrations/mcp/templates/cotton/mvp_accounts/assistant/kind.html:16
+msgid "Unconfirmed name"
+msgstr ""
+
+#: integrations/mcp/templates/cotton/mvp_accounts/assistant/tools.html:12
+msgid "Makes changes"
+msgstr ""
+
+#: integrations/mcp/templates/cotton/mvp_accounts/assistant/tools.html:14
+msgid "Reads only"
+msgstr ""
+
+#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:8
+#, python-format
+msgid "Connect %(name)s?"
+msgstr ""
+
+#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:10
+#, python-format
+msgid "Connect %(name)s to %(server)s?"
+msgstr ""
+
+#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:25
+msgid "Runs on the computer you're using"
+msgstr ""
+
+#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:27
+#, python-format
+msgid "Connected through <strong>%(host)s</strong>"
+msgstr ""
+
+#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:38
+#, python-format
+msgid ""
+"Anyone can publish a name. Only allow access if you started this request and "
+"recognise %(host)s."
+msgstr ""
+
+#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:46
+msgid ""
+"We could not confirm this assistant's name. Only allow access if you started "
+"this request and recognise the website above."
+msgstr ""
+
+#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:56
+msgid "Requested scope:"
+msgstr ""
+
+#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:62
+#, python-format
+msgid "What %(name)s will be able to do"
+msgstr ""
+
+#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:75
+#, python-format
+msgid ""
+"You're signed in as %(email)s. You can disconnect it at any time on the <a "
+"href=\"%(url)s\" class=\"link\">AI assistant</a> page."
+msgstr ""
+
+#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:79
+#, python-format
+msgid "You're signed in as %(email)s."
+msgstr ""
+
+#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:84
+msgid "Not you?"
+msgstr ""
+
+#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:85
+msgid "Sign out"
+msgstr ""
+
+#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:90
+msgid "Don't allow"
+msgstr ""
+
+#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:91
+msgid "Allow"
+msgstr ""
+
+#: integrations/mcp/templates/django_mcpz/oauth/error.html:3
+#: integrations/mcp/templates/django_mcpz/oauth/error.html:4
+msgid "This assistant can't connect"
+msgstr ""
+
+#: integrations/mcp/templates/django_mcpz/oauth/error.html:7
+msgid ""
+"The assistant that sent you here did so in a way this site does not support. "
+"Ask the assistant to try again. See below for details."
+msgstr ""
+
+#: integrations/mcp/templates/django_mcpz/oauth/error.html:13
+msgid "See more"
+msgstr ""
+
+#: integrations/mcp/templates/django_mcpz/oauth/error.html:19
+msgid "Go to AI assistant"
+msgstr ""
+
+#: integrations/mcp/templates/django_mcpz/oauth/error.html:21
+msgid "Go to the home page"
+msgstr ""
+
+#: integrations/mcp/templates/mvp_accounts/assistant/disconnect.html:10
+#, python-format
+msgid ""
+"%(name)s loses access immediately everywhere it is connected. Anything it "
+"has already read stays in its context."
+msgstr ""
+
+#: integrations/mcp/templates/mvp_accounts/assistant/disconnect.html:10
+#, python-format
+msgid "To reconnect %(name)s, follow the steps under Connect an assistant."
+msgstr ""
+
+#: integrations/mcp/templates/mvp_accounts/assistant/disconnect.html:17
+#: templates/mvp_accounts/tokens/create.html:15
+#: templates/mvp_accounts/tokens/revoke.html:32
+msgid "Cancel"
+msgstr ""
+
+#: integrations/mcp/templates/mvp_accounts/assistant/index.html:15
+msgid "Connected assistants"
+msgstr ""
+
+#: integrations/mcp/templates/mvp_accounts/assistant/index.html:27
+msgid "Disconnect any assistants you don't recognise."
+msgstr ""
+
+#: integrations/mcp/templates/mvp_accounts/assistant/index.html:30
+msgid "No assistant is connected"
+msgstr ""
+
+#: integrations/mcp/templates/mvp_accounts/assistant/index.html:31
+msgid "Connect your own AI assistant to use this site's tools on your behalf."
+msgstr ""
+
+#: integrations/mcp/templates/mvp_accounts/assistant/index.html:38
+msgid "Connect an assistant"
+msgstr ""
+
+#: integrations/mcp/templates/mvp_accounts/assistant/index.html:40
+#: templates/cotton/mvp_accounts/token/created.html:11
+msgid "Copy"
+msgstr ""
+
+#: integrations/mcp/templates/mvp_accounts/assistant/index.html:41
+#: templates/cotton/mvp_accounts/token/created.html:12
+msgid "Copied"
+msgstr ""
+
+#: integrations/mcp/templates/mvp_accounts/assistant/index.html:42
+msgid "Press Ctrl+C to copy"
+msgstr ""
+
+#: integrations/mcp/templates/mvp_accounts/assistant/index.html:45
+msgid ""
+"Copy the address below. Add it to your assistant as a custom connector or "
+"MCP server."
+msgstr ""
+
+#: integrations/mcp/templates/mvp_accounts/assistant/index.html:46
+msgid ""
+"Your assistant asks this site for access. Sign in if asked and allow it to "
+"connect."
+msgstr ""
+
+#: integrations/mcp/templates/mvp_accounts/assistant/index.html:47
+msgid ""
+"Ask your assistant to list the tools it can use. That confirms it is "
+"connected."
+msgstr ""
+
+#: integrations/mcp/templates/mvp_accounts/assistant/index.html:68
+#, python-format
+msgid "%(server)s's address for assistants"
+msgstr ""
+
+#: integrations/mcp/templates/mvp_accounts/assistant/index.html:68
+msgid "The address for assistants"
+msgstr ""
+
+#: integrations/mcp/templates/mvp_accounts/assistant/index.html:82
+msgid ""
+"On claude.ai or in the Claude app, open <strong>Customize › Connectors</"
+"strong>, press <strong>+ Add</strong>, then <strong>Add custom connector</"
+"strong>. Paste the address, press <strong>Continue</strong> and choose "
+"<strong>OAuth</strong> as the sign-in method. On a Team or Enterprise plan "
+"an owner adds it first, under <strong>Organization settings › Connectors</"
+"strong>."
+msgstr ""
+
+#: integrations/mcp/templates/mvp_accounts/assistant/index.html:86
+msgid ""
+"On the web, open <strong>Plugins</strong>, press the plus button and choose "
+"<strong>Add custom MCP server</strong>."
+msgstr ""
+
+#: integrations/mcp/templates/mvp_accounts/assistant/index.html:87
+msgid "Give it a name, paste the address and choose OAuth for authentication."
+msgstr ""
+
+#: integrations/mcp/templates/mvp_accounts/assistant/index.html:88
+msgid ""
+"Tick <strong>I understand and want to continue</strong>, press "
+"<strong>Create as a plugin</strong>, then install the plugin before you use "
+"it."
+msgstr ""
+
+#: integrations/mcp/templates/mvp_accounts/assistant/index.html:91
+msgid "Claude Code and other command-line tools"
+msgstr ""
+
+#: integrations/mcp/templates/mvp_accounts/assistant/index.html:92
+msgid "Run this in a terminal."
+msgstr ""
+
+#: integrations/mcp/templates/mvp_accounts/assistant/index.html:94
+msgid "Then sign in in the browser it opens with this command."
+msgstr ""
+
+#: integrations/mcp/templates/mvp_accounts/assistant/index.html:106
+msgid "What can my assistant do?"
+msgstr ""
+
+#: integrations/mcp/templates/mvp_accounts/assistant/index.html:108
+#, python-format
+msgid ""
+"A connected assistant can use these tools on %(server)s, when you ask it to."
+msgstr ""
+
+#: integrations/mcp/templates/mvp_accounts/assistant/index.html:108
+msgid ""
+"A connected assistant can use these tools on your account, when you ask it "
+"to."
+msgstr ""
+
+#: integrations/mcp/views.py:23
+msgid "The AI assistants you have connected to your account."
+msgstr ""
+
+#: integrations/mcp/views.py:38
+msgid "Disconnect an assistant"
+msgstr ""
+
+#: integrations/mcp/views.py:67
+#, python-format
+msgid "%(name)s is disconnected. Its next request will be refused."
+msgstr ""
+
 #: menus.py:99 templates/mvp/account/overview.html:11
+#: templates/mvp/account/overview.html:12
 msgid "Email"
 msgstr ""
 
 #: menus.py:111 templates/mvp/account/overview.html:20
+#: templates/mvp/account/overview.html:21
 msgid "Password"
 msgstr ""
 
 #: menus.py:117 templates/mvp/account/overview.html:29
+#: templates/mvp/account/overview.html:30
 msgid "Phone number"
 msgstr ""
 
 #: menus.py:122 templates/mvp/account/overview.html:38
+#: templates/mvp/account/overview.html:39
 msgid "Connected accounts"
 msgstr ""
 
 #: menus.py:138 templates/mvp/account/overview.html:47
+#: templates/mvp/account/overview.html:48
 msgid "Two-factor authentication"
 msgstr ""
 
 #: menus.py:145 templates/mvp/account/overview.html:56
+#: templates/mvp/account/overview.html:57
 msgid "Sessions"
 msgstr ""
 
@@ -50,8 +378,9 @@ msgstr ""
 msgid "Account"
 msgstr ""
 
-#: menus.py:165 templates/mvp/account/overview.html:66 tokens/views.py:78
-#: tokens/views.py:88 tokens/views.py:193 tokens/views.py:208
+#: menus.py:165 templates/mvp/account/overview.html:66
+#: templates/mvp/account/overview.html:67 tokens/views.py:81 tokens/views.py:91
+#: tokens/views.py:218 tokens/views.py:233
 msgid "API tokens"
 msgstr ""
 
@@ -81,7 +410,8 @@ msgstr ""
 #: templates/account/email/email_confirmation_message.html:18
 #: templates/account/email/login_code_message.html:8
 #: templates/account/email/password_reset_code_message.html:8
-#: templates/account/email/unknown_account_message.html:11
+#: templates/account/email/unknown_account_message.html:14
+#: templates/account/email/unknown_account_message.txt:6
 msgid "This mail can be safely ignored if you did not initiate this action."
 msgstr ""
 
@@ -212,6 +542,7 @@ msgid "No account with this address"
 msgstr ""
 
 #: templates/account/email/unknown_account_message.html:6
+#: templates/account/email/unknown_account_message.txt:4
 #, python-format
 msgid ""
 "You are receiving this email because you, or someone else, tried to access "
@@ -219,11 +550,12 @@ msgid ""
 "an account in our database."
 msgstr ""
 
-#: templates/account/email/unknown_account_message.html:7
+#: templates/account/email/unknown_account_message.html:9
+#: templates/account/email/unknown_account_message.txt:8
 msgid "If it was you, you can sign up for an account using the link below."
 msgstr ""
 
-#: templates/account/email/unknown_account_message.html:8
+#: templates/account/email/unknown_account_message.html:10
 msgid "Sign up"
 msgstr ""
 
@@ -233,6 +565,7 @@ msgid "Sign In"
 msgstr ""
 
 #: templates/account/login.html:11 templates/account/signup.html:41
+#: templates/account/signup_closed.html:19
 msgid "Sign in"
 msgstr ""
 
@@ -244,11 +577,11 @@ msgstr ""
 msgid "Send me a sign-in code"
 msgstr ""
 
-#: templates/account/login.html:48
+#: templates/account/login.html:49
 msgid "No account yet?"
 msgstr ""
 
-#: templates/account/login.html:48
+#: templates/account/login.html:49
 msgid "Create one"
 msgstr ""
 
@@ -277,8 +610,17 @@ msgstr ""
 msgid "Sign up using a passkey"
 msgstr ""
 
-#: templates/account/signup.html:41
+#: templates/account/signup.html:41 templates/account/signup_closed.html:19
 msgid "Already have an account?"
+msgstr ""
+
+#: templates/account/signup_closed.html:7
+#: templates/account/signup_closed.html:11
+msgid "Sign Up Closed"
+msgstr ""
+
+#: templates/account/signup_closed.html:14
+msgid "We are sorry, but the sign up is currently closed."
 msgstr ""
 
 #: templates/account/snippets/warn_no_email.html:8
@@ -323,30 +665,22 @@ msgstr ""
 msgid "or"
 msgstr ""
 
-#: templates/cotton/mvp_accounts/token/created.html:11
-msgid "Copy"
-msgstr ""
-
-#: templates/cotton/mvp_accounts/token/created.html:12
-msgid "Copied"
-msgstr ""
-
-#: templates/cotton/mvp_accounts/token/created.html:13
+#: templates/cotton/mvp_accounts/token/created.html:14
 msgid "Your new token"
 msgstr ""
 
-#: templates/cotton/mvp_accounts/token/created.html:18
+#: templates/cotton/mvp_accounts/token/created.html:17
 msgid ""
 "Copy this token now and keep it somewhere safe. It will not be shown again."
 msgstr ""
 
-#: templates/cotton/mvp_accounts/token/created.html:21
-#: templates/mvp_accounts/tokens/list.html:49
-#: templates/mvp_accounts/tokens/revoke.html:9
+#: templates/cotton/mvp_accounts/token/created.html:20
+#: templates/mvp_accounts/tokens/list.html:52
+#: templates/mvp_accounts/tokens/revoke.html:10
 msgid "Token"
 msgstr ""
 
-#: templates/cotton/mvp_accounts/token/created.html:41
+#: templates/cotton/mvp_accounts/token/created.html:40
 #, python-format
 msgid ""
 "Send it with each request, in the <code>Authorization</code> header: "
@@ -378,70 +712,32 @@ msgstr ""
 msgid "A security key has been removed."
 msgstr ""
 
-#: templates/mvp/account/overview.html:12
-msgid ""
-"Add, remove and verify the addresses on your account, and choose the one we "
-"write to."
-msgstr ""
-
 #: templates/mvp/account/overview.html:14
-msgid "Manage email"
-msgstr ""
-
-#: templates/mvp/account/overview.html:21
-msgid ""
-"Change the password you sign in with, or set one if you do not have one yet."
+msgid "Add, verify and choose your email addresses."
 msgstr ""
 
 #: templates/mvp/account/overview.html:23
-msgid "Change password"
-msgstr ""
-
-#: templates/mvp/account/overview.html:30
-msgid "Add or change the phone number on your account."
+msgid "Change or set the password you sign in with."
 msgstr ""
 
 #: templates/mvp/account/overview.html:32
-msgid "Change phone number"
-msgstr ""
-
-#: templates/mvp/account/overview.html:39
-msgid ""
-"See the accounts you can sign in with, connect another one, or remove one."
+msgid "Add or change your phone number."
 msgstr ""
 
 #: templates/mvp/account/overview.html:41
-msgid "Manage connected accounts"
-msgstr ""
-
-#: templates/mvp/account/overview.html:48
-msgid ""
-"Add a second step to signing in, so a stolen password is not enough on its "
-"own."
+msgid "Connect or remove the accounts you sign in with."
 msgstr ""
 
 #: templates/mvp/account/overview.html:50
-msgid "Manage two-factor authentication"
-msgstr ""
-
-#: templates/mvp/account/overview.html:57
-msgid ""
-"See the browsers and devices signed in to your account, and sign out the "
-"others."
+msgid "Add a second step to signing in."
 msgstr ""
 
 #: templates/mvp/account/overview.html:59
-msgid "Manage sessions"
-msgstr ""
-
-#: templates/mvp/account/overview.html:67
-msgid ""
-"Create tokens for scripts and tools that use the API as you, and revoke any "
-"you no longer need."
+msgid "See where you're signed in and sign out elsewhere."
 msgstr ""
 
 #: templates/mvp/account/overview.html:69
-msgid "Manage API tokens"
+msgid "Create and revoke tokens for scripts and tools."
 msgstr ""
 
 #: templates/mvp_accounts/email/link_fallback.html:4
@@ -452,19 +748,14 @@ msgstr ""
 msgid "Home"
 msgstr ""
 
-#: templates/mvp_accounts/tokens/create.html:10
+#: templates/mvp_accounts/tokens/create.html:11
 msgid ""
 "The token is shown once, on the next page. Have somewhere ready to keep it."
 msgstr ""
 
-#: templates/mvp_accounts/tokens/create.html:13
+#: templates/mvp_accounts/tokens/create.html:14
 #: templates/mvp_accounts/tokens/list.html:15
 msgid "Create token"
-msgstr ""
-
-#: templates/mvp_accounts/tokens/create.html:14
-#: templates/mvp_accounts/tokens/revoke.html:30
-msgid "Cancel"
 msgstr ""
 
 #: templates/mvp_accounts/tokens/list.html:27
@@ -478,72 +769,72 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/mvp_accounts/tokens/list.html:35
+#: templates/mvp_accounts/tokens/list.html:36
 msgid "Your tokens"
 msgstr ""
 
-#: templates/mvp_accounts/tokens/list.html:39
+#: templates/mvp_accounts/tokens/list.html:40
 #, python-format
 msgid "%(count)s of %(limit)s"
 msgstr ""
 
-#: templates/mvp_accounts/tokens/list.html:46
+#: templates/mvp_accounts/tokens/list.html:49
 msgid "Your API tokens"
 msgstr ""
 
-#: templates/mvp_accounts/tokens/list.html:50
-#: templates/mvp_accounts/tokens/revoke.html:12
+#: templates/mvp_accounts/tokens/list.html:53
+#: templates/mvp_accounts/tokens/revoke.html:13
 msgid "Created"
 msgstr ""
 
-#: templates/mvp_accounts/tokens/list.html:51
-#: templates/mvp_accounts/tokens/revoke.html:15
+#: templates/mvp_accounts/tokens/list.html:54
+#: templates/mvp_accounts/tokens/revoke.html:16
 msgid "Expires"
 msgstr ""
 
-#: templates/mvp_accounts/tokens/list.html:53
+#: templates/mvp_accounts/tokens/list.html:56
 msgid "Actions"
 msgstr ""
 
-#: templates/mvp_accounts/tokens/list.html:63
+#: templates/mvp_accounts/tokens/list.html:66
 msgid "New"
 msgstr ""
 
-#: templates/mvp_accounts/tokens/list.html:73
-#: templates/mvp_accounts/tokens/revoke.html:19
+#: templates/mvp_accounts/tokens/list.html:76
+#: templates/mvp_accounts/tokens/revoke.html:20
 msgid "Never"
 msgstr ""
 
-#: templates/mvp_accounts/tokens/list.html:77
+#: templates/mvp_accounts/tokens/list.html:80
 #, python-format
 msgid "Revoke token %(token)s…"
 msgstr ""
 
-#: templates/mvp_accounts/tokens/list.html:83 tokens/views.py:209
+#: templates/mvp_accounts/tokens/list.html:86 tokens/views.py:234
 msgid "Revoke"
 msgstr ""
 
-#: templates/mvp_accounts/tokens/list.html:90
+#: templates/mvp_accounts/tokens/list.html:93
 msgid ""
 "Only the first characters of each token are kept. Lost the rest of one? "
 "Revoke it and create another."
 msgstr ""
 
-#: templates/mvp_accounts/tokens/list.html:94
+#: templates/mvp_accounts/tokens/list.html:97
 msgid "You have no API tokens"
 msgstr ""
 
-#: templates/mvp_accounts/tokens/list.html:95
+#: templates/mvp_accounts/tokens/list.html:98
 msgid "Create one when a script or another tool needs to use the API as you."
 msgstr ""
 
-#: templates/mvp_accounts/tokens/revoke.html:24
+#: templates/mvp_accounts/tokens/revoke.html:25
 msgid ""
 "Anything that uses this token will stop working as soon as you revoke it. A "
 "revoked token cannot be brought back."
 msgstr ""
 
-#: templates/mvp_accounts/tokens/revoke.html:28
+#: templates/mvp_accounts/tokens/revoke.html:30
 msgid "Revoke token"
 msgstr ""
 
@@ -594,37 +885,37 @@ msgid ""
 "sooner."
 msgstr ""
 
-#: tokens/views.py:80
+#: tokens/views.py:83
 msgid ""
 "A token lets a script or another tool use the API as you, without your "
 "password."
 msgstr ""
 
-#: tokens/views.py:87 tokens/views.py:192 tokens/views.py:207
+#: tokens/views.py:90 tokens/views.py:217 tokens/views.py:232
 msgid "Account Center"
 msgstr ""
 
-#: tokens/views.py:137
+#: tokens/views.py:140
 msgid "Create a token"
 msgstr ""
 
-#: tokens/views.py:159
+#: tokens/views.py:184
 msgid "No token was created. You already hold as many as this site allows."
 msgstr ""
 
-#: tokens/views.py:194
+#: tokens/views.py:219
 msgid "Create"
 msgstr ""
 
-#: tokens/views.py:202
+#: tokens/views.py:227
 msgid "Revoke this token?"
 msgstr ""
 
-#: tokens/views.py:232
+#: tokens/views.py:257
 msgid "That token no longer exists."
 msgstr ""
 
-#: tokens/views.py:250
+#: tokens/views.py:275
 #, python-format
 msgid "Token %(token)s… was revoked."
 msgstr ""

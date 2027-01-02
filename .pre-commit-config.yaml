@@ -55,6 +55,16 @@ repos:
         require_serial: true
         types: [python]
         files: ^mvp_accounts/
+      # Extracts the strings again and fails when the catalogue would change, so
+      # it cannot fall behind the templates and code. A failing run leaves the
+      # rebuilt catalogue in the working tree to stage.
+      - id: catalogue
+        name: English catalogue is up to date
+        entry: bash scripts/check_catalogue.sh
+        language: system
+        files: ^mvp_accounts/.*\.(py|html|txt|po)$
+        pass_filenames: false
+        require_serial: true
       - id: deptry
         name: deptry
         entry: uv run deptry .
@@ -66,5 +76,5 @@ repos:
 # run in each repo's own CI (the shared build workflow's Code Quality job).
 ci:
   autoupdate_schedule: monthly
-  skip: [ruff, ruff-format, mypy, deptry]
+  skip: [ruff, ruff-format, mypy, catalogue, deptry]
   submodules: false

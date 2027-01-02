@@ -66,9 +66,10 @@ No name starts with an underscore.
 
 ### Setting and check (story 1)
 
-`MVP_ACCOUNTS_MCP_ENDPOINT`, a URL name, default `"mcp"`, read by one function in `servers.py`. A
+`MVP_ACCOUNTS_MCP_ENDPOINT`, a URL name, default `"mcp"`, read by `ConfiguredServer.endpoint_name()`. A
 Django system check registered in `checks.py` and connected in `AppConfig.ready` warns when the
-name does not reverse (FR-004).
+name does not reverse, when it names a URL that is not an MCP server, and when `django_mcpz.oauth`
+comes before this app in `INSTALLED_APPS` (FR-004).
 
 ### Shape (Article X)
 
@@ -85,9 +86,9 @@ badge, written twice, becomes one mapping.
 ### Connections (story 3)
 
 `connections.py` builds `Connection` objects from django-mcpz's `AccessToken`, `RefreshToken` and
-`AuthorizationCode`, with the filter in research: a client counts when the person holds an
+The person's tokens, with the filter in research: a client counts when the person holds an
 unrevoked, unexpired access token or an unrevoked, unused, unexpired refresh token. One per client,
-newest first. `connected_at` is the first approval completed; `last_active_at` is the person's
+newest first. `connected_at` is the earliest approval still behind a live token, else the earliest live token; `last_active_at` is the person's
 newest token's `created_at`. The prototype's private `live_tokens` helper keeps the same logic
 under a public name.
 
@@ -114,7 +115,7 @@ that accepts the request, called with a `POST` request carrying the protocol hea
 tool's `title`, `description` and `annotations.readOnlyHint`, already filtered by each tool's
 permission check. Research R10 records the probe: the server refuses the bare call with 401
 because its OAuth check wants a bearer token, and the copy answers 200 listing only the permitted
-tools. The built request carries the signed-in request's host and scheme (its `HTTP_HOST`, `SERVER_PORT` and secure flag), because the server draws an icon's address from the request and a request built bare is refused with 400 by `ALLOWED_HOSTS`. The server's `auth` callable is not applied, so `request.mcp_token` does not exist: when the listing raises (a tool permission that reads the token, say), the error is logged and the page shows no tool list. No private attribute is read and nothing is issued or written.
+tools. The built request carries the signed-in request's host and scheme (its `HTTP_HOST`, `SERVER_PORT` and secure flag), because the server draws an icon's address from the request and a request built bare is refused with 400 by `ALLOWED_HOSTS`. The server's `auth` callable is replaced only when it is `oauth_auth` or `public`, and any other lists nothing. It is not applied to the listing, so `request.mcp_token` does not exist: when the listing raises (a tool permission that reads the token, say), the error is logged and the page shows no tool list. No private attribute is read and nothing is issued or written.
 
 ### How-to-connect (story 5)
 

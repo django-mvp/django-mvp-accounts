@@ -127,7 +127,7 @@ class TestWhatAProjectTurnedOff:
 
         assert "/login/code/" not in html
 
-    def test_a_closed_sign_up_adds_no_link_of_the_packages_own(
+    def test_a_closed_sign_up_is_not_linked_from_sign_in(
         self, client, db, settings
     ) -> None:
         signup = reverse("account_signup")
@@ -135,11 +135,23 @@ class TestWhatAProjectTurnedOff:
 
         response = client.get(reverse("account_login"))
 
-        # The one at the foot of the page.
-        assert response.content.decode().count(signup) == 1
-        closed = client.get(signup)
+        assert signup not in response.content.decode()
+
+    def test_an_open_sign_up_is_linked_from_sign_in(self, client, db) -> None:
+        response = client.get(reverse("account_login"))
+
+        assert reverse("account_signup") in response.content.decode()
+
+    def test_the_closed_sign_up_page_leads_to_sign_in(
+        self, client, db, settings
+    ) -> None:
+        settings.ACCOUNT_ADAPTER = "tests.adapters.ClosedSignupAdapter"
+
+        closed = client.get(reverse("account_signup"))
+
         assert "account/signup_closed.html" in [t.name for t in closed.templates]
         assert 'name="password1"' not in closed.content.decode()
+        assert f'href="{reverse("account_login")}"' in closed.content.decode()
 
 
 class TestHostProjectOverride:

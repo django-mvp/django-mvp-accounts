@@ -8,6 +8,7 @@ from urllib.parse import urlencode
 
 import pytest
 from bs4 import BeautifulSoup
+from django.http import HttpResponse
 from django.template import engines
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -82,22 +83,60 @@ class TestConsentPage:
         line = parse(response).select_one("[data-redirect-host]")
         assert "other.example.org" in line.get_text()
 
-    def test_the_warning_is_present_for_a_self_registered_client(
-        self, signed_in_client, authorize_url, registered_client
-    ) -> None:
-        response = signed_in_client.get(authorize_url(registered_client))
-
-        assert parse(response).select("[role=alert]")
-
-    @pytest.mark.parametrize("fixture", ["published_client", "local_client"])
-    def test_the_warning_is_absent_for_the_other_kinds(
+    @pytest.mark.parametrize("fixture", ["published_client", "registered_client"])
+    def test_the_warning_is_present_for_a_client_that_is_not_local(
         self, request, signed_in_client, authorize_url, fixture
     ) -> None:
         client = request.getfixturevalue(fixture)
 
         response = signed_in_client.get(authorize_url(client))
 
+        assert parse(response).select("[role=alert]")
+
+    def test_the_warning_is_absent_for_a_local_client(
+        self, signed_in_client, authorize_url, local_client
+    ) -> None:
+        response = signed_in_client.get(authorize_url(local_client))
+
         assert not parse(response).select("[role=alert]")
+
+    def test_the_requested_scope_is_shown_when_one_is_sent(
+        self, signed_in_client, authorize_url, published_client
+    ) -> None:
+        response = signed_in_client.get(
+            authorize_url(published_client, scope="notes:read")
+        )
+
+        assert parse(response).select_one("[data-scope]").get_text(strip=True) == (
+            "notes:read"
+        )
+
+    def test_no_scope_is_shown_when_none_is_sent(
+        self, signed_in_client, authorize_url, published_client
+    ) -> None:
+        response = signed_in_client.get(authorize_url(published_client))
+
+        assert not parse(response).select("[data-scope]")
+
+    def test_signing_out_returns_to_the_same_request(
+        self, signed_in_client, authorize_url, published_client
+    ) -> None:
+        url = authorize_url(published_client)
+        page = parse(signed_in_client.get(url))
+
+        form = page.select_one("form[data-sign-out]")
+        assert form["action"] == reverse("account_logout")
+        assert form["method"] == "post"
+        assert form.select_one("[name=next]")["value"] == url
+        button = page.select_one(f"button[form={form['id']}]")
+        assert button is not None
+
+        response = signed_in_client.post(
+            form["action"], {"next": form.select_one("[name=next]")["value"]}
+        )
+
+        assert response["Location"] == url
+        assert signed_in_client.get(url).status_code == 302
 
     def test_the_page_has_a_form_with_allow_and_deny(
         self, signed_in_client, authorize_url, published_client
@@ -188,6 +227,18 @@ class TestConsentPageTools:
 
         assert len(self.block(response).select("[data-tool]")) == 2
 
+    def test_a_restricted_server_named_as_the_resource_shows_no_tools(
+        self, signed_in_client, authorize_url, published_client, monkeypatch
+    ) -> None:
+        restricted = build_server()
+        restricted.auth = lambda request: HttpResponse(status=403)
+        monkeypatch.setattr(servers, "resolve_mcp_server", lambda path: restricted)
+
+        response = signed_in_client.get(authorize_url(published_client))
+
+        assert self.block(response) is None
+        assert parse(response).select_one("form[data-consent-form]")
+
     def test_with_no_server_the_block_is_absent_and_the_form_remains(
         self, signed_in_client, authorize_url, published_client, monkeypatch
     ) -> None:
@@ -235,3 +286,17 @@ class TestErrorPage:
         details = BeautifulSoup(html, "html.parser").select_one("[data-error-details]")
         assert "invalid_client" in details.get_text()
         assert "Nothing matches that." in details.get_text()
+
+    def test_a_long_description_is_cut_short(self, signed_in_client, rf) -> None:
+        request = rf.get("/")
+        request.user = signed_in_client.user
+
+        html = render_to_string(
+            "django_mcpz/oauth/error.html",
+            {"error": "invalid_request", "description": "x" * 500},
+            request=request,
+        )
+
+        details = BeautifulSoup(html, "html.parser").select_one("[data-error-details]")
+        assert "x" * 201 not in details.get_text()
+        assert "x" * 150 in details.get_text()

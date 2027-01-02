@@ -38,6 +38,11 @@ excludes `docs/` and migrations, so a raw invocation reports findings in paths
 the gate does not cover, and they cannot be fixed without breaking the ones it
 does.
 
+The lint run also checks that the English catalogue, `mvp_accounts/locale/en/LC_MESSAGES/django.po`,
+is up to date. When a string is added or changed it fails and leaves the rebuilt catalogue in the
+working tree to stage. Rebuild it by hand with `cd mvp_accounts && uv run python ../manage.py
+makemessages -l en`. The check needs GNU gettext installed.
+
 `pre-commit run --all-files` only sees files git knows about. A new file that
 has not been added is skipped, and the hooks then reformat it after the commit
 that introduced it.

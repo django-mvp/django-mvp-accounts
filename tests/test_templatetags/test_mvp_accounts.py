@@ -41,3 +41,18 @@ class TestMayUseApiTokens:
 
     def test_it_is_false_without_a_request(self) -> None:
         assert render() == "False"
+
+
+class TestSignUpIsOpen:
+    source = "{% load mvp_accounts %}{% sign_up_is_open as open %}{{ open }}"
+
+    def test_it_is_true_when_the_adapter_lets_people_sign_up(self, db) -> None:
+        context = Context({"request": request_of(AnonymousUser())})
+
+        assert Template(self.source).render(context) == "True"
+
+    def test_it_is_false_when_the_adapter_closes_sign_up(self, db, settings) -> None:
+        settings.ACCOUNT_ADAPTER = "tests.adapters.ClosedSignupAdapter"
+        context = Context({"request": request_of(AnonymousUser())})
+
+        assert Template(self.source).render(context) == "False"

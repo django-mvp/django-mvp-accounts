@@ -8,9 +8,11 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from bs4 import BeautifulSoup
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.messages import get_messages
 from django.db import connection
 from django.shortcuts import resolve_url
+from django.test import RequestFactory
 from django.test.utils import CaptureQueriesContext
 from django.urls import get_resolver, reverse
 from organizations.models import (
@@ -21,6 +23,10 @@ from organizations.models import (
 )
 
 from mvp_accounts.organizations import urls
+from mvp_accounts.organizations.current import (
+    CurrentOrganization,
+    get_current_organization,
+)
 from tests.factories import (
     EmailAddressFactory,
     InvitationFactory,
@@ -956,6 +962,14 @@ class TestDeleteOrganizationView:
         assert self.url_for(roles.organization) not in as_admin
 
 
+def request_of(client):
+    """A request carrying the client's signed-in person and session."""
+    request = RequestFactory().get("/")
+    request.user = get_user_model().objects.get(pk=client.session["_auth_user_id"])
+    request.session = client.session
+    return request
+
+
 def invitation_url(invitation) -> str:
     return reverse("account_organization_invitation", args=[invitation.guid])
 
@@ -1406,3 +1420,123 @@ class TestInvitationSignedOutWithoutAllauth:
         assert result["status"] == 200
         assert [urlsplit(link).path for link in links] == [settings.LOGIN_URL]
         assert next_of(links[0]) == [result["path"]]
+
+
+class TestLeaveOrganizationView:
+    def url_for(self, organization) -> str:
+        return reverse("account_organization_leave", args=[organization.pk])
+
+    def test_a_visitor_is_sent_to_sign_in(self, client, organization_roles) -> None:
+        url = self.url_for(organization_roles.organization)
+
+        response = client.get(url)
+
+        assert response.status_code == 302
+        assert response["Location"] == f"{resolve_url('account_login')}?next={url}"
+
+    @pytest.mark.parametrize("role", ["admin", "member"])
+    def test_getting_the_page_asks_a_non_owner_to_confirm_and_leaves_nothing(
+        self, client, organization_roles, role
+    ) -> None:
+        roles = organization_roles
+        client.force_login(getattr(roles, role))
+        before = organization_state(roles.organization)
+
+        response = client.get(self.url_for(roles.organization))
+
+        assert response.status_code == 200
+        assert "mvp_accounts/organizations/leave.html" in [
+            t.name for t in response.templates
+        ]
+        assert organization_state(roles.organization) == before
+
+    @pytest.mark.parametrize("role", ["admin", "member"])
+    def test_confirming_removes_the_person_and_only_them(
+        self, client, organization_roles, role
+    ) -> None:
+        roles = organization_roles
+        person = getattr(roles, role)
+        client.force_login(person)
+
+        response = client.post(self.url_for(roles.organization))
+
+        assert response.status_code == 302
+        assert response["Location"] == reverse("account_organizations")
+        assert [m.level for m in get_messages(response.wsgi_request)] == [
+            messages.SUCCESS
+        ]
+        assert not Organization.active.get_for_user(person).exists()
+        remaining = {
+            m.user_id
+            for m in OrganizationUser.objects.filter(organization=roles.organization)
+        }
+        assert remaining == {
+            u.pk for u in (roles.owner, roles.admin, roles.member) if u != person
+        }
+        assert roles.organization.is_owner(roles.owner)
+
+    def test_the_organisation_is_gone_from_their_list_and_their_current_moves_on(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        other = OrganizationFactory(name="Zzz Other", owner=roles.owner)
+        other.add_user(roles.member)
+        client.force_login(roles.member)
+        session = client.session
+        session[CurrentOrganization.session_key] = roles.organization.pk
+        session.save()
+        assert get_current_organization(request_of(client)) == roles.organization
+
+        client.post(self.url_for(roles.organization))
+
+        listing = client.get(LIST_URL)
+        assert [o.pk for o in listing.context["organizations"]] == [other.pk]
+        assert get_current_organization(request_of(client)) == other
+
+    def test_the_owner_is_told_to_hand_over_or_delete_and_nothing_changes(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        client.force_login(roles.owner)
+        before = organization_state(roles.organization)
+
+        got = client.get(self.url_for(roles.organization))
+        posted = client.post(self.url_for(roles.organization))
+
+        assert (got.status_code, posted.status_code) == (200, 200)
+        for response in (got, posted):
+            assert "mvp_accounts/organizations/leave_owner.html" in [
+                t.name for t in response.templates
+            ]
+            assert reverse(
+                "account_organization_delete", args=[roles.organization.pk]
+            ) in hrefs_in(response)
+            assert list(get_messages(response.wsgi_request)) == []
+        assert organization_state(roles.organization) == before
+        assert roles.organization.is_owner(roles.owner)
+
+    def test_an_organisation_with_no_owner_record_lets_a_member_leave(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        OrganizationOwner.objects.filter(organization=roles.organization).delete()
+        client.force_login(roles.admin)
+
+        response = client.post(self.url_for(roles.organization))
+
+        assert response.status_code == 302
+        assert not Organization.active.get_for_user(roles.admin).exists()
+
+    def test_the_menu_offers_leaving_to_every_role(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        detail = reverse("account_organization", args=[roles.organization.pk])
+        leave = self.url_for(roles.organization)
+
+        offered = {}
+        for role in ("owner", "admin", "member"):
+            client.force_login(getattr(roles, role))
+            offered[role] = leave in menu_hrefs(client.get(detail))
+
+        assert offered == {"owner": True, "admin": True, "member": True}

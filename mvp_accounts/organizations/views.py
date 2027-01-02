@@ -11,6 +11,7 @@ from django.contrib import messages
 from django.contrib.auth import REDIRECT_FIELD_NAME
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.db.models import (
     Case,
     Count,
@@ -29,7 +30,7 @@ from django.utils.decorators import method_decorator
 from django.utils.http import urlencode
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import never_cache
-from django.views.generic import DeleteView, FormView, UpdateView, View
+from django.views.generic import DeleteView, FormView, TemplateView, UpdateView, View
 from mvp.views import MVPTemplateView
 from mvp.views.base import PageMixin
 from organizations.models import (
@@ -624,3 +625,59 @@ class DeleteOrganizationView(OrganizationMixin, PageMixin, DeleteView):
         response = super().form_valid(form)
         messages.success(self.request, _("The organisation was deleted."))
         return response
+
+
+class LeaveOrganizationView(OrganizationMixin, PageMixin, TemplateView):
+    """Ask a member to confirm leaving, and remove them when they do.
+
+    The owner cannot leave: their page says to hand ownership over or delete the
+    organisation first, and a POST from them changes nothing.
+    """
+
+    template_name = "mvp_accounts/organizations/leave.html"
+    owner_template_name = "mvp_accounts/organizations/leave_owner.html"
+    page_title = _("Leave this organisation?")
+
+    def get_template_names(self) -> list[str]:
+        """Use the owner's page for the owner."""
+        if self.is_owner():
+            return [self.owner_template_name]
+        return [self.template_name]
+
+    def get_page_title(self) -> str:
+        """Tell the owner, in the title, that they own it."""
+        if self.is_owner():
+            return str(_("You own this organisation"))
+        return str(self.page_title)
+
+    def get_breadcrumbs(self) -> list[dict]:
+        """Lead back to the organisation's page."""
+        return [
+            {"text": _("Account Center"), "href": reverse("account-center")},
+            {"text": _("Organisations"), "href": reverse("account_organizations")},
+            {
+                "text": self.organization.name,
+                "href": reverse("account_organization", args=[self.organization.pk]),
+            },
+            {"text": _("Leave")},
+        ]
+
+    def post(self, request, *args, **kwargs) -> HttpResponse:
+        """Remove the person from the organisation, unless they own it.
+
+        Args:
+            request: The request.
+            *args: The view's positional arguments.
+            **kwargs: The address's arguments.
+
+        Returns:
+            A redirect to the organisations page once they have left, and the
+            owner's page, with nothing changed, for the owner.
+        """
+        if self.is_owner():
+            response: HttpResponse = self.get(request, *args, **kwargs)
+            return response
+        with transaction.atomic():
+            self.organization.remove_user(request.user)
+        messages.success(request, _("You left the organisation."))
+        return HttpResponseRedirect(reverse("account_organizations"))

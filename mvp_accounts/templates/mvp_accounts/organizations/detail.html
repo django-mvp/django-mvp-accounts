@@ -3,13 +3,14 @@
 {% block account.content %}
   <c-mvp.page>
     <c-mvp.page.title :title="page.title" inline_actions>
-      {% if is_admin %}
-        <c-slot name="actions">
+      <c-slot name="actions">
+        {% if is_admin %}
           <c-button href="{% url "account_organization_invite" organization.pk %}"
                     variant="primary"
                     icon="add"
                     class="whitespace-nowrap"
                     text="{% trans "Invite" %}" />
+        {% endif %}
           <c-mvp.dropdown halign="end" content_class="p-1" data-organization-actions>
             <c-slot name="button">
               <c-button tabindex="0"
@@ -20,8 +21,13 @@
                         aria-label="{% trans "More actions" %}" />
             </c-slot>
             <c-menu class="w-full" only>
-              <c-menu.item icon="edit" href="{% url "account_organization_rename" organization.pk %}" only>
-                <span>{% trans "Rename" %}</span>
+              {% if is_admin %}
+                <c-menu.item icon="edit" href="{% url "account_organization_rename" organization.pk %}" only>
+                  <span>{% trans "Rename" %}</span>
+                </c-menu.item>
+              {% endif %}
+              <c-menu.item icon="logout" href="{% url "account_organization_leave" organization.pk %}" only>
+                <span>{% trans "Leave" %}</span>
               </c-menu.item>
               {% if is_owner %}
                 <c-menu.item icon="delete" href="{% url "account_organization_delete" organization.pk %}" only>
@@ -30,8 +36,7 @@
               {% endif %}
             </c-menu>
           </c-mvp.dropdown>
-        </c-slot>
-      {% endif %}
+      </c-slot>
     </c-mvp.page.title>
     <c-card>
       <c-card.header title="{% trans "Members" %}" />

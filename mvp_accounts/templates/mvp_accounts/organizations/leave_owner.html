@@ -1,0 +1,19 @@
+{% extends "mvp/account/base.html" %}
+{% load i18n %}
+{% block account.content %}
+  <c-mvp.page>
+    <c-mvp.page.title :title="page.title" />
+    <c-card>
+      <c-card.body>
+        <c-mvp.data_field label="{% trans "Organisation" %}">
+          <span class="wrap-anywhere">{{ organization.name }}</span>
+        </c-mvp.data_field>
+        <p>{% trans "An owner cannot leave. Hand ownership to another member first, or delete the organisation." %}</p>
+      </c-card.body>
+      <c-card.footer>
+        <c-button href="{% url "account_organization_delete" organization.pk %}" variant="error" text="{% trans "Delete organisation" %}" />
+        <c-button href="{% url "account_organization" organization.pk %}" ghost text="{% trans "Back" %}" />
+      </c-card.footer>
+    </c-card>
+  </c-mvp.page>
+{% endblock account.content %}

@@ -263,3 +263,20 @@ dead for one person is dead for all, and says so the same way.
 record D19 decided against.
 
 **ADR:** none - this applies D10, D18 and D23.
+
+## D32 — The "more" menu is drawn for every member, and Leave is in it
+
+**Decision:** The menu beside the organisation's title is drawn for every member, not only admins.
+A member's holds Leave alone, an admin's Rename and Leave, and the owner's Rename, Leave and
+Delete, in that order. The owner's Leave leads to a page that says to hand ownership over or delete
+first, and a POST from the owner answers with that page and changes nothing. Invite stays an admin's
+button.
+
+**Why:** the plan puts every action on the organisation, leaving included, in the menu, and a
+member who is not an admin would otherwise have no link to leave by. Answering the owner's POST with
+the page they were told about, at 200, keeps a refusal from reading as an error they caused.
+
+**Revisit if:** the menu gains an entry a plain member may not see, which would need the menu's
+draw to depend on the entries.
+
+**ADR:** none - this applies the plan's ruling on where actions sit.

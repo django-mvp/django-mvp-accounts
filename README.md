@@ -898,6 +898,15 @@ otherwise the state that stopped them. `holds_address(user, address)` is allauth
 account's own email, in any case. `holds_unconfirmed(user, address)` says whether allauth lists the
 address for the person as unconfirmed.
 
+### Leave an organisation
+
+Every member has Leave in the "more" menu beside the organisation's title. `LeaveOrganizationView`,
+routed as `account_organization_leave`, asks them to confirm, and confirming removes their
+membership, so the organisation is gone from their list and, if it was the one they were working
+in, `get_current_organization` returns their next one. The owner cannot leave: their page says to
+hand ownership to another member or delete the organisation first, with a link to delete, and a
+POST from them changes nothing. Someone who does not belong gets a 404.
+
 ### Rename or delete an organisation
 
 An owner or an admin chooses Rename from the "more" menu beside the title. `RenameOrganizationView`,

@@ -1740,3 +1740,202 @@ class TestChangeMemberRoleView:
             ],
         }
         assert all(forms == [] for forms in as_member.values())
+
+
+def row_hrefs_of(response, user) -> list[str]:
+    """The addresses the member's row links to, in the order it draws them."""
+    page = BeautifulSoup(response.content.decode(), "html.parser")
+    row = page.select_one(f'[data-member="{user.pk}"]')
+    return [link["href"] for link in row.select("a[href]")]
+
+
+class TestRemoveMemberView:
+    def url_for(self, organization, user) -> str:
+        return reverse(
+            "account_organization_member_remove", args=[organization.pk, user.pk]
+        )
+
+    def test_a_visitor_is_sent_to_sign_in(self, client, organization_roles) -> None:
+        roles = organization_roles
+        url = self.url_for(roles.organization, roles.member)
+
+        response = client.get(url)
+
+        assert response.status_code == 302
+        assert response["Location"] == f"{resolve_url('account_login')}?next={url}"
+
+    def test_a_member_who_is_not_an_admin_is_refused_and_nothing_changes(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        other = UserFactory()
+        roles.organization.add_user(other)
+        client.force_login(roles.member)
+        url = self.url_for(roles.organization, other)
+        before = organization_state(roles.organization)
+
+        got = client.get(url)
+        posted = client.post(url)
+
+        assert (got.status_code, posted.status_code) == (403, 403)
+        assert organization_state(roles.organization) == before
+
+    @pytest.mark.parametrize("role", ["owner", "admin"])
+    def test_getting_the_page_asks_to_confirm_and_removes_nobody(
+        self, client, organization_roles, role
+    ) -> None:
+        roles = organization_roles
+        client.force_login(getattr(roles, role))
+        before = organization_state(roles.organization)
+
+        response = client.get(self.url_for(roles.organization, roles.member))
+
+        assert response.status_code == 200
+        assert "mvp_accounts/organizations/remove_member.html" in [
+            t.name for t in response.templates
+        ]
+        assert organization_state(roles.organization) == before
+
+    def test_the_page_identifies_the_member_by_their_email_once(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        client.force_login(roles.owner)
+
+        response = client.get(self.url_for(roles.organization, roles.member))
+
+        page = BeautifulSoup(response.content.decode(), "html.parser")
+        shown = [
+            node.get_text(strip=True) for node in page.select("[data-member-email]")
+        ]
+        assert shown == [roles.member.email]
+
+    @pytest.mark.parametrize("role", ["owner", "admin"])
+    def test_an_owner_and_an_admin_remove_a_member_and_only_them(
+        self, client, organization_roles, role
+    ) -> None:
+        roles = organization_roles
+        bystander = UserFactory()
+        roles.organization.add_user(bystander)
+        client.force_login(getattr(roles, role))
+
+        response = client.post(self.url_for(roles.organization, roles.member))
+
+        assert response.status_code == 302
+        assert response["Location"] == reverse(
+            "account_organization", args=[roles.organization.pk]
+        )
+        assert [m.level for m in get_messages(response.wsgi_request)] == [
+            messages.SUCCESS
+        ]
+        assert not Organization.active.get_for_user(roles.member).exists()
+        remaining = {
+            m.user_id
+            for m in OrganizationUser.objects.filter(organization=roles.organization)
+        }
+        assert remaining == {
+            roles.owner.pk,
+            roles.admin.pk,
+            bystander.pk,
+        }
+        assert roles.organization.is_owner(roles.owner)
+
+    def test_an_admin_is_removed_like_a_member(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        other = UserFactory()
+        roles.organization.add_user(other, is_admin=True)
+        client.force_login(roles.admin)
+
+        response = client.post(self.url_for(roles.organization, other))
+
+        assert response.status_code == 302
+        assert not Organization.active.get_for_user(other).exists()
+
+    @pytest.mark.parametrize("role", ["owner", "admin"])
+    def test_the_owner_cannot_be_removed(
+        self, client, organization_roles, role
+    ) -> None:
+        roles = organization_roles
+        client.force_login(getattr(roles, role))
+        url = self.url_for(roles.organization, roles.owner)
+        before = organization_state(roles.organization)
+
+        got = client.get(url)
+        posted = client.post(url)
+
+        assert (got.status_code, posted.status_code) == (403, 403)
+        assert organization_state(roles.organization) == before
+
+    def test_an_admin_cannot_remove_themselves_and_leaves_instead(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        client.force_login(roles.admin)
+        url = self.url_for(roles.organization, roles.admin)
+        before = organization_state(roles.organization)
+
+        got = client.get(url)
+        posted = client.post(url)
+
+        assert (got.status_code, posted.status_code) == (403, 403)
+        assert organization_state(roles.organization) == before
+
+    def test_a_person_of_another_organisation_is_not_found_and_no_row_changes(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        elsewhere = OrganizationFactory()
+        stranger = UserFactory()
+        elsewhere.add_user(stranger)
+        client.force_login(roles.owner)
+        url = self.url_for(roles.organization, stranger)
+        before = (organization_state(roles.organization), organization_state(elsewhere))
+
+        got = client.get(url)
+        posted = client.post(url)
+
+        assert (got.status_code, posted.status_code) == (404, 404)
+        assert (
+            organization_state(roles.organization),
+            organization_state(elsewhere),
+        ) == before
+
+    def test_a_person_removed_can_be_invited_again(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        client.force_login(roles.owner)
+        client.post(self.url_for(roles.organization, roles.member))
+
+        response = client.post(
+            reverse("account_organization_invite", args=[roles.organization.pk]),
+            {"address": roles.member.email},
+        )
+
+        assert response.status_code == 302
+        assert [
+            i.invitee_identifier for i in pending_invitations(roles.organization)
+        ] == [roles.member.email]
+
+    def test_the_row_links_to_removing_for_an_admin_except_for_the_owner_and_themselves(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        detail = reverse("account_organization", args=[roles.organization.pk])
+
+        client.force_login(roles.admin)
+        as_admin = client.get(detail)
+        client.force_login(roles.member)
+        as_member = client.get(detail)
+
+        assert self.url_for(roles.organization, roles.member) in row_hrefs_of(
+            as_admin, roles.member
+        )
+        assert row_hrefs_of(as_admin, roles.owner) == []
+        assert row_hrefs_of(as_admin, roles.admin) == []
+        assert all(
+            self.url_for(roles.organization, user) not in hrefs_in(as_member)
+            for user in (roles.owner, roles.admin, roles.member)
+        )

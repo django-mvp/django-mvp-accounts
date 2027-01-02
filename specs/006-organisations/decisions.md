@@ -308,3 +308,20 @@ serves removing a member, which refuses the owner the same way.
 **Revisit if:** a project wants an organisation to keep at least one admin besides the owner.
 
 **ADR:** none - this applies the plan's rule on who may do what.
+
+## D35 — Nobody removes themselves, and the owner is refused the way the role change refuses them
+
+**Decision:** The remove-member page and its POST answer 403 for the person's own membership and for
+the owner's, whoever asks, and the row offers the link for neither. The confirmation page names the
+member once, by the email address, in an element marked `data-member-email`. Removing runs in a
+transaction through `remove_user`, which is what sends django-organizations' removal signal, and
+returns to the organisation's page with a message.
+
+**Why:** US4 scenario 4 and T017 say the owner cannot be removed and a person leaves instead of
+removing themselves, and leaving is where an admin is told what happens to an organisation they
+own. The role change allows an admin on their own row (D34) because stepping down loses nothing an
+owner cannot restore, while removing oneself here would skip the leave page.
+
+**Revisit if:** the leave page gains a choice that removing cannot offer.
+
+**ADR:** none - this applies the plan's rule on who may do what.

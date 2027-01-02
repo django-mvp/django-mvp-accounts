@@ -932,6 +932,15 @@ and the owner's row has no menu. A plain member gets a 403 and sees no menu. `Me
 `mvp_accounts.organizations.views`, is the base of every page that acts on one member: it guards
 the page for an admin, finds the membership in `membership` and refuses the owner.
 
+### Remove a member
+
+An owner or an admin chooses Remove in a member's row menu. `RemoveMemberView`, routed as
+`account_organization_member_remove`, asks them to confirm on its own page, which names the member by
+their email address, and confirming removes their membership. The owner cannot be removed and
+neither can the person themselves, who leaves instead: each is a 403, and neither row offers the
+link. A `user_pk` of someone who is not a member of this organisation is a 404. A person who was
+removed can be invited again.
+
 ## Emails
 
 Every email allauth sends has an HTML part drawn on django-mvp's email layout,

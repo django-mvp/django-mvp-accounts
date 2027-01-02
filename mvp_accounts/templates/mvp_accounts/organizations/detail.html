@@ -96,6 +96,11 @@
                         <span>{% trans "Make admin" %}</span>
                       </c-menu.item>
                     {% endif %}
+                    {% if not member.is_you %}
+                      <c-menu.item icon="delete" href="{% url "account_organization_member_remove" organization.pk member.user_id %}" only>
+                        <span>{% trans "Remove" %}</span>
+                      </c-menu.item>
+                    {% endif %}
                   </c-menu>
                 </c-mvp.dropdown>
               {% endif %}

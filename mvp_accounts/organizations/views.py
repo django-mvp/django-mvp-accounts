@@ -748,3 +748,60 @@ class ChangeMemberRoleView(MemberMixin, View):
         return HttpResponseRedirect(
             reverse("account_organization", args=[self.organization.pk])
         )
+
+
+class RemoveMemberView(MemberMixin, PageMixin, TemplateView):
+    """Ask an admin to confirm removing a member, and remove them when they do.
+
+    Nobody removes themselves here: they leave instead, which tells them what
+    becomes of an organisation they own.
+    """
+
+    template_name = "mvp_accounts/organizations/remove_member.html"
+    page_title = _("Remove this member?")
+
+    def check_role(self) -> None:
+        """Refuse the person's own membership, as well as the owner's.
+
+        Raises:
+            PermissionDenied: The member is the person themselves, or the owner,
+                or the person is not an admin.
+            Http404: The named member is not one of the organisation's members.
+        """
+        super().check_role()
+        if self.membership.user_id == self.request.user.pk:
+            raise PermissionDenied
+
+    def get_breadcrumbs(self) -> list[dict]:
+        """Lead back to the organisation's page."""
+        return [
+            {"text": _("Account Center"), "href": reverse("account-center")},
+            {"text": _("Organisations"), "href": reverse("account_organizations")},
+            {
+                "text": self.organization.name,
+                "href": reverse("account_organization", args=[self.organization.pk]),
+            },
+            {"text": _("Remove member")},
+        ]
+
+    def get_context_data(self, **kwargs):
+        """Add the member, so the page names them by their email."""
+        return super().get_context_data(member=self.membership.user, **kwargs)
+
+    def post(self, request, *args, **kwargs) -> HttpResponse:
+        """Remove the member from the organisation.
+
+        Args:
+            request: The request.
+            *args: The view's positional arguments.
+            **kwargs: The address's arguments.
+
+        Returns:
+            A redirect to the organisation's page.
+        """
+        with transaction.atomic():
+            self.organization.remove_user(self.membership.user)
+        messages.success(request, _("The member was removed."))
+        return HttpResponseRedirect(
+            reverse("account_organization", args=[self.organization.pk])
+        )

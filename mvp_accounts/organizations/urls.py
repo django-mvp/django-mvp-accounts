@@ -12,6 +12,7 @@ from mvp_accounts.organizations.views import (
     OrganizationsView,
     OrganizationView,
     RemindView,
+    RemoveMemberView,
     RenameOrganizationView,
 )
 
@@ -36,6 +37,11 @@ urlpatterns = [
         "<int:pk>/members/<int:user_pk>/role/",
         ChangeMemberRoleView.as_view(),
         name="account_organization_member_role",
+    ),
+    path(
+        "<int:pk>/members/<int:user_pk>/remove/",
+        RemoveMemberView.as_view(),
+        name="account_organization_member_remove",
     ),
     path(
         "<int:pk>/rename/",

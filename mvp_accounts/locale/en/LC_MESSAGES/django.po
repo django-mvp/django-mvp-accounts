@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 20:32-0600\n"
+"POT-Creation-Date: 2027-01-01 20:38-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -188,6 +188,7 @@ msgstr ""
 #: templates/mvp_accounts/organizations/delete.html:19
 #: templates/mvp_accounts/organizations/invite.html:11
 #: templates/mvp_accounts/organizations/leave.html:17
+#: templates/mvp_accounts/organizations/remove_member.html:17
 #: templates/mvp_accounts/organizations/rename.html:11
 #: templates/mvp_accounts/tokens/create.html:15
 #: templates/mvp_accounts/tokens/revoke.html:32
@@ -361,7 +362,8 @@ msgstr ""
 #: organizations/views.py:129 organizations/views.py:254
 #: organizations/views.py:330 organizations/views.py:410
 #: organizations/views.py:581 organizations/views.py:611
-#: organizations/views.py:657 templates/mvp/account/overview.html:65
+#: organizations/views.py:657 organizations/views.py:779
+#: templates/mvp/account/overview.html:65
 #: templates/mvp/account/overview.html:66
 msgid "Organisations"
 msgstr ""
@@ -402,6 +404,7 @@ msgstr ""
 #: organizations/forms.py:133
 #: templates/mvp_accounts/organizations/detail.html:64
 #: templates/mvp_accounts/organizations/list.html:33
+#: templates/mvp_accounts/organizations/remove_member.html:8
 msgid "Member"
 msgstr ""
 
@@ -412,8 +415,9 @@ msgstr ""
 #: organizations/views.py:60 organizations/views.py:128
 #: organizations/views.py:253 organizations/views.py:329
 #: organizations/views.py:409 organizations/views.py:580
-#: organizations/views.py:610 organizations/views.py:656 tokens/views.py:90
-#: tokens/views.py:217 tokens/views.py:232
+#: organizations/views.py:610 organizations/views.py:656
+#: organizations/views.py:778 tokens/views.py:90 tokens/views.py:217
+#: tokens/views.py:232
 msgid "Account Center"
 msgstr ""
 
@@ -540,6 +544,19 @@ msgstr ""
 
 #: organizations/views.py:747
 msgid "Choose admin or member."
+msgstr ""
+
+#: organizations/views.py:761
+msgid "Remove this member?"
+msgstr ""
+
+#: organizations/views.py:784
+#: templates/mvp_accounts/organizations/remove_member.html:15
+msgid "Remove member"
+msgstr ""
+
+#: organizations/views.py:804
+msgid "The member was removed."
 msgstr ""
 
 #: templates/account/email/account_already_exists_message.html:3
@@ -985,22 +1002,26 @@ msgstr ""
 msgid "Make admin"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/detail.html:110
-#: templates/mvp_accounts/organizations/detail.html:112
+#: templates/mvp_accounts/organizations/detail.html:101
+msgid "Remove"
+msgstr ""
+
+#: templates/mvp_accounts/organizations/detail.html:115
+#: templates/mvp_accounts/organizations/detail.html:117
 msgid "Pending invitations"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/detail.html:118
+#: templates/mvp_accounts/organizations/detail.html:123
 #, python-format
 msgid "Invited by %(name)s"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/detail.html:124
+#: templates/mvp_accounts/organizations/detail.html:129
 #, python-format
 msgid "Remind %(address)s"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/detail.html:129
+#: templates/mvp_accounts/organizations/detail.html:134
 msgid "Remind"
 msgstr ""
 
@@ -1102,6 +1123,12 @@ msgstr ""
 
 #: templates/mvp_accounts/organizations/list.html:51
 msgid "An organisation you create or are invited to appears here."
+msgstr ""
+
+#: templates/mvp_accounts/organizations/remove_member.html:11
+msgid ""
+"They stop belonging to the organisation and lose access to what it shares. "
+"An owner or an admin can invite them again."
 msgstr ""
 
 #: templates/mvp_accounts/organizations/rename.html:10

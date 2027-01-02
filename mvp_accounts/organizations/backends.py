@@ -242,8 +242,8 @@ class InvitationBackend(ModelInvitation):
 
         Returns:
             ``UNUSABLE`` when it is accepted, its organisation is not active or has
-            no members left, or it does not exist, otherwise ``SIGNED_OUT``, ``MEMBER``, ``OPEN``,
-            ``UNCONFIRMED`` or ``OTHER_ADDRESS``.
+            no members left, or it does not exist, otherwise ``SIGNED_OUT``,
+            ``MEMBER``, ``OPEN``, ``UNCONFIRMED`` or ``OTHER_ADDRESS``.
         """
         if (
             invitation is None

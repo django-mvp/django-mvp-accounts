@@ -11,10 +11,14 @@ One owner, then admins and members. The owner is also an admin. No further roles
 here only says who runs the organisation (Article XIV), and django-organizations already models
 exactly that.
 
+**ADR:** docs/adr/0007-organisations-come-from-django-organizations.md
+
 ## D2 — Every signed-in person may create an organisation, unless the project says otherwise
 
 The same shape as `MVP_ACCOUNTS_API_TOKEN_ACCESS` in FS-005: one setting naming a function of the
 project's. A school site may want only teachers to create classes.
+
+**ADR:** none - the same shape as the API tokens setting, which needed none.
 
 ## D3 — An invitee without an account signs up through the site's own sign-up
 
@@ -24,6 +28,8 @@ verification and social sign-in, and draw a form this package would have to styl
 with allauth. The invitation instead sends the person to sign in or sign up, and brings them back to
 the invitation afterwards.
 
+**ADR:** docs/adr/0009-organisations-leaving-handover-current-and-joining.md
+
 ## D4 — Only the invited address can accept an invitation
 
 django-organizations lets any signed-in person who opens an invitation link accept it, apart from
@@ -32,16 +38,22 @@ limited to a signed-in person whose account holds the invited address. Someone i
 address who signs up with another adds the invited address to their account first, or is invited
 again. This is the reading most open to veto: it trades a little convenience for knowing who joins.
 
+**ADR:** docs/adr/0009-organisations-leaving-handover-current-and-joining.md
+
 ## D5 — The current organisation lasts for the browser session
 
 Not saved to the account, so it needs no model (ADR 0007). On a fresh sign-in the person starts in
 their first organisation by name, which is stable and needs nothing remembered.
+
+**ADR:** docs/adr/0009-organisations-leaving-handover-current-and-joining.md
 
 ## D6 — The owner cannot leave, and handing over ownership is built here
 
 django-organizations has `change_owner()` and no page for it. Without one, an owner could never
 leave, so the reading includes a handover page. The former owner stays on as an admin, since
 removing them is a separate, deliberate step any admin can take.
+
+**ADR:** docs/adr/0009-organisations-leaving-handover-current-and-joining.md
 
 ## D7 — Parts built here need a decision record
 
@@ -52,15 +64,21 @@ tracker holds no issue for any of them. The maintainer chose to build them here,
 record says so. Article XII's "with the upstream issue linked" is amended accordingly, with Article
 XIV's list of what the package presents (FR-022).
 
+**ADR:** docs/adr/0009-organisations-leaving-handover-current-and-joining.md
+
 ## D8 — Withdrawing and expiring invitations are left out
 
 django-organizations has neither. The issue does not ask for them, and an invitation that is never
 accepted does no harm.
 
+**ADR:** none - the omission changes no structure and is a scope line in the specification.
+
 ## D9 — A seat limit and a cap on organisations per person are a later feature
 
 The maintainer decided they belong in the package. The only specification approved is this one, which
 has neither, so they are built separately, on top of this feature, and tracked as issue 147.
+
+**ADR:** none - a scope line, tracked as an issue.
 
 ## D10 — An invitation is accepted by a verified address
 
@@ -73,11 +91,15 @@ and, where the site does not verify addresses at sign-up, confirms before accept
 says so.
 Without allauth, the account's own email address is the one held.
 
+**ADR:** docs/adr/0009-organisations-leaving-handover-current-and-joining.md
+
 ## D11 — The switcher is placed by the project
 
 FR-014 said every page MUST show it, which the package cannot guarantee in a project's shell. It
 provides the navigation bar component and the account menu rows, and the demo places them: the bar
 component is hidden on a phone, the rows sit in the account menu. The README explains placing them.
+
+**ADR:** docs/adr/0009-organisations-leaving-handover-current-and-joining.md
 
 ## D12 — The package ships its own create and invite forms
 
@@ -85,6 +107,8 @@ django-organizations' create form asks for an owner's email and invites that per
 form does not work with model-tracked invitations. Article XII prefers overriding a template, which
 does not do here, so the package has a form for naming an organisation (the creator becomes the
 owner) and a form for inviting an email address, both over django-organizations' own model methods.
+
+**ADR:** none - a form is a detail of the pages, which ADR 0007 already settles.
 
 ## D13 — The invitation backend is this package's, and no setting names it
 
@@ -95,15 +119,21 @@ directly, so the package sets no django-organizations setting and needs none (FR
 check is needed. It sends from `DEFAULT_FROM_EMAIL` with no reply address, and names the inviter by
 full name, or by email address when there is no name.
 
+**ADR:** none - a class the pages use directly, with no setting to keep stable.
+
 ## D14 — Code layout
 
 The pages live in the subpackage `mvp_accounts/organizations/`, which is not an app, and are
 installed through the `organizations` extra (`django-organizations>=2.7,<3`), as ADR 0007 decided.
 
+**ADR:** none - ADR 0007 already settles the layout.
+
 ## D15 — Where the Organisations entry sits
 
 In the Account Center's Account group, before the API tokens entry, which stays last, and a card
 before the API tokens card, both drawn only when the organisations page is routed.
+
+**ADR:** none - the place of one menu entry.
 
 ## D16 — A person who is not a member gets "not found"
 
@@ -112,11 +142,15 @@ it exists. Every organisation page here looks the organisation up among the pers
 404 when it is not there, a superuser included, so SC-003 holds. A member who lacks the role for a
 page gets 403, since they already know the organisation exists.
 
+**ADR:** none - an access rule the tests assert.
+
 ## D17 — The create-access setting is `MVP_ACCOUNTS_ORGANIZATION_CREATE_ACCESS`
 
 It has the shape of the API tokens setting: a dotted path to a function taking the user, unset
 meaning every signed-in person. The name says it limits creating, so a later setting about seats has
 its own.
+
+**ADR:** none - the same shape as the API tokens setting.
 
 ## D18 — An invitation link that cannot be used says so, whatever the reason
 
@@ -124,21 +158,29 @@ An accepted invitation, a deleted organisation and a link that names nothing all
 with status 410, so the link reveals nothing about which it was. An invitation for someone who is
 already a member is the exception, and says so.
 
+**ADR:** none - a page's behaviour the tests assert.
+
 ## D19 — Declining records nothing
 
 The invitation page offers "Not now", which leaves the invitation pending and returns to the Account
 Center. The spec's "decline or ignore" (US3 scenario 6) needs no record, and django-organizations
 has none to write.
 
+**ADR:** none - nothing is recorded, so nothing to keep stable.
+
 ## D20 — Where the person is sent after accepting
 
 To the organisation's page, with a message. django-organizations' own redirect is not used.
+
+**ADR:** none - a redirect.
 
 ## D21 — Invitation and reminder emails are not rate-limited by the package
 
 US2 scenario 3 requires a reminder to send the email again and gives no bound, and inviting any
 address is the feature. The package adds no cooldown. The README tells a project to rate-limit
 the invite and remind routes if it is exposed to people it does not trust.
+
+**ADR:** none - documented in the README as a limit, not a structure.
 
 ## D22 — An organisation whose owner's account was deleted has no owner
 
@@ -147,6 +189,8 @@ membership, leaving an organisation with no owner record. The package reads that
 owner: its pages keep working for the members, and only deleting and handing over ownership, which are
 the owner's alone, are unavailable. The README says so (spec, edge cases).
 
+**ADR:** none - documented in the README as a limit, not a structure.
+
 ## D23 — Pages that serve a link hold back names
 
 An invitation page for someone signed out, for another address, or that can no longer be used names
@@ -154,10 +198,14 @@ neither the organisation nor who invited nor the invited address. Only the open 
 member's own page do. A person who holds the invited address unconfirmed is shown that address, which
 is theirs.
 
+**ADR:** none - a rule for three pages the tests assert.
+
 ## D24 — Emails go out after the write commits
 
 Creating an invitation and sending its email happen in one atomic block, with the email sent on
 commit. Handing over ownership is atomic.
+
+**ADR:** none - applies the repository's Django standard on emails and writes.
 
 ## D25 — The test factory makes the owner through `add_user`
 
@@ -171,6 +219,8 @@ underscore names. `add_user` stores exactly what `create_organization` stores: a
 and the owner record pointing at it.
 
 **Revisit if:** django-organizations changes which person `add_user` makes the owner.
+
+**ADR:** none - a test helper's construction.
 
 ## D26 — The Account group without allauth holds organisations and API tokens
 

@@ -501,6 +501,32 @@ def requests_in_flight():
         counter.stop()
 
 
+def keep_connections_shareable(server):
+    """Let a thread that outlives the live server close its database connections.
+
+    The browser is set up before the live server, so it closes after it, and it
+    holds its connections to the server open until then. The thread answering
+    each one closes the database connections when the browser lets go. Stopping
+    the server makes the in-memory database's connection private to the thread
+    that opened it, and closing it from another raises a ``DatabaseError``.
+
+    The connections stay shareable until the process ends, which ends the
+    in-memory database with them.
+
+    Args:
+        server: The live server the tests used.
+    """
+    for connection in server.thread.connections_override.values():
+        connection.inc_thread_sharing()
+
+
+@pytest.fixture(scope="session")
+def live_server(live_server):
+    """The live server, with its last request threads free to finish after it stops."""
+    yield live_server
+    keep_connections_shareable(live_server)
+
+
 @pytest.fixture(autouse=True)
 def _browser_defaults(request, monkeypatch):
     """Give every browser context a timeout that survives a loaded runner, keep

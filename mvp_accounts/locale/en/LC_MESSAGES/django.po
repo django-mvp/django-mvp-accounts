@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 22:22-0600\n"
+"POT-Creation-Date: 2027-01-02 03:18-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -41,49 +41,60 @@ msgid "About %(name)s's connection"
 msgstr ""
 
 #: integrations/mcp/templates/cotton/mvp_accounts/assistant/connection.html:26
-#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:26
-msgid "Local agent"
-msgstr ""
-
-#: integrations/mcp/templates/cotton/mvp_accounts/assistant/connection.html:35
 #, python-format
-msgid "This assistant is connected through %(host)s, which confirms its name."
+msgid ""
+"This assistant is connected through %(host)s, which published its name. "
+"Anyone can publish a name, so if you don't recognise %(host)s, disconnect "
+"the assistant."
 msgstr ""
 
-#: integrations/mcp/templates/cotton/mvp_accounts/assistant/connection.html:39
+#: integrations/mcp/templates/cotton/mvp_accounts/assistant/connection.html:30
 msgid ""
 "This assistant runs on the computer you connected it from, such as a command-"
 "line tool. If you don't recognise it, disconnect it."
 msgstr ""
 
-#: integrations/mcp/templates/cotton/mvp_accounts/assistant/connection.html:43
+#: integrations/mcp/templates/cotton/mvp_accounts/assistant/connection.html:34
 #, python-format
 msgid ""
 "This assistant is connected through %(hosts)s. We could not confirm its "
 "name. If you don't recognise this website, disconnect the assistant."
 msgstr ""
 
-#: integrations/mcp/templates/cotton/mvp_accounts/assistant/connection.html:52
+#: integrations/mcp/templates/cotton/mvp_accounts/assistant/connection.html:43
 msgid "Connected"
 msgstr ""
 
-#: integrations/mcp/templates/cotton/mvp_accounts/assistant/connection.html:53
+#: integrations/mcp/templates/cotton/mvp_accounts/assistant/connection.html:44
 msgid "Active"
 msgstr ""
 
-#: integrations/mcp/templates/cotton/mvp_accounts/assistant/connection.html:53
+#: integrations/mcp/templates/cotton/mvp_accounts/assistant/connection.html:44
 #, python-format
 msgid "%(since)s ago"
 msgstr ""
 
-#: integrations/mcp/templates/cotton/mvp_accounts/assistant/connection.html:60
+#: integrations/mcp/templates/cotton/mvp_accounts/assistant/connection.html:51
 #, python-format
 msgid "Disconnect %(name)s"
 msgstr ""
 
-#: integrations/mcp/templates/cotton/mvp_accounts/assistant/connection.html:61
+#: integrations/mcp/templates/cotton/mvp_accounts/assistant/connection.html:52
 #: integrations/mcp/templates/mvp_accounts/assistant/disconnect.html:20
 msgid "Disconnect"
+msgstr ""
+
+#: integrations/mcp/templates/cotton/mvp_accounts/assistant/kind.html:10
+#, python-format
+msgid "Name published by %(host)s"
+msgstr ""
+
+#: integrations/mcp/templates/cotton/mvp_accounts/assistant/kind.html:12
+msgid "Local agent"
+msgstr ""
+
+#: integrations/mcp/templates/cotton/mvp_accounts/assistant/kind.html:16
+msgid "Unconfirmed name"
 msgstr ""
 
 #: integrations/mcp/templates/cotton/mvp_accounts/assistant/tools.html:12
@@ -104,47 +115,62 @@ msgstr ""
 msgid "Connect %(name)s to %(server)s?"
 msgstr ""
 
-#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:28
-msgid "Unconfirmed name"
-msgstr ""
-
-#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:34
+#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:25
 msgid "Runs on the computer you're using"
 msgstr ""
 
-#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:36
+#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:27
 #, python-format
 msgid "Connected through <strong>%(host)s</strong>"
 msgstr ""
 
-#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:47
+#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:38
+#, python-format
+msgid ""
+"Anyone can publish a name. Only allow access if you started this request and "
+"recognise %(host)s."
+msgstr ""
+
+#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:46
 msgid ""
 "We could not confirm this assistant's name. Only allow access if you started "
 "this request and recognise the website above."
 msgstr ""
 
-#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:57
+#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:56
+msgid "Requested scope:"
+msgstr ""
+
+#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:62
 #, python-format
 msgid "What %(name)s will be able to do"
 msgstr ""
 
-#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:69
+#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:75
 #, python-format
 msgid ""
 "You're signed in as %(email)s. You can disconnect it at any time on the <a "
 "href=\"%(url)s\" class=\"link\">AI assistant</a> page."
 msgstr ""
 
-#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:73
+#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:79
 #, python-format
 msgid "You're signed in as %(email)s."
 msgstr ""
 
-#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:80
+#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:84
+msgid "Not you?"
+msgstr ""
+
+#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:85
+msgid "Sign out"
+msgstr ""
+
+#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:90
 msgid "Don't allow"
 msgstr ""
 
-#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:81
+#: integrations/mcp/templates/django_mcpz/oauth/authorize.html:91
 msgid "Allow"
 msgstr ""
 

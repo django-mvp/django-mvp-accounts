@@ -73,8 +73,10 @@ django-mcpz (FR-003).
   records: a client identified by the address of a metadata document is published by that
   document's host; a client that registered itself and only returns to the person's own computer
   is a local agent; any other client registered itself and returns to another website, and its
-  name is only what it gave. Each connection and the consent page show which of the three it is
-  and the host involved, from one shared source of truth, so the two pages never disagree.
+  name is only what it gave. Anyone who owns a domain can publish a document naming itself
+  anything, so no kind is shown as vouched for: a published name is stated as a fact about who
+  published it, in a neutral colour. Each connection and the consent page show which of the three
+  it is and the host involved, from one shared source of truth, so the two pages never disagree.
 - Q: Which tools are listed as what an assistant can do? → A: The tools the MCP server's own
   tool listing returns for the signed-in person, with each one's title and description and whether
   it only reads. On the consent page they are the tools of the server being authorized; on the AI
@@ -141,9 +143,10 @@ A signed-in person has added the site to their assistant, and the assistant send
 site to ask for access. The consent page, drawn like the site's sign-in pages, names the assistant
 and the site it wants to reach, and shows how the assistant identified itself: published by its
 own website, a local agent running on their computer, or an assistant that named itself and
-returns to another website, with a warning to allow access only if they started the request. It
-names the website the assistant is connected through, says who they are signed in as, and lets
-them allow or refuse. If the assistant's request is one the site cannot accept, they see the
+returns to another website. Every assistant that is not a local agent comes with a warning to
+allow access only if they started the request. It names the website the assistant is connected
+through, shows the scope it asks for when it sends one, says who they are signed in as with a way
+to sign out if that is the wrong account, and lets them allow or refuse. If the assistant's request is one the site cannot accept, they see the
 site's error page instead.
 
 **Why this priority**: Approving is how every connection starts. A consent page that does not
@@ -158,14 +161,16 @@ check the error page appears on the entrance layout and leads to the AI assistan
 **Acceptance Scenarios**:
 
 1. **Given** a client identified by the address of a metadata document, **When** the consent page
-   renders, **Then** it marks the client as published and names the host that serves the
-   document.
+   renders, **Then** it marks the client as published, in a neutral colour and with no icon of
+   approval, says its name is published by the host that serves the document, and warns the person
+   to allow access only if they started the request and recognise that host.
 2. **Given** a client that registered itself and returns only to localhost, **When** the consent
    page renders, **Then** it marks the client as a local agent and says it runs on the person's
    computer.
 3. **Given** a client that registered itself and returns to another website, **When** the consent
    page renders, **Then** it marks the client's name as unconfirmed, names the website it is
    connected through, and warns the person to allow access only if they started the request.
+   A local agent comes with no warning.
 4. **Given** any consent page, **When** it renders, **Then** it names the client and the MCP
    server being authorized, the website the client is connected through (or that it runs on the
    person's computer), and the person who is signed in.
@@ -178,6 +183,11 @@ check the error page appears on the entrance layout and leads to the AI assistan
    anyone who asks for them, and leads to the AI assistant page.
 7. **Given** a person who is not signed in, **When** an assistant sends them to the consent page,
    **Then** django-mcpz sends them to sign in first, and they return to the consent page.
+8. **Given** an assistant that asks for a scope, **When** the consent page renders, **Then** the
+   page shows the scope it asked for, and shows none when it asked for none.
+9. **Given** a person signed in as the wrong account, **When** they choose to sign out on the
+   consent page, **Then** they are signed out and sent back to the same consent request, which
+   asks them to sign in.
 
 ---
 
@@ -427,15 +437,19 @@ Each was checked against the code it depends on: django-mcpz 1.2.0's `oauth.view
   project's entrance layout, without changing what django-mcpz's views pass to them or do with
   the submitted decision.
 - **FR-006**: The consent page MUST name the client, the MCP server being authorized, the website
-  the client is connected through or that it runs on the person's computer, and the signed-in
-  person, and MUST let the person allow or refuse.
+  the client is connected through or that it runs on the person's computer, the scope the client
+  asked for when it sent one, and the signed-in person, and MUST let the person allow or refuse. It
+  MUST let the person sign out, which returns them to the same consent request.
 - **FR-007**: Every client MUST be placed in exactly one of three kinds: published (identified by
   the address of a metadata document), local agent (registered itself, every redirect address on a
   host django-mcpz counts as local), or self-registered (any other). The kind and its host MUST
   come from one definition that the consent page and the connection row both read, together with
-  what each kind displays.
-- **FR-008**: A self-registered client on the consent page MUST be marked as having an unconfirmed
-  name and come with a warning to allow access only if the person started the request.
+  what each kind displays, and both draw the kind's badge from one component. A published client
+  MUST be shown in a neutral colour with no icon of approval, as a name published by its host,
+  and MUST NOT be described as confirmed.
+- **FR-008**: Every client on the consent page that is not a local agent MUST come with a warning
+  to allow access only if the person started the request, worded for its kind. A self-registered
+  client MUST also be marked as having an unconfirmed name.
 - **FR-009**: The error page MUST keep django-mcpz's error code and description available to the
   person on request, and MUST lead to the AI assistant page.
 - **FR-010**: The AI assistant page MUST be reachable only by a signed-in person, and its entry
@@ -479,7 +493,7 @@ Each was checked against the code it depends on: django-mcpz 1.2.0's `oauth.view
 - **FR-020**: The package MUST add no model and no migration, and MUST write nothing to
   django-mcpz's tables except, on Disconnect, the revocation time of a person's tokens and the
   expiry time of their authorization codes that were not exchanged.
-- **FR-021**: The icon names the pages draw (`assistant`, `plug`, `tools`, `published`,
+- **FR-021**: The icon names the pages draw (`assistant`, `plug`, `tools`,
   `local-agent`, `disconnect`, alongside the existing ones they reuse) MUST be documented for
   projects to map, and the demo MUST map them.
 - **FR-022**: The README MUST cover turning the feature on, the setting, the icon names, what

@@ -6,8 +6,12 @@ is online and fails on one that is not.
 """
 
 import re
+import socket
+import threading
 
 import pytest
+from django.db import connections
+from pytest_django.live_server_helper import LiveServer
 
 from tests import conftest
 from tests.conftest import (
@@ -15,6 +19,7 @@ from tests.conftest import (
     RequestsInFlight,
     _should_skip_browser_tests,
     answer_request,
+    keep_connections_shareable,
 )
 from tests.factories import InvitationFactory
 
@@ -113,6 +118,36 @@ class TestRequestsInFlight:
 
         with pytest.raises(AssertionError, match="never reached"):
             counter.wait_until_idle()
+
+
+@pytest.mark.django_db(transaction=True)
+class TestLiveServerStop:
+    def test_a_request_thread_that_outlives_the_server_can_still_finish(
+        self, monkeypatch
+    ):
+        # The browser holds its connections to the server open until it closes,
+        # which is after the server has stopped. The thread that answers one
+        # closes the database connections when that connection ends.
+        connection = connections["default"].copy()
+        monkeypatch.setattr(connections, "all", lambda *args, **kwargs: [connection])
+        server = LiveServer("localhost")
+        before = set(threading.enumerate())
+        held = socket.create_connection((server.thread.host, server.thread.port))
+        held.sendall(b"GET /nothing-here/ HTTP/1.1\r\nHost: testserver\r\n\r\n")
+        assert held.recv(4096).startswith(b"HTTP/1.1")
+        request_threads = set(threading.enumerate()) - before
+
+        keep_connections_shareable(server)
+        server.stop()
+        failures = []
+        monkeypatch.setattr(threading, "excepthook", failures.append)
+        held.close()
+        for thread in request_threads:
+            thread.join(timeout=10)
+
+        assert request_threads
+        assert not any(thread.is_alive() for thread in request_threads)
+        assert failures == []
 
 
 def _wait_without_sleeping(condition, timeout=5.0, interval=0.02):

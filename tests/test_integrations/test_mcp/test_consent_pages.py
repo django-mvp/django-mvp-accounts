@@ -83,22 +83,60 @@ class TestConsentPage:
         line = parse(response).select_one("[data-redirect-host]")
         assert "other.example.org" in line.get_text()
 
-    def test_the_warning_is_present_for_a_self_registered_client(
-        self, signed_in_client, authorize_url, registered_client
-    ) -> None:
-        response = signed_in_client.get(authorize_url(registered_client))
-
-        assert parse(response).select("[role=alert]")
-
-    @pytest.mark.parametrize("fixture", ["published_client", "local_client"])
-    def test_the_warning_is_absent_for_the_other_kinds(
+    @pytest.mark.parametrize("fixture", ["published_client", "registered_client"])
+    def test_the_warning_is_present_for_a_client_that_is_not_local(
         self, request, signed_in_client, authorize_url, fixture
     ) -> None:
         client = request.getfixturevalue(fixture)
 
         response = signed_in_client.get(authorize_url(client))
 
+        assert parse(response).select("[role=alert]")
+
+    def test_the_warning_is_absent_for_a_local_client(
+        self, signed_in_client, authorize_url, local_client
+    ) -> None:
+        response = signed_in_client.get(authorize_url(local_client))
+
         assert not parse(response).select("[role=alert]")
+
+    def test_the_requested_scope_is_shown_when_one_is_sent(
+        self, signed_in_client, authorize_url, published_client
+    ) -> None:
+        response = signed_in_client.get(
+            authorize_url(published_client, scope="notes:read")
+        )
+
+        assert parse(response).select_one("[data-scope]").get_text(strip=True) == (
+            "notes:read"
+        )
+
+    def test_no_scope_is_shown_when_none_is_sent(
+        self, signed_in_client, authorize_url, published_client
+    ) -> None:
+        response = signed_in_client.get(authorize_url(published_client))
+
+        assert not parse(response).select("[data-scope]")
+
+    def test_signing_out_returns_to_the_same_request(
+        self, signed_in_client, authorize_url, published_client
+    ) -> None:
+        url = authorize_url(published_client)
+        page = parse(signed_in_client.get(url))
+
+        form = page.select_one("form[data-sign-out]")
+        assert form["action"] == reverse("account_logout")
+        assert form["method"] == "post"
+        assert form.select_one("[name=next]")["value"] == url
+        button = page.select_one(f"button[form={form['id']}]")
+        assert button is not None
+
+        response = signed_in_client.post(
+            form["action"], {"next": form.select_one("[name=next]")["value"]}
+        )
+
+        assert response["Location"] == url
+        assert signed_in_client.get(url).status_code == 302
 
     def test_the_page_has_a_form_with_allow_and_deny(
         self, signed_in_client, authorize_url, published_client

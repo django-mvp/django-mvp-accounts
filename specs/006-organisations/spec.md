@@ -94,7 +94,9 @@ This feature amends `CONSTITUTION.md` to version 3.2.0, in the same pull request
 
 ## User Scenarios & Testing *(mandatory)*
 
-### User Story 1 - A developer turns on organisations and uses them in their own views (Priority: P1)
+### User Story 1 - A developer turns on organisations and uses them in their own views (Priority: P1) — **delivered**
+
+Delivered in https://github.com/django-mvp/django-mvp-accounts/pull/71
 
 Issue: https://github.com/django-mvp/django-mvp-accounts/issues/73
 
@@ -140,7 +142,9 @@ organisations appears.
 
 ---
 
-### User Story 2 - A person creates an organisation and invites people to it (Priority: P1)
+### User Story 2 - A person creates an organisation and invites people to it (Priority: P1) — **delivered**
+
+Delivered in https://github.com/django-mvp/django-mvp-accounts/pull/71
 
 Issue: https://github.com/django-mvp/django-mvp-accounts/issues/74
 
@@ -177,7 +181,9 @@ email again. Rename the organisation, then delete it, and check it is gone from 
 
 ---
 
-### User Story 3 - A person joins an organisation they were invited to, and can leave it (Priority: P1)
+### User Story 3 - A person joins an organisation they were invited to, and can leave it (Priority: P1) — **delivered**
+
+Delivered in https://github.com/django-mvp/django-mvp-accounts/pull/71
 
 Issue: https://github.com/django-mvp/django-mvp-accounts/issues/75
 
@@ -218,7 +224,9 @@ person's list.
 
 ---
 
-### User Story 4 - The owner or an admin manages the members (Priority: P2)
+### User Story 4 - The owner or an admin manages the members (Priority: P2) — **delivered**
+
+Delivered in https://github.com/django-mvp/django-mvp-accounts/pull/71
 
 Issue: https://github.com/django-mvp/django-mvp-accounts/issues/76
 
@@ -252,7 +260,9 @@ on the members list, and that a plain member sees the list with no way to change
 
 ---
 
-### User Story 5 - A person switches between their organisations (Priority: P2)
+### User Story 5 - A person switches between their organisations (Priority: P2) — **delivered**
+
+Delivered in https://github.com/django-mvp/django-mvp-accounts/pull/71
 
 Issue: https://github.com/django-mvp/django-mvp-accounts/issues/77
 

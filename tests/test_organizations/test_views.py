@@ -1540,3 +1540,203 @@ class TestLeaveOrganizationView:
             offered[role] = leave in menu_hrefs(client.get(detail))
 
         assert offered == {"owner": True, "admin": True, "member": True}
+
+
+def membership_of(user, organization) -> OrganizationUser:
+    """The person's membership of the organisation, read again."""
+    return OrganizationUser.objects.get(user=user, organization=organization)
+
+
+def role_forms_of(response) -> dict[str, list[tuple[str, str]]]:
+    """The role changes each member's row offers: the address and the role posted."""
+    page = BeautifulSoup(response.content.decode(), "html.parser")
+    return {
+        row["data-member"]: [
+            (form["action"], form.select_one("[name=role]")["value"])
+            for form in page.select("form[data-role-change]")
+            if form["id"] in {button["form"] for button in row.select("[form]")}
+        ]
+        for row in page.select("[data-member]")
+    }
+
+
+class TestChangeMemberRoleView:
+    def url_for(self, organization, user) -> str:
+        return reverse(
+            "account_organization_member_role", args=[organization.pk, user.pk]
+        )
+
+    def test_a_visitor_is_sent_to_sign_in(self, client, organization_roles) -> None:
+        roles = organization_roles
+        url = self.url_for(roles.organization, roles.member)
+
+        response = client.post(url, {"role": "admin"})
+
+        assert response.status_code == 302
+        assert response["Location"] == f"{resolve_url('account_login')}?next={url}"
+
+    def test_only_a_post_is_answered(self, client, organization_roles) -> None:
+        roles = organization_roles
+        client.force_login(roles.owner)
+
+        response = client.get(self.url_for(roles.organization, roles.member))
+
+        assert response.status_code == 405
+
+    def test_a_member_who_is_not_an_admin_is_refused_and_nothing_changes(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        other = UserFactory()
+        roles.organization.add_user(other)
+        client.force_login(roles.member)
+        before = organization_state(roles.organization)
+
+        response = client.post(
+            self.url_for(roles.organization, other), {"role": "admin"}
+        )
+
+        assert response.status_code == 403
+        assert organization_state(roles.organization) == before
+
+    @pytest.mark.parametrize("role", ["owner", "admin"])
+    def test_an_owner_and_an_admin_make_a_member_an_admin_and_nobody_else_moves(
+        self, client, organization_roles, role
+    ) -> None:
+        roles = organization_roles
+        bystander = UserFactory()
+        roles.organization.add_user(bystander)
+        client.force_login(getattr(roles, role))
+
+        response = client.post(
+            self.url_for(roles.organization, roles.member), {"role": "admin"}
+        )
+
+        assert response.status_code == 302
+        assert response["Location"] == reverse(
+            "account_organization", args=[roles.organization.pk]
+        )
+        assert [m.level for m in get_messages(response.wsgi_request)] == [
+            messages.SUCCESS
+        ]
+        assert membership_of(roles.member, roles.organization).is_admin
+        assert not membership_of(bystander, roles.organization).is_admin
+        assert membership_of(roles.admin, roles.organization).is_admin
+        assert roles.organization.is_owner(roles.owner)
+
+    @pytest.mark.parametrize("role", ["owner", "admin"])
+    def test_an_owner_and_an_admin_make_an_admin_a_member_and_the_page_shows_it(
+        self, client, organization_roles, role
+    ) -> None:
+        roles = organization_roles
+        other = UserFactory()
+        roles.organization.add_user(other, is_admin=True)
+        client.force_login(getattr(roles, role))
+
+        response = client.post(
+            self.url_for(roles.organization, other), {"role": "member"}, follow=True
+        )
+
+        assert not membership_of(other, roles.organization).is_admin
+        assert membership_of(roles.admin, roles.organization).is_admin
+        shown = {m["user"]: m["role"] for m in members_of(response)}
+        assert shown[str(other.pk)] == "member"
+
+    def test_changing_to_the_role_a_member_already_has_changes_nothing(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        client.force_login(roles.owner)
+        before = organization_state(roles.organization)
+
+        response = client.post(
+            self.url_for(roles.organization, roles.member), {"role": "member"}
+        )
+
+        assert response.status_code == 302
+        assert organization_state(roles.organization) == before
+
+    @pytest.mark.parametrize("role", ["owner", "admin"])
+    def test_the_owners_role_is_refused_and_nothing_changes(
+        self, client, organization_roles, role
+    ) -> None:
+        roles = organization_roles
+        client.force_login(getattr(roles, role))
+        before = organization_state(roles.organization)
+
+        response = client.post(
+            self.url_for(roles.organization, roles.owner), {"role": "member"}
+        )
+
+        assert response.status_code == 403
+        assert organization_state(roles.organization) == before
+
+    @pytest.mark.parametrize("data", [{}, {"role": "owner"}, {"role": "nonsense"}])
+    def test_a_role_that_is_not_admin_or_member_changes_nothing_and_says_so(
+        self, client, organization_roles, data
+    ) -> None:
+        roles = organization_roles
+        client.force_login(roles.owner)
+        before = organization_state(roles.organization)
+
+        response = client.post(self.url_for(roles.organization, roles.member), data)
+
+        assert response.status_code == 302
+        assert [m.level for m in get_messages(response.wsgi_request)] == [
+            messages.ERROR
+        ]
+        assert organization_state(roles.organization) == before
+
+    def test_a_person_of_another_organisation_is_not_found_and_no_row_changes(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        elsewhere = OrganizationFactory()
+        stranger = UserFactory()
+        elsewhere.add_user(stranger)
+        client.force_login(roles.owner)
+        before = (organization_state(roles.organization), organization_state(elsewhere))
+
+        response = client.post(
+            self.url_for(roles.organization, stranger), {"role": "admin"}
+        )
+
+        assert response.status_code == 404
+        assert (
+            organization_state(roles.organization),
+            organization_state(elsewhere),
+        ) == before
+
+    def test_a_person_of_no_organisation_is_not_found(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        client.force_login(roles.owner)
+
+        response = client.post(
+            self.url_for(roles.organization, UserFactory()), {"role": "admin"}
+        )
+
+        assert response.status_code == 404
+
+    def test_the_row_offers_the_opposite_role_to_an_admin_and_nothing_to_a_member(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        detail = reverse("account_organization", args=[roles.organization.pk])
+
+        client.force_login(roles.admin)
+        as_admin = role_forms_of(client.get(detail))
+        client.force_login(roles.member)
+        as_member = role_forms_of(client.get(detail))
+
+        assert as_admin == {
+            str(roles.owner.pk): [],
+            str(roles.admin.pk): [
+                (self.url_for(roles.organization, roles.admin), "member")
+            ],
+            str(roles.member.pk): [
+                (self.url_for(roles.organization, roles.member), "admin")
+            ],
+        }
+        assert all(forms == [] for forms in as_member.values())

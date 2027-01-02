@@ -65,6 +65,40 @@
                   {% endif %}
                 </div>
               </div>
+              {% if is_admin and member.role != "owner" %}
+                <c-mvp.form method="post"
+                            id="role-{{ member.user_id }}"
+                            action="{% url "account_organization_member_role" organization.pk member.user_id %}"
+                            class="hidden"
+                            data-role-change>
+                  <input type="hidden"
+                         name="role"
+                         value="{% if member.is_admin %}member{% else %}admin{% endif %}">
+                </c-mvp.form>
+                <c-mvp.dropdown halign="end" content_class="p-1" data-member-actions>
+                  <c-slot name="button">
+                    {% blocktrans asvar actions_label with name=member.display_name %}Actions for {{ name }}{% endblocktrans %}
+                    <c-button tabindex="0"
+                              role="button"
+                              ghost
+                              square
+                              size="sm"
+                              icon="ellipsis"
+                              aria-label="{{ actions_label }}" />
+                  </c-slot>
+                  <c-menu class="w-full" only>
+                    {% if member.is_admin %}
+                      <c-menu.item icon="user" type="submit" form="role-{{ member.user_id }}" only>
+                        <span>{% trans "Make member" %}</span>
+                      </c-menu.item>
+                    {% else %}
+                      <c-menu.item icon="user" type="submit" form="role-{{ member.user_id }}" only>
+                        <span>{% trans "Make admin" %}</span>
+                      </c-menu.item>
+                    {% endif %}
+                  </c-menu>
+                </c-mvp.dropdown>
+              {% endif %}
             </c-list.row>
           {% endfor %}
         </c-list>

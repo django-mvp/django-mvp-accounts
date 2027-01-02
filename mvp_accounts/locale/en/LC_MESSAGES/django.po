@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 20:05-0600\n"
+"POT-Creation-Date: 2027-01-01 20:32-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -389,6 +389,22 @@ msgstr ""
 msgid "That person is already a member of this organisation."
 msgstr ""
 
+#: organizations/forms.py:132
+msgid "Role"
+msgstr ""
+
+#: organizations/forms.py:133
+#: templates/mvp_accounts/organizations/detail.html:62
+#: templates/mvp_accounts/organizations/list.html:31
+msgid "Admin"
+msgstr ""
+
+#: organizations/forms.py:133
+#: templates/mvp_accounts/organizations/detail.html:64
+#: templates/mvp_accounts/organizations/list.html:33
+msgid "Member"
+msgstr ""
+
 #: organizations/views.py:55
 msgid "The groups you belong to, and the part you play in each."
 msgstr ""
@@ -516,6 +532,14 @@ msgstr ""
 
 #: organizations/views.py:682
 msgid "You left the organisation."
+msgstr ""
+
+#: organizations/views.py:745
+msgid "The role was changed."
+msgstr ""
+
+#: organizations/views.py:747
+msgid "Choose admin or member."
 msgstr ""
 
 #: templates/account/email/account_already_exists_message.html:3
@@ -948,32 +972,35 @@ msgstr ""
 msgid "Owner"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/detail.html:62
-#: templates/mvp_accounts/organizations/list.html:31
-msgid "Admin"
+#: templates/mvp_accounts/organizations/detail.html:80
+#, python-format
+msgid "Actions for %(name)s"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/detail.html:64
-#: templates/mvp_accounts/organizations/list.html:33
-msgid "Member"
+#: templates/mvp_accounts/organizations/detail.html:92
+msgid "Make member"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/detail.html:76
-#: templates/mvp_accounts/organizations/detail.html:78
+#: templates/mvp_accounts/organizations/detail.html:96
+msgid "Make admin"
+msgstr ""
+
+#: templates/mvp_accounts/organizations/detail.html:110
+#: templates/mvp_accounts/organizations/detail.html:112
 msgid "Pending invitations"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/detail.html:84
+#: templates/mvp_accounts/organizations/detail.html:118
 #, python-format
 msgid "Invited by %(name)s"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/detail.html:90
+#: templates/mvp_accounts/organizations/detail.html:124
 #, python-format
 msgid "Remind %(address)s"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/detail.html:95
+#: templates/mvp_accounts/organizations/detail.html:129
 msgid "Remind"
 msgstr ""
 

@@ -3,7 +3,7 @@
 import pytest
 from organizations.models import Organization
 
-from mvp_accounts.organizations.forms import InviteForm, OrganizationForm
+from mvp_accounts.organizations.forms import InviteForm, OrganizationForm, RoleForm
 from tests.factories import EmailAddressFactory, OrganizationFactory, UserFactory
 
 
@@ -130,3 +130,24 @@ class TestInviteForm:
         )
 
         assert form.is_valid()
+
+
+class TestRoleForm:
+    def test_a_role_is_all_it_asks_for(self) -> None:
+        assert list(RoleForm().fields) == ["role"]
+
+    @pytest.mark.parametrize("role", ["admin", "member"])
+    def test_an_admin_or_a_member_is_accepted(self, role) -> None:
+        form = RoleForm({"role": role})
+
+        assert form.is_valid()
+        assert form.cleaned_data["role"] == role
+
+    @pytest.mark.parametrize(
+        ("data", "code"),
+        [({}, "required"), ({"role": "owner"}, "invalid_choice")],
+    )
+    def test_a_missing_role_and_the_owners_are_refused_on_the_field(
+        self, data, code
+    ) -> None:
+        assert RoleForm(data).has_error("role", code=code)

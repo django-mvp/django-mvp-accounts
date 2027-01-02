@@ -288,3 +288,23 @@ empty. D32 puts Leave in every member's menu, so the test now asserts that the r
 it, which is what US2 scenario 5 needs.
 
 **ADR:** none - a test follows D32.
+
+## D34 — Changing a role: the owner is refused, a bad role is a message, and anyone may step down
+
+**Decision:** The owner's row takes no role change: the request answers 403 for an owner and an
+admin alike, and the row has no menu. A `role` that is neither `admin` nor `member` changes nothing
+and returns to the organisation with an error message, rather than a page of its own. Posting the
+role a member already has succeeds and changes nothing. An admin may make themselves a member: the
+spec lets an admin change an admin's role and names no exception for the admin's own row, and
+nothing is lost, since an owner or another admin can restore it. The base view that finds the member
+(`MemberMixin`) does the lookup inside `check_role`, so a non-admin is refused before any member is
+looked up and learns nothing about who belongs.
+
+**Why:** US4 scenario 4 says the owner's role is not offered and the request is refused, and the
+plan's guards answer 403 to a member who belongs. The view takes only a POST from a button, so a
+bad value can only come from a hand-made request and needs no page to show it. The same lookup
+serves removing a member, which refuses the owner the same way.
+
+**Revisit if:** a project wants an organisation to keep at least one admin besides the owner.
+
+**ADR:** none - this applies the plan's rule on who may do what.

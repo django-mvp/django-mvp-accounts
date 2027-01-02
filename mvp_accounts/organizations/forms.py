@@ -117,3 +117,18 @@ class InviteForm(forms.Form):
                 user__in=members, email__iexact=address
             ).exists()
         )
+
+
+class RoleForm(forms.Form):
+    """Ask which role a member is to have: admin or plain member.
+
+    The owner's role is not a choice. It moves only by handing ownership over.
+    """
+
+    ADMIN = "admin"
+    MEMBER = "member"
+
+    role = forms.ChoiceField(
+        label=_("Role"),
+        choices=[(ADMIN, _("Admin")), (MEMBER, _("Member"))],
+    )

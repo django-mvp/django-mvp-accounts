@@ -3,6 +3,7 @@
 from django.urls import path
 
 from mvp_accounts.organizations.views import (
+    ChangeMemberRoleView,
     CreateOrganizationView,
     DeleteOrganizationView,
     InvitationView,
@@ -30,6 +31,11 @@ urlpatterns = [
         "<int:pk>/invitations/<int:invitation_pk>/remind/",
         RemindView.as_view(),
         name="account_organization_remind",
+    ),
+    path(
+        "<int:pk>/members/<int:user_pk>/role/",
+        ChangeMemberRoleView.as_view(),
+        name="account_organization_member_role",
     ),
     path(
         "<int:pk>/rename/",

@@ -42,7 +42,7 @@ from organizations.models import (
 
 from mvp_accounts.organizations.access import may_create_organizations
 from mvp_accounts.organizations.backends import InvitationBackend
-from mvp_accounts.organizations.forms import InviteForm, OrganizationForm
+from mvp_accounts.organizations.forms import InviteForm, OrganizationForm, RoleForm
 from mvp_accounts.utils import get_display_name
 
 
@@ -681,3 +681,70 @@ class LeaveOrganizationView(OrganizationMixin, PageMixin, TemplateView):
             self.organization.remove_user(request.user)
         messages.success(request, _("You left the organisation."))
         return HttpResponseRedirect(reverse("account_organizations"))
+
+
+class MemberMixin(OrganizationMixin):
+    """Look a member up among the organisation's own memberships, for an admin.
+
+    The member is named by the address's ``user_pk`` and found only among this
+    organisation's memberships, so a person of another organisation is not
+    found and nothing of theirs can change. The owner is refused: they neither
+    change role nor leave by the admin's hand.
+
+    Attributes:
+        required_role: Admin, for every page that manages the members.
+        membership: The membership the address names, set before the page
+            answers.
+    """
+
+    required_role = OrganizationMixin.ADMIN
+    membership: OrganizationUser
+
+    def check_role(self) -> None:
+        """Check the person is an admin, then find the member they act on.
+
+        Raises:
+            PermissionDenied: The person is not an admin, or the member is the
+                owner.
+            Http404: The named member is not one of the organisation's members.
+        """
+        super().check_role()
+        self.membership = get_object_or_404(
+            OrganizationUser.objects.select_related("user"),
+            organization=self.organization,
+            user_id=self.kwargs["user_pk"],
+        )
+        if OrganizationOwner.objects.filter(organization_user=self.membership).exists():
+            raise PermissionDenied
+
+
+class ChangeMemberRoleView(MemberMixin, View):
+    """Make a member an admin, or an admin a member, at once."""
+
+    http_method_names = ["post", "options"]
+
+    def post(self, request, *args, **kwargs) -> HttpResponse:
+        """Apply the chosen role and return to the organisation.
+
+        Args:
+            request: The request, with the chosen ``role``.
+            *args: The view's positional arguments.
+            **kwargs: The address's arguments.
+
+        Returns:
+            A redirect to the organisation's page, with a message for the
+            outcome. A role that is neither ``admin`` nor ``member`` changes
+            nothing.
+        """
+        form = RoleForm(request.POST)
+        if form.is_valid():
+            is_admin = form.cleaned_data["role"] == RoleForm.ADMIN
+            if self.membership.is_admin != is_admin:
+                self.membership.is_admin = is_admin
+                self.membership.save(update_fields=["is_admin"])
+            messages.success(request, _("The role was changed."))
+        else:
+            messages.error(request, _("Choose admin or member."))
+        return HttpResponseRedirect(
+            reverse("account_organization", args=[self.organization.pk])
+        )

@@ -919,6 +919,19 @@ admin gets a 403 on both the page and the POST.
 Where a person is named on a page or in the email, `get_display_name(user)` in `mvp_accounts.utils`
 gives their full name, or their email address when they have none.
 
+### Change a member's role
+
+An owner or an admin sees a menu on each member's row, except the owner's, that offers the opposite
+role: Make admin on a member, Make member on an admin. `ChangeMemberRoleView`, routed as
+`account_organization_member_role` with the organisation's `pk` and the member's `user_pk`, takes a
+POST only, with a `role` of `admin` or `member` that `RoleForm` checks, and applies it at once. Any
+other value changes nothing and shows an error message. The member is found among this
+organisation's own memberships, so a `user_pk` of a person who belongs only to another organisation
+is a 404 and neither organisation changes. The owner's role is never changed: that request is a 403,
+and the owner's row has no menu. A plain member gets a 403 and sees no menu. `MemberMixin`, in
+`mvp_accounts.organizations.views`, is the base of every page that acts on one member: it guards
+the page for an admin, finds the membership in `membership` and refuses the owner.
+
 ## Emails
 
 Every email allauth sends has an HTML part drawn on django-mvp's email layout,

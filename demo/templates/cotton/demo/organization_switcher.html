@@ -1,0 +1,8 @@
+{# @description The organisation switcher for the demo's navigation bar: the package's bar component, hidden on a phone, where the account menu in the sidebar carries the same rows. Draws nothing for a person in no organisation. #}
+{% load mvp_accounts_organizations %}
+{% organization_switcher as switcher %}
+{% if switcher.current %}
+  <div class="hidden sm:block">
+    <c-mvp_accounts.organizations.switcher />
+  </div>
+{% endif %}

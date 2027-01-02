@@ -245,6 +245,10 @@ MVP_CONFIG = {
         "sidebar": {
             "title": "django-mvp-accounts",
         },
+        # The switcher for the navigation bar, wrapped to hide it on a phone.
+        # The account menu carries the same rows through the sidebar footer
+        # this project overrides.
+        "navbar": {"end": ["demo.organization_switcher"]},
     },
     "theme": {
         # Several to switch between, so what this package renders can be looked

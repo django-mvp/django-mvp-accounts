@@ -383,3 +383,20 @@ markup, which a menu cannot hold.
 **Revisit if:** a project needs the switch to answer a fetch request with JSON.
 
 **ADR:** none - this applies the plan's ruling on the switcher and FR-014.
+
+## D39 — The demo's wrapper draws only when there is something to switch, and the footer override is the package's own with one slot filled
+
+**Decision:** the demo's `demo.organization_switcher` component asks the `organization_switcher` tag
+for the current organisation and draws its `hidden sm:block` wrapper only when there is one, so a
+person in none, and a visitor, get no empty box. The demo's sidebar footer override is django-mvp's
+footer with the switcher's rows in the account menu's default slot and nothing else changed.
+
+**Why:** a wrapper that always drew would leave an empty element in the navigation bar for a person
+in no organisation, which FR-014's "nothing about a current organisation is shown" does not allow in
+spirit. Copying the footer as it stands keeps the demo's account menu the same as any project's,
+with the rows added, which is what the README tells a project to do.
+
+**Revisit if:** django-mvp gives the navigation bar a way to pass attributes to the components it
+lists, or the sidebar footer a slot for extra rows.
+
+**ADR:** none - this is how the demo places the components D11 leaves to the project.

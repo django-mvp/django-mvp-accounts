@@ -880,3 +880,99 @@ class TestDemoWorkingIn:
 
         assert response.status_code == 302
         assert client.get(reverse("account_organizations")).status_code == 200
+
+
+class TestDemoOrganizationSwitcher:
+    @pytest.fixture
+    def seeded(self, db, settings):
+        settings.DEBUG = True
+        call_command("seed_demo", stdout=StringIO())
+
+    @staticmethod
+    def page_for(email: str, path: str = "overview") -> BeautifulSoup:
+        client = Client()
+        client.force_login(EmailAddress.objects.get(email=email).user)
+        return BeautifulSoup(client.get(reverse(path)).content.decode(), "html.parser")
+
+    def test_the_bar_lists_the_wrapper_and_nothing_else(self) -> None:
+        assert demo_settings.MVP_CONFIG["layout"]["navbar"]["end"] == [
+            "demo.organization_switcher"
+        ]
+
+    def test_a_person_in_two_organisations_sees_both_placements(self, seeded) -> None:
+        page = self.page_for("regular.user@example.com")
+
+        bar = page.select_one("[data-organization-switcher]")
+        assert bar is not None
+        assert page.select_one(".mvp-sidebar-footer [data-current-organization]")
+        assert len(page.select("[data-current-organization]")) == 2
+        assert len(page.select("button[data-organization-switch]")) == 2
+
+    def test_both_placements_post_through_forms_of_their_own(self, seeded) -> None:
+        page = self.page_for("regular.user@example.com")
+
+        ids = {form["id"] for form in page.select("form[action$='switch/']")}
+        assert len(ids) == 2
+        assert {
+            b["form"] for b in page.select("button[data-organization-switch]")
+        } == ids
+
+    def test_the_bar_placement_is_inside_the_header_and_the_rows_in_the_sidebar(
+        self, seeded
+    ) -> None:
+        page = self.page_for("regular.user@example.com")
+
+        assert page.select_one(".mvp-header [data-organization-switcher]")
+        assert page.select_one(".mvp-sidebar-footer [data-organization-switch]")
+
+    def test_the_bar_is_hidden_on_a_phone_and_the_rows_are_not(self, seeded) -> None:
+        page = self.page_for("regular.user@example.com")
+
+        wrapper = page.select_one("[data-organization-switcher]").find_parent(
+            class_="hidden"
+        )
+        assert wrapper is not None
+        assert "sm:block" in wrapper["class"]
+        assert (
+            page.select_one(".mvp-sidebar-footer").find_parent(class_="hidden") is None
+        )
+
+    def test_the_account_menu_keeps_its_own_rows(self, seeded) -> None:
+        page = self.page_for("regular.user@example.com")
+
+        footer = page.select_one(".mvp-sidebar-footer")
+        assert footer.select_one(f'a[href="{reverse("account-center")}"]')
+        assert footer.select_one("button[form=logoutForm]")
+
+    def test_the_person_in_two_switches_through_the_demo(self, seeded) -> None:
+        client = Client()
+        client.force_login(
+            EmailAddress.objects.get(email="regular.user@example.com").user
+        )
+        page = BeautifulSoup(
+            client.get(reverse("working_in")).content.decode(), "html.parser"
+        )
+        other = page.select_one("button[data-organization-switch]")["value"]
+        before = client.get(reverse("working_in")).context["organization"]
+
+        client.post(reverse("account_organization_switch"), {"organization": other})
+
+        after = client.get(reverse("working_in")).context["organization"]
+        assert str(after.pk) == other
+        assert after != before
+
+    def test_the_person_in_none_sees_neither_placement(self, seeded) -> None:
+        page = self.page_for("social.user@example.com")
+
+        assert page.select("[data-organization-switcher]") == []
+        assert page.select("[data-current-organization]") == []
+        assert page.select("button[data-organization-switch]") == []
+        assert page.select_one(".mvp-sidebar-footer") is not None
+
+    def test_a_visitor_sees_neither_placement(self, seeded) -> None:
+        page = BeautifulSoup(
+            Client().get(reverse("overview")).content.decode(), "html.parser"
+        )
+
+        assert page.select("[data-organization-switcher]") == []
+        assert page.select("[data-current-organization]") == []

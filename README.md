@@ -989,6 +989,56 @@ them create one. Without a request, for a visitor, for a person in no organisati
 project without django-organizations, `current` is `None`, `organizations` is empty and `may_create`
 is `False`. It never writes the session.
 
+### Place the switcher
+
+The package does not draw the switcher for you, because it cannot know your application shell. You
+place the two components.
+
+**The navigation bar.** django-mvp draws the Cotton component names listed in
+`MVP_CONFIG["layout"]["navbar"]["end"]`, with no attributes:
+
+```python
+# settings.py
+MVP_CONFIG = {
+    "layout": {"navbar": {"end": ["mvp_accounts.organizations.switcher"]}},
+}
+```
+
+To hide it on a phone, where the account menu below carries the same rows, list a component of your
+own that wraps it, such as `templates/cotton/myproject/organization_switcher.html`, and list
+`"myproject.organization_switcher"` instead:
+
+```django
+{% load mvp_accounts_organizations %}
+{% organization_switcher as switcher %}
+{% if switcher.current %}
+  <div class="hidden sm:block">
+    <c-mvp_accounts.organizations.switcher />
+  </div>
+{% endif %}
+```
+
+Testing `switcher.current` keeps the wrapper itself from drawing an empty box for a person in no
+organisation.
+
+**The account menu.** `mvp.user.sidebar-menu` takes extra rows in its default slot, and the
+sidebar's footer draws it. Override the footer in your project, at
+`templates/cotton/app/sidebar/footer.html`, as the package's own footer with the rows in the slot:
+
+```django
+<c-vars bg="mvp-sidebar-bg" />
+<div class="{{ bg }} mvpl-footer mvp-sidebar-footer w-full border-t border-line p-2">
+  <c-mvp.user.sidebar-menu>
+    <c-mvp_accounts.organizations.switcher_rows />
+  </c-mvp.user.sidebar-menu>
+  <c-mvp.actions.login variant="primary" size="md" full />
+</div>
+```
+
+Both placements are on one page, so the rows take a `form_id` each: the bar's panel gives its own,
+and the rows in the account menu use the default. Route `mvp_accounts.organizations.urls` too,
+since the components draw nothing while `account_organization_switch` does not resolve.
+
 ## Emails
 
 Every email allauth sends has an HTML part drawn on django-mvp's email layout,
@@ -1088,7 +1138,9 @@ It also seeds organisations. Greenfield School belongs to `staff.user@example.co
 invitations whose links are the same after every run. `regular.user@example.com` owns a second
 organisation too, so belongs to two. `social.user@example.com` belongs to none, and so does
 `student.user@students.example.com`, whose address the demo's create-access function refuses.
-The "Working in" page reports `get_current_organization` for whoever is signed in.
+The "Working in" page reports `get_current_organization` for whoever is signed in. The demo places
+the switcher both ways: a component of its own, `demo.organization_switcher`, wraps the bar
+component and hides it on a phone, and the demo's sidebar footer puts the rows in the account menu.
 
 ## Changelog
 

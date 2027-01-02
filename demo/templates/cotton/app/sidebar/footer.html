@@ -1,0 +1,10 @@
+{# @description The sidebar's fixed footer strip: the account button with the organisation switcher's rows in its menu, or a log-in button for a visitor. #}
+{# @prop bg:text | default:"mvp-sidebar-bg" | description:"Background class, matched to the sidebar's own bg." #}
+{# The package's footer, with the switcher's rows in the account menu's slot. #}
+<c-vars bg="mvp-sidebar-bg" />
+<div class="{{ bg }} mvpl-footer mvp-sidebar-footer w-full border-t border-line p-2">
+  <c-mvp.user.sidebar-menu>
+    <c-mvp_accounts.organizations.switcher_rows />
+  </c-mvp.user.sidebar-menu>
+  <c-mvp.actions.login variant="primary" size="md" full />
+</div>

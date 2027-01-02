@@ -9,12 +9,12 @@
           <span class="wrap-anywhere">{{ organization.name }}</span>
         </c-mvp.data_field>
         <p>{% trans "An owner cannot leave. Hand ownership to another member first, or delete the organisation." %}</p>
+        <div class="flex flex-wrap items-center gap-2">
+          <c-button href="{% url "account_organization_handover" organization.pk %}" variant="primary" text="{% trans "Hand over ownership" %}" />
+          <c-button href="{% url "account_organization_delete" organization.pk %}" variant="error" text="{% trans "Delete organisation" %}" />
+          <c-button href="{% url "account_organization" organization.pk %}" ghost text="{% trans "Back" %}" />
+        </div>
       </c-card.body>
-      <c-card.footer>
-        <c-button href="{% url "account_organization_handover" organization.pk %}" variant="primary" text="{% trans "Hand over ownership" %}" />
-        <c-button href="{% url "account_organization_delete" organization.pk %}" variant="error" text="{% trans "Delete organisation" %}" />
-        <c-button href="{% url "account_organization" organization.pk %}" ghost text="{% trans "Back" %}" />
-      </c-card.footer>
     </c-card>
   </c-mvp.page>
 {% endblock account.content %}

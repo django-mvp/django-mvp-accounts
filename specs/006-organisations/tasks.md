@@ -422,6 +422,7 @@ placing the components (the setting, the wrapper for hiding it on a phone, the r
 - [ ] T025 [US4] A member who leaves or is removed takes their pending invitations with them
 - [ ] T026 [US2] Inviting counts confirmed addresses only, and an organisation's name refuses direction-override characters
 - [ ] T027 [US1] The README and the demo's tests say what is true
+- [ ] T028 [US3] The owner's leave page keeps its buttons inside the card on a phone
 
 ### T022 — The current organisation's order is tested, and the switcher reads the database once per page
 
@@ -491,3 +492,9 @@ the same invitations with no address check. State that the pages need a user mod
 invitations. Delete `test_the_bar_is_hidden_on_a_phone_and_the_rows_are_not` in `tests/test_demo.py`: it
 pins a project template's classes (testing standard section 1). The decision record's "Revisit if" says
 a person removed can be invited again.
+
+### T028 — The owner's leave page keeps its buttons inside the card on a phone
+
+**Files**: `mvp_accounts/templates/mvp_accounts/organizations/leave_owner.html`
+
+Found at the look check at 390 wide: the three buttons ran past the card's edge. They sit in a wrapping row in the card's body, as the other pages' buttons do.

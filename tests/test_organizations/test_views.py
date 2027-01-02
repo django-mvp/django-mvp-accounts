@@ -1,7 +1,9 @@
 """The mirror of ``mvp_accounts/organizations/views.py``: one class per page."""
 
+import re
 import textwrap
 import uuid
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from bs4 import BeautifulSoup
@@ -10,7 +12,7 @@ from django.contrib.messages import get_messages
 from django.db import connection
 from django.shortcuts import resolve_url
 from django.test.utils import CaptureQueriesContext
-from django.urls import reverse
+from django.urls import get_resolver, reverse
 from organizations.models import (
     Organization,
     OrganizationInvitation,
@@ -1206,3 +1208,201 @@ class TestInvitationView:
             roles.organization.pk,
             elsewhere.pk,
         }
+
+
+def signed_out_links(response) -> list[str]:
+    """The addresses the signed-out page offers, in the order it draws them."""
+    page = BeautifulSoup(response.content.decode(), "html.parser")
+    return [link["href"] for link in page.select("[data-state] a[href]")]
+
+
+def next_of(href: str) -> list[str]:
+    """What the address's ``next`` says, decoded."""
+    return parse_qs(urlsplit(href).query)["next"]
+
+
+def confirmation_link(mailoutbox) -> str:
+    """The path of the confirmation link in the one email that carries it."""
+    [link] = {
+        match
+        for mail in mailoutbox
+        for match in re.findall(
+            r"http://testserver(/\S*confirm-email/\S+/)\s", mail.body
+        )
+    }
+    return link
+
+
+class TestInvitationSignedOut:
+    def test_the_visitor_is_offered_sign_up_first_and_sign_in_each_returning_here(
+        self, client, organization_roles
+    ) -> None:
+        invitation = InvitationFactory(organization=organization_roles.organization)
+        url = invitation_url(invitation)
+
+        response = client.get(url)
+
+        signup, login = signed_out_links(response)
+        assert state_of(response) == "signed_out"
+        assert (urlsplit(signup).path, urlsplit(login).path) == (
+            reverse("account_signup"),
+            reverse("account_login"),
+        )
+        assert next_of(signup) == next_of(login) == [url]
+
+    def test_sign_up_is_not_offered_when_it_is_closed(
+        self, client, organization_roles, monkeypatch
+    ) -> None:
+        monkeypatch.setattr(
+            "demo.adapter.DemoAccountAdapter.is_open_for_signup",
+            lambda self, request: False,
+            raising=False,
+        )
+        invitation = InvitationFactory(organization=organization_roles.organization)
+
+        links = signed_out_links(client.get(invitation_url(invitation)))
+
+        assert [urlsplit(link).path for link in links] == [reverse("account_login")]
+
+    def test_a_person_signs_up_confirms_the_address_and_joins_sc_002(
+        self, client, organization_roles, mailoutbox, settings
+    ) -> None:
+        settings.ACCOUNT_RATE_LIMITS = False
+        roles = organization_roles
+        address = "brand.new@example.com"
+        invitation = InvitationFactory(
+            organization=roles.organization, invitee_identifier=address
+        )
+        url = invitation_url(invitation)
+        signup = signed_out_links(client.get(url))[0]
+
+        signed_up = client.post(
+            signup,
+            {
+                "email": address,
+                "password1": "a-long-unusual-passphrase",
+                "password2": "a-long-unusual-passphrase",
+            },
+        )
+
+        assert signed_up.status_code == 302
+        assert signed_up["Location"] == url
+        waiting = client.get(url)
+        assert state_of(waiting) == "unconfirmed"
+        assert not OrganizationUser.objects.filter(
+            organization=roles.organization, user__email=address
+        ).exists()
+
+        link = confirmation_link(mailoutbox)
+        client.post(link)
+        reopened = client.get(url)
+        assert state_of(reopened) == "open"
+
+        joined = client.post(url)
+
+        assert joined.status_code == 302
+        membership = OrganizationUser.objects.get(
+            organization=roles.organization, user__email=address
+        )
+        assert not membership.is_admin
+        assert pending_invitations(roles.organization) == []
+
+    def test_a_person_with_an_account_signs_in_and_is_back_at_the_invitation(
+        self, client, organization_roles, settings
+    ) -> None:
+        settings.ACCOUNT_RATE_LIMITS = False
+        roles = organization_roles
+        invitation, person = invited(roles.organization)
+        url = invitation_url(invitation)
+        login = signed_out_links(client.get(url))[1]
+
+        response = client.post(
+            login, {"login": "invited@example.com", "password": "password"}
+        )
+
+        assert response.status_code == 302
+        assert response["Location"] == url
+        assert state_of(client.get(url)) == "open"
+        client.post(url)
+        assert roles.organization.users.filter(pk=person.pk).exists()
+
+
+def routed_names(patterns) -> list[str]:
+    """Every route name and module of a view in the URLconf, at any depth."""
+    found = []
+    for pattern in patterns:
+        if hasattr(pattern, "url_patterns"):
+            found += routed_names(pattern.url_patterns)
+        else:
+            found += [pattern.name or "", pattern.callback.__module__]
+    return found
+
+
+class TestDjangoOrganizationsRegistrationIsUnreachable:
+    def test_no_route_of_the_suites_urls_names_its_registration_form(self) -> None:
+        names = routed_names(get_resolver().url_patterns)
+
+        assert len(names) > 10
+        assert [n for n in names if n.startswith("organizations.")] == []
+        assert "invitations_register" not in names
+        assert "invitations_create" not in names
+
+    def test_its_registration_route_does_not_answer(self, client, db) -> None:
+        invitation = InvitationFactory()
+
+        response = client.get(f"/invitations/{invitation.guid}/")
+
+        assert response.status_code == 404
+
+
+WITHOUT_ALLAUTH_SIGNED_OUT = textwrap.dedent(
+    """
+    import json
+
+    import django
+
+    django.setup()
+
+    from django.contrib.auth import get_user_model
+    from django.core.management import call_command
+    from django.test import Client
+    from django.urls import reverse
+    from organizations.models import Organization, OrganizationInvitation
+
+    call_command("migrate", verbosity=0)
+    user = get_user_model().objects.create_user("person", password="password")
+    organization = Organization.objects.create(name="Wide Guild")
+    invitation = OrganizationInvitation.objects.create(
+        organization=organization, invited_by=user, invitee_identifier="a@example.com"
+    )
+    path = reverse("account_organization_invitation", args=[invitation.guid])
+    response = Client().get(path)
+
+    print(json.dumps({
+        "path": path,
+        "status": response.status_code,
+        "page": response.content.decode(),
+    }))
+    """
+)
+
+
+@pytest.fixture(scope="module")
+def signed_out_without_allauth(run_in_subprocess) -> dict:
+    return run_in_subprocess(
+        "tests.settings_without_allauth", WITHOUT_ALLAUTH_SIGNED_OUT
+    )
+
+
+@pytest.mark.slow
+class TestInvitationSignedOutWithoutAllauth:
+    def test_the_visitor_is_offered_the_projects_sign_in_returning_here(
+        self, signed_out_without_allauth, settings
+    ) -> None:
+        result = signed_out_without_allauth
+        page = BeautifulSoup(result["page"], "html.parser")
+        links = [link["href"] for link in page.select("[data-state] a[href]")]
+
+        assert result["status"] == 200
+        assert [urlsplit(link).path for link in links] == [settings.LOGIN_URL]
+        assert next_of(links[0]) == [result["path"]]

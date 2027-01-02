@@ -883,6 +883,13 @@ invited, nor the invited address, so a forwarded or stale link tells a stranger 
 is a POST only, and it reads the state again inside a transaction that locks the invitation, so a
 second POST, or two at once, make one member.
 
+A visitor who is not signed in is offered Sign up first and Sign in, each a link with `next` set to
+the invitation, so they come back to it. With allauth the links go to `account_signup`, left out
+when `is_open_for_signup` says sign-up is closed, and `account_login`. Without allauth the one
+link goes to your `LOGIN_URL`. A person who signs up from an invitation returns to the page in the
+`unconfirmed` state until they follow allauth's confirmation email, then opens the invitation again
+and accepts. django-organizations' own registration form is never routed.
+
 `InvitationBackend` decides all of this. `get_invitation(guid)` reads the link's invitation,
 `get_state(invitation, user)` returns one of `SIGNED_OUT`, `OPEN`, `UNCONFIRMED`, `OTHER_ADDRESS`,
 `MEMBER` or `UNUSABLE`, and `accept(guid, user)` returns `JOINED` when the person became a member,

@@ -5,7 +5,10 @@ module, which is why it may import django-organizations where little else in the
 package may.
 """
 
+from django.apps import apps
+from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth import REDIRECT_FIELD_NAME
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import PermissionDenied
 from django.db.models import (
@@ -20,9 +23,10 @@ from django.db.models import (
 )
 from django.forms import ModelForm
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, resolve_url
 from django.urls import reverse
 from django.utils.decorators import method_decorator
+from django.utils.http import urlencode
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import never_cache
 from django.views.generic import DeleteView, FormView, UpdateView, View
@@ -409,6 +413,8 @@ class InvitationView(MVPTemplateView):
     def get_context_data(self, **kwargs):
         """Add the state, and only the details that state may show."""
         context = {"state": self.state}
+        if self.state == InvitationBackend.SIGNED_OUT:
+            context.update(self.get_entrance_links())
         invitation = self.invitation
         if invitation is not None and self.state in (
             InvitationBackend.OPEN,
@@ -420,6 +426,31 @@ class InvitationView(MVPTemplateView):
         if invitation is not None and self.state == InvitationBackend.UNCONFIRMED:
             context["address"] = invitation.invitee_identifier
         return super().get_context_data(**context, **kwargs)
+
+    def get_entrance_links(self) -> dict:
+        """Return where a visitor signs up and signs in, each coming back here.
+
+        With allauth the visitor is sent to its sign-up page, unless sign-up is
+        closed, and its sign-in page. Without it they are sent to the project's
+        ``LOGIN_URL``, and there is no sign-up to offer.
+
+        Returns:
+            ``signup_url``, which is ``None`` when sign-up is not offered, and
+            ``login_url``, each with ``next`` set to this page.
+        """
+        query = urlencode({REDIRECT_FIELD_NAME: self.request.path})
+        if not apps.is_installed("allauth.account"):
+            return {
+                "signup_url": None,
+                "login_url": f"{resolve_url(settings.LOGIN_URL)}?{query}",
+            }
+        from allauth.account.adapter import get_adapter
+
+        is_open = get_adapter(self.request).is_open_for_signup(self.request)
+        return {
+            "signup_url": f"{reverse('account_signup')}?{query}" if is_open else None,
+            "login_url": f"{reverse('account_login')}?{query}",
+        }
 
     def render_to_response(self, context, **response_kwargs):
         """Answer 410 for an invitation nobody can use."""

@@ -1,7 +1,7 @@
 # Reference
 
 Everything a project can set, load, call or override. Feature descriptions are in the
-[README](../../README.md); [Getting started](../tutorial/getting-started.md) covers installation.
+[guides](../index.md#guides); [Getting started](../tutorial/getting-started.md) covers installation.
 
 ## Settings
 

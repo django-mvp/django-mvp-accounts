@@ -83,10 +83,10 @@ belongs to which.
 
 | To offer | Read |
 | --- | --- |
-| API tokens | [API tokens](../../README.md#api-tokens) |
-| Two-factor authentication and passkeys | [Two-factor authentication](../../README.md#two-factor-authentication) |
-| A list of signed-in devices | [Signed-in sessions](../../README.md#signed-in-sessions) |
-| Sign-in with GitHub, Google and others | [Signing in with other accounts](../../README.md#signing-in-with-other-accounts) |
-| Connecting an AI assistant | [AI assistant connections](../../README.md#ai-assistant-connections) |
+| API tokens | [API tokens](../developer/api-tokens.md) |
+| Two-factor authentication and passkeys | [Two-factor authentication](../developer/two-factor-authentication.md) |
+| A list of signed-in devices | [Signed-in sessions](../developer/signed-in-sessions.md) |
+| Sign-in with GitHub, Google and others | [Signing in with other accounts](../developer/social-sign-in.md) |
+| Connecting an AI assistant | [AI assistant connections](../developer/ai-assistant.md) |
 
 Every setting, tag and class is listed in the [reference](../reference/index.md).

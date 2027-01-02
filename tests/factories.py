@@ -41,7 +41,7 @@ from demo.models import PhoneNumber
 PASSWORD = "password"
 HOUR = timedelta(hours=1)
 DAY = timedelta(days=1)
-README = Path(__file__).parents[1] / "README.md"
+ASSISTANT_GUIDE = Path(__file__).parents[1] / "docs" / "developer" / "ai-assistant.md"
 
 
 def registration_response(passkey: bool) -> dict:
@@ -371,7 +371,7 @@ def entry_of(menu, name: str):
 
 
 def readme_example(heading: str) -> str:
-    """Return the first fenced block under the README heading ``heading``."""
-    text = README.read_text()
-    after = text.split(f"#### {heading}\n", 1)[1]
+    """Return the first fenced block under the AI assistant guide's heading ``heading``."""
+    text = ASSISTANT_GUIDE.read_text()
+    after = text.split(f"### {heading}\n", 1)[1]
     return after.split("```", 2)[1].split("\n", 1)[1]

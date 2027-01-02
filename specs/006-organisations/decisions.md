@@ -280,3 +280,11 @@ the page they were told about, at 200, keeps a refusal from reading as an error 
 draw to depend on the entries.
 
 **ADR:** none - this applies the plan's ruling on where actions sit.
+
+## D33 — A member's menu may hold Leave
+
+The test written for renaming asserted that a plain member's menu beside the organisation's title is
+empty. D32 puts Leave in every member's menu, so the test now asserts that the rename link is not in
+it, which is what US2 scenario 5 needs.
+
+**ADR:** none - a test follows D32.

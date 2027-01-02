@@ -4,9 +4,10 @@ Only a project that routes ``mvp_accounts.organizations.urls`` ever imports this
 module, which is why it may import django-organizations.
 """
 
+from django.apps import apps
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.http import HttpRequest
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -29,7 +30,23 @@ class InvitationBackend(ModelInvitation):
     Attributes:
         html_template: The template of the email's HTML part.
         text_template: The template of the email's plain text part.
+        SIGNED_OUT: The state of an invitation opened by a visitor.
+        OPEN: The state of one the signed-in person may accept.
+        UNCONFIRMED: The state of one sent to an address the person has added
+            and not confirmed.
+        OTHER_ADDRESS: The state of one sent to an address the person lacks.
+        MEMBER: The state of one to an organisation the person already belongs to.
+        UNUSABLE: The state of one nobody can accept any more.
+        JOINED: What ``accept`` returns when the person became a member.
     """
+
+    SIGNED_OUT = "signed_out"
+    OPEN = "open"
+    UNCONFIRMED = "unconfirmed"
+    OTHER_ADDRESS = "other_address"
+    MEMBER = "member"
+    UNUSABLE = "unusable"
+    JOINED = "joined"
 
     html_template = "mvp_accounts/email/organization_invitation.html"
     text_template = "mvp_accounts/email/organization_invitation.txt"
@@ -157,3 +174,120 @@ class InvitationBackend(ModelInvitation):
             "text/html",
         )
         return message
+
+    def get_invitation(self, guid) -> OrganizationInvitation | None:
+        """Return the invitation a link names, with its organisation.
+
+        Args:
+            guid: The link's identifier.
+
+        Returns:
+            The invitation, or ``None`` when the link names nothing.
+        """
+        invitation: OrganizationInvitation | None = (
+            self.invitation_model.objects.select_related("organization")
+            .filter(guid=str(guid))
+            .first()
+        )
+        return invitation
+
+    def holds_address(self, user, address: str) -> bool:
+        """Say whether a person's account holds an address, confirmed.
+
+        With allauth installed the address has to be one it lists for the person
+        and has confirmed. Without it the account's own email address is the one
+        held.
+
+        Args:
+            user: The signed-in person.
+            address: The email address, in any case.
+
+        Returns:
+            True when the person holds the address.
+        """
+        if apps.is_installed("allauth.account"):
+            from allauth.account.utils import has_verified_email
+
+            return bool(has_verified_email(user, address))
+        return bool((user.email or "").casefold() == address.casefold())
+
+    def holds_unconfirmed(self, user, address: str) -> bool:
+        """Say whether a person has added an address and not yet confirmed it.
+
+        Args:
+            user: The signed-in person.
+            address: The email address, in any case.
+
+        Returns:
+            True when allauth lists the address for the person as unconfirmed.
+            Always False without allauth.
+        """
+        if not apps.is_installed("allauth.account"):
+            return False
+        from allauth.account.models import EmailAddress
+
+        return bool(
+            EmailAddress.objects.filter(
+                user=user, email__iexact=address, verified=False
+            ).exists()
+        )
+
+    def get_state(self, invitation: OrganizationInvitation | None, user) -> str:
+        """Decide which page an invitation shows a person.
+
+        Args:
+            invitation: The invitation the link names, or ``None`` for a link
+                that names nothing.
+            user: The person opening it, or a visitor who is not signed in.
+
+        Returns:
+            ``UNUSABLE`` when it is accepted, its organisation is not active or it
+            does not exist, otherwise ``SIGNED_OUT``, ``MEMBER``, ``OPEN``,
+            ``UNCONFIRMED`` or ``OTHER_ADDRESS``.
+        """
+        if (
+            invitation is None
+            or invitation.invitee_id is not None
+            or not invitation.organization.is_active
+        ):
+            return self.UNUSABLE
+        if user is None or not user.is_authenticated:
+            return self.SIGNED_OUT
+        if invitation.organization.users.filter(pk=user.pk).exists():
+            return self.MEMBER
+        if self.holds_address(user, invitation.invitee_identifier):
+            return self.OPEN
+        if self.holds_unconfirmed(user, invitation.invitee_identifier):
+            return self.UNCONFIRMED
+        return self.OTHER_ADDRESS
+
+    def accept(self, guid, user) -> str:
+        """Make the person a member if they may accept the invitation.
+
+        The state is read again inside a transaction that locks the invitation,
+        so two requests cannot both accept it. A person who becomes a member
+        in between is read as already one.
+
+        Args:
+            guid: The link's identifier.
+            user: The signed-in person accepting.
+
+        Returns:
+            ``JOINED`` when the person became a member with the member role,
+            otherwise the state that stopped them.
+        """
+        try:
+            with transaction.atomic():
+                invitation = (
+                    self.invitation_model.objects.select_for_update(of=("self",))
+                    .select_related("organization")
+                    .filter(guid=str(guid))
+                    .first()
+                )
+                state = self.get_state(invitation, user)
+                if state != self.OPEN or invitation is None:
+                    return state
+                invitation.activate(user)
+        except IntegrityError:
+            return self.MEMBER
+        return self.JOINED

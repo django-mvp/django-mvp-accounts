@@ -1,6 +1,7 @@
 """The mirror of ``mvp_accounts/organizations/views.py``: one class per page."""
 
 import textwrap
+import uuid
 
 import pytest
 from bs4 import BeautifulSoup
@@ -18,7 +19,12 @@ from organizations.models import (
 )
 
 from mvp_accounts.organizations import urls
-from tests.factories import InvitationFactory, OrganizationFactory, UserFactory
+from tests.factories import (
+    EmailAddressFactory,
+    InvitationFactory,
+    OrganizationFactory,
+    UserFactory,
+)
 
 LIST_URL = "/account/organizations/"
 
@@ -195,6 +201,11 @@ def pending_invitations(organization) -> list:
             organization=organization, invitee__isnull=True
         ).order_by("pk")
     )
+
+
+def response_has_link(response, href: str) -> bool:
+    """Say whether a link on the page goes to ``href``."""
+    return href in hrefs_in(response)
 
 
 def hrefs_in(response) -> set[str]:
@@ -941,3 +952,257 @@ class TestDeleteOrganizationView:
 
         assert as_owner[-1] == self.url_for(roles.organization)
         assert self.url_for(roles.organization) not in as_admin
+
+
+def invitation_url(invitation) -> str:
+    return reverse("account_organization_invitation", args=[invitation.guid])
+
+
+def state_of(response) -> str | None:
+    """The state the invitation page says it is in, by its ``data-state``."""
+    found = BeautifulSoup(response.content.decode(), "html.parser").select_one(
+        "[data-state]"
+    )
+    return found["data-state"] if found else None
+
+
+def accepts(response) -> bool:
+    """Say whether the page has a form that accepts the invitation."""
+    page = BeautifulSoup(response.content.decode(), "html.parser")
+    return bool(page.select("[data-state] [data-accept]"))
+
+
+def invited(organization, address="invited@example.com", **kwargs):
+    """A pending invitation, and a person whose confirmed address it was sent to."""
+    invitation = InvitationFactory(
+        organization=organization, invitee_identifier=address, **kwargs
+    )
+    person = EmailAddressFactory(
+        email=address.lower(), user=UserFactory(email=address.lower())
+    ).user
+    return invitation, person
+
+
+class TestInvitationView:
+    def test_the_invited_person_is_shown_the_invitation_and_can_accept_or_wait(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        invitation, person = invited(roles.organization)
+        client.force_login(person)
+
+        response = client.get(invitation_url(invitation))
+
+        assert response.status_code == 200
+        assert state_of(response) == "open"
+        assert response.context["organization"] == roles.organization
+        assert accepts(response)
+        assert reverse("account-center") in hrefs_in(response)
+
+    def test_accepting_makes_a_member_with_the_member_role_and_uses_the_invitation(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        invitation, person = invited(roles.organization)
+        client.force_login(person)
+
+        response = client.post(invitation_url(invitation))
+
+        membership = OrganizationUser.objects.get(
+            organization=roles.organization, user=person
+        )
+        invitation.refresh_from_db()
+        assert response.status_code == 302
+        assert response["Location"] == reverse(
+            "account_organization", args=[roles.organization.pk]
+        )
+        assert [m.level for m in get_messages(response.wsgi_request)] == [
+            messages.SUCCESS
+        ]
+        assert not membership.is_admin
+        assert not OrganizationOwner.objects.filter(organization_user=membership)
+        assert invitation.invitee == person
+        assert pending_invitations(roles.organization) == []
+
+    def test_getting_the_page_joins_nobody(self, client, organization_roles) -> None:
+        roles = organization_roles
+        invitation, person = invited(roles.organization)
+        client.force_login(person)
+        before = organization_state(roles.organization)
+
+        client.get(invitation_url(invitation))
+
+        assert organization_state(roles.organization) == before
+
+    def test_accepting_twice_changes_nothing_the_second_time(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        invitation, person = invited(roles.organization)
+        client.force_login(person)
+        client.post(invitation_url(invitation))
+        before = organization_state(roles.organization)
+
+        response = client.post(invitation_url(invitation))
+
+        assert response.status_code == 410
+        assert state_of(response) == "unusable"
+        assert organization_state(roles.organization) == before
+
+    def test_a_case_different_address_still_holds_the_invitation(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        invitation, person = invited(roles.organization, "Mixed.Case@Example.com")
+        client.force_login(person)
+
+        response = client.get(invitation_url(invitation))
+
+        assert state_of(response) == "open"
+
+    @pytest.mark.parametrize("reason", ["accepted", "deleted", "inactive", "unknown"])
+    def test_a_link_that_cannot_be_used_answers_gone_the_same_way(
+        self, client, organization_roles, reason
+    ) -> None:
+        roles = organization_roles
+        invitation, person = invited(roles.organization)
+        url = invitation_url(invitation)
+        if reason == "accepted":
+            invitation.activate(person)
+        if reason == "deleted":
+            roles.organization.delete()
+        if reason == "inactive":
+            roles.organization.is_active = False
+            roles.organization.save()
+        if reason == "unknown":
+            url = reverse("account_organization_invitation", args=[uuid.uuid4()])
+        client.force_login(person)
+
+        response = client.get(url)
+        posted = client.post(url)
+
+        assert (response.status_code, posted.status_code) == (410, 410)
+        assert state_of(response) == "unusable"
+        assert not accepts(response)
+
+    def test_another_address_is_told_so_and_cannot_accept_even_by_post(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        invitation, _ = invited(roles.organization)
+        stranger = EmailAddressFactory(email="stranger@example.com").user
+        client.force_login(stranger)
+        before = organization_state(roles.organization)
+
+        got = client.get(invitation_url(invitation))
+        posted = client.post(invitation_url(invitation))
+
+        assert (got.status_code, posted.status_code) == (200, 200)
+        assert state_of(got) == state_of(posted) == "other_address"
+        assert not accepts(got)
+        assert organization_state(roles.organization) == before
+
+    def test_an_unconfirmed_address_is_offered_the_confirmation_email_not_accepting(
+        self, client, organization_roles, mailoutbox
+    ) -> None:
+        roles = organization_roles
+        invitation, _ = invited(roles.organization)
+        person = EmailAddressFactory(
+            email="invited@example.com",
+            user=UserFactory(email="other.login@example.com"),
+            verified=False,
+            primary=False,
+        ).user
+        client.force_login(person)
+        before = organization_state(roles.organization)
+
+        got = client.get(invitation_url(invitation))
+        accepted = client.post(invitation_url(invitation))
+
+        assert state_of(got) == state_of(accepted) == "unconfirmed"
+        assert response_has_link(got, reverse("account_email"))
+        assert organization_state(roles.organization) == before
+        assert mailoutbox == []
+
+        sent = client.post(invitation_url(invitation), {"confirm_address": "1"})
+
+        assert sent.status_code == 302
+        assert sent["Location"] == invitation_url(invitation)
+        assert [m.to for m in mailoutbox] == [["invited@example.com"]]
+        assert organization_state(roles.organization) == before
+
+    def test_confirming_an_address_is_refused_to_a_person_who_is_not_in_that_state(
+        self, client, organization_roles, mailoutbox
+    ) -> None:
+        roles = organization_roles
+        invitation, person = invited(roles.organization)
+        client.force_login(person)
+
+        response = client.post(invitation_url(invitation), {"confirm_address": "1"})
+
+        assert response.status_code == 200
+        assert state_of(response) == "open"
+        assert mailoutbox == []
+
+    def test_a_member_is_told_so_and_the_invitation_stays_pending(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        invitation = InvitationFactory(
+            organization=roles.organization, invitee_identifier=roles.member.email
+        )
+        client.force_login(roles.member)
+        before = organization_state(roles.organization)
+
+        got = client.get(invitation_url(invitation))
+        posted = client.post(invitation_url(invitation))
+
+        assert (got.status_code, posted.status_code) == (200, 200)
+        assert state_of(got) == state_of(posted) == "member"
+        assert not accepts(got)
+        assert organization_state(roles.organization) == before
+        assert pending_invitations(roles.organization) == [invitation]
+
+    @pytest.mark.parametrize("state", ["signed_out", "other_address", "unusable"])
+    def test_a_page_that_serves_a_link_holds_back_the_names(
+        self, client, db, state
+    ) -> None:
+        organization = OrganizationFactory(
+            name="Zyxwvut Guild",
+            owner=UserFactory(first_name="Quentin", last_name="Inviter"),
+        )
+        invitation, _ = invited(organization, "hidden.address@example.com")
+        if state == "other_address":
+            client.force_login(EmailAddressFactory(email="stranger@example.com").user)
+        if state == "unusable":
+            organization.is_active = False
+            organization.save()
+
+        response = client.get(invitation_url(invitation))
+
+        body = response.content.decode()
+        assert state_of(response) == state
+        assert "Zyxwvut" not in body
+        assert "Quentin" not in body
+        assert "hidden.address" not in body
+
+    def test_two_organisations_inviting_one_person_are_accepted_separately(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        elsewhere = OrganizationFactory()
+        first, person = invited(roles.organization)
+        second = InvitationFactory(
+            organization=elsewhere, invitee_identifier="invited@example.com"
+        )
+        client.force_login(person)
+
+        client.post(invitation_url(first))
+
+        assert pending_invitations(elsewhere) == [second]
+        assert state_of(client.get(invitation_url(second))) == "open"
+        client.post(invitation_url(second))
+        assert {o.pk for o in Organization.active.get_for_user(person)} == {
+            roles.organization.pk,
+            elsewhere.pk,
+        }

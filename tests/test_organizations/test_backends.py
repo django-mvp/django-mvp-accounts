@@ -3,12 +3,19 @@
 from email.utils import parseaddr
 
 import pytest
-from django.db import transaction
+from django.apps import apps
+from django.contrib.auth.models import AnonymousUser
+from django.db import IntegrityError, transaction
 from django.urls import reverse
 from organizations.models import OrganizationInvitation
 
 from mvp_accounts.organizations.backends import InvitationBackend
-from tests.factories import InvitationFactory, OrganizationFactory
+from tests.factories import (
+    EmailAddressFactory,
+    InvitationFactory,
+    OrganizationFactory,
+    UserFactory,
+)
 
 LAYOUT = 'class="mvp-email-card'
 
@@ -277,3 +284,171 @@ class TestInvitationBackendRemind:
         assert message.to == [invitation.invitee_identifier]
         assert link in message.body
         assert list(OrganizationInvitation.objects.values()) == before
+
+
+def holder_of(address: str, verified: bool = True):
+    """A person whose account lists ``address``, confirmed or not."""
+    return EmailAddressFactory(
+        email=address, user=UserFactory(email=address), verified=verified
+    ).user
+
+
+class TestInvitationBackendGetState:
+    def test_a_visitor_who_is_not_signed_in_is_signed_out(self, backend, db) -> None:
+        invitation = InvitationFactory()
+
+        assert backend.get_state(invitation, AnonymousUser()) == backend.SIGNED_OUT
+        assert backend.get_state(invitation, None) == backend.SIGNED_OUT
+
+    def test_the_person_holding_the_address_may_accept(self, backend, db) -> None:
+        invitation = InvitationFactory(invitee_identifier="Mixed.Case@example.com")
+
+        state = backend.get_state(invitation, holder_of("mixed.case@example.com"))
+
+        assert state == backend.OPEN
+
+    def test_another_address_may_not_accept(self, backend, db) -> None:
+        invitation = InvitationFactory()
+
+        state = backend.get_state(invitation, holder_of("someone.else@example.com"))
+
+        assert state == backend.OTHER_ADDRESS
+
+    def test_the_address_held_unconfirmed_is_told_to_confirm_it(
+        self, backend, db
+    ) -> None:
+        invitation = InvitationFactory(invitee_identifier="invited@example.com")
+
+        state = backend.get_state(
+            invitation, holder_of("INVITED@example.com", verified=False)
+        )
+
+        assert state == backend.UNCONFIRMED
+
+    def test_a_member_is_already_a_member_while_the_invitation_is_open(
+        self, backend, organization_roles
+    ) -> None:
+        roles = organization_roles
+        invitation = InvitationFactory(
+            organization=roles.organization, invitee_identifier=roles.member.email
+        )
+
+        assert backend.get_state(invitation, roles.member) == backend.MEMBER
+
+    @pytest.mark.parametrize("reason", ["none", "accepted", "inactive"])
+    def test_an_invitation_that_cannot_be_used_is_unusable_for_everyone(
+        self, backend, db, reason
+    ) -> None:
+        invitee = holder_of("invited@example.com")
+        invitation = InvitationFactory(invitee_identifier="invited@example.com")
+        if reason == "accepted":
+            invitation.invitee = invitee
+        if reason == "inactive":
+            invitation.organization.is_active = False
+        if reason == "none":
+            invitation = None
+
+        states = {
+            backend.get_state(invitation, user) for user in (invitee, AnonymousUser())
+        }
+
+        assert states == {backend.UNUSABLE}
+
+
+class TestInvitationBackendHoldsAddress:
+    def test_allauth_counts_only_a_confirmed_address_in_any_case(
+        self, backend, db
+    ) -> None:
+        confirmed = holder_of("one@example.com")
+        unconfirmed = holder_of("two@example.com", verified=False)
+
+        assert backend.holds_address(confirmed, "ONE@example.com")
+        assert not backend.holds_address(unconfirmed, "two@example.com")
+        assert not backend.holds_address(confirmed, "two@example.com")
+
+    def test_without_allauth_the_accounts_own_email_is_the_address_held(
+        self, backend, db, monkeypatch
+    ) -> None:
+        person = UserFactory(email="Own.Address@example.com")
+        monkeypatch.setattr(apps, "is_installed", lambda name: False)
+
+        assert backend.holds_address(person, "own.address@EXAMPLE.com")
+        assert not backend.holds_address(person, "other@example.com")
+        assert backend.get_state(
+            InvitationFactory(invitee_identifier="own.address@example.com"), person
+        ) == (backend.OPEN)
+
+
+class TestInvitationBackendAccept:
+    def test_the_invited_person_becomes_a_member_and_the_invitation_is_used(
+        self, backend, organization_roles
+    ) -> None:
+        roles = organization_roles
+        invitee = holder_of("invited@example.com")
+        invitation = InvitationFactory(
+            organization=roles.organization, invitee_identifier="invited@example.com"
+        )
+
+        result = backend.accept(invitation.guid, invitee)
+
+        membership = roles.organization.organization_users.get(user=invitee)
+        invitation.refresh_from_db()
+        assert result == backend.JOINED
+        assert not membership.is_admin
+        assert not hasattr(membership, "organization_owner")
+        assert invitation.invitee == invitee
+
+    def test_accepting_again_changes_nothing(self, backend, organization_roles) -> None:
+        roles = organization_roles
+        invitee = holder_of("invited@example.com")
+        invitation = InvitationFactory(
+            organization=roles.organization, invitee_identifier="invited@example.com"
+        )
+        backend.accept(invitation.guid, invitee)
+        before = list(roles.organization.organization_users.values())
+
+        result = backend.accept(invitation.guid, invitee)
+
+        assert result == backend.UNUSABLE
+        assert list(roles.organization.organization_users.values()) == before
+
+    @pytest.mark.parametrize("held", ["other", "unconfirmed"])
+    def test_a_person_who_does_not_hold_the_address_cannot_accept(
+        self, backend, organization_roles, held
+    ) -> None:
+        roles = organization_roles
+        invitation = InvitationFactory(
+            organization=roles.organization, invitee_identifier="invited@example.com"
+        )
+        person = (
+            holder_of("other@example.com")
+            if held == "other"
+            else holder_of("invited@example.com", verified=False)
+        )
+
+        result = backend.accept(invitation.guid, person)
+
+        invitation.refresh_from_db()
+        assert result != backend.JOINED
+        assert invitation.invitee is None
+        assert not roles.organization.users.filter(pk=person.pk).exists()
+
+    def test_a_concurrent_accept_is_read_as_already_a_member(
+        self, backend, organization_roles, monkeypatch
+    ) -> None:
+        roles = organization_roles
+        invitee = holder_of("invited@example.com")
+        invitation = InvitationFactory(
+            organization=roles.organization, invitee_identifier="invited@example.com"
+        )
+
+        def lose_the_race(self, user):
+            raise IntegrityError
+
+        monkeypatch.setattr(OrganizationInvitation, "activate", lose_the_race)
+
+        result = backend.accept(invitation.guid, invitee)
+
+        invitation.refresh_from_db()
+        assert result == backend.MEMBER
+        assert invitation.invitee is None

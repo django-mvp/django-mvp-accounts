@@ -19,7 +19,7 @@ from django.db.models import (
     When,
 )
 from django.forms import ModelForm
-from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
+from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils.decorators import method_decorator
@@ -28,7 +28,12 @@ from django.views.decorators.cache import never_cache
 from django.views.generic import DeleteView, FormView, UpdateView, View
 from mvp.views import MVPTemplateView
 from mvp.views.base import PageMixin
-from organizations.models import Organization, OrganizationOwner, OrganizationUser
+from organizations.models import (
+    Organization,
+    OrganizationInvitation,
+    OrganizationOwner,
+    OrganizationUser,
+)
 
 from mvp_accounts.organizations.access import may_create_organizations
 from mvp_accounts.organizations.backends import InvitationBackend
@@ -342,21 +347,144 @@ class InviteView(OrganizationMixin, PageMixin, FormView):
         return super().form_valid(form)
 
 
-class InvitationView(View):
-    """Answer an invitation link as one that names nothing."""
+@method_decorator(never_cache, name="dispatch")
+class InvitationView(MVPTemplateView):
+    """Show an invitation link to whoever opens it, and accept it when they may.
 
-    def get(self, request, *args, **kwargs):
-        """Raise Http404 whatever the link.
+    What the page shows is decided by ``InvitationBackend.get_state``. Only the
+    invited person's own states name the organisation, who invited and the
+    address, so a link that was forwarded or has gone stale tells a stranger
+    nothing. An invitation that cannot be used answers 410.
+
+    Attributes:
+        invitation: The invitation the link names, or ``None``.
+        state: The state the page is in, one of the backend's state names.
+    """
+
+    template_name = "mvp_accounts/organizations/invitation.html"
+    http_method_names = ["get", "post", "head", "options"]
+
+    invitation: OrganizationInvitation | None
+    state: str
+    titles = {
+        InvitationBackend.SIGNED_OUT: _("You have an invitation"),
+        InvitationBackend.UNCONFIRMED: _("Confirm your email address"),
+        InvitationBackend.OTHER_ADDRESS: _("This invitation is for another address"),
+        InvitationBackend.MEMBER: _("You already belong to this organisation"),
+        InvitationBackend.UNUSABLE: _("This invitation can no longer be used"),
+    }
+
+    def dispatch(self, request, *args, **kwargs):
+        """Read the invitation and decide its state before the page answers.
 
         Args:
             request: The request.
             *args: The view's positional arguments.
-            **kwargs: The address's arguments.
+            **kwargs: The address's arguments, with the invitation's ``guid``.
 
-        Raises:
-            Http404: Always.
+        Returns:
+            The page's response.
         """
-        raise Http404
+        self.backend = InvitationBackend()
+        self.invitation = self.backend.get_invitation(kwargs["guid"])
+        self.state = self.backend.get_state(self.invitation, request.user)
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_page_title(self) -> str:
+        """Title the page for its state, the open one with the organisation."""
+        if self.state == InvitationBackend.OPEN and self.invitation is not None:
+            return _("Join %(organization)s") % {
+                "organization": self.invitation.organization.name
+            }
+        return str(self.titles[self.state])
+
+    def get_breadcrumbs(self) -> list[dict]:
+        """Lead back to the Account Center."""
+        return [
+            {"text": _("Account Center"), "href": reverse("account-center")},
+            {"text": _("Organisations"), "href": reverse("account_organizations")},
+            {"text": _("Invitation")},
+        ]
+
+    def get_context_data(self, **kwargs):
+        """Add the state, and only the details that state may show."""
+        context = {"state": self.state}
+        invitation = self.invitation
+        if invitation is not None and self.state in (
+            InvitationBackend.OPEN,
+            InvitationBackend.MEMBER,
+        ):
+            context["organization"] = invitation.organization
+        if invitation is not None and self.state == InvitationBackend.OPEN:
+            context["inviter_name"] = get_display_name(invitation.invited_by)
+        if invitation is not None and self.state == InvitationBackend.UNCONFIRMED:
+            context["address"] = invitation.invitee_identifier
+        return super().get_context_data(**context, **kwargs)
+
+    def render_to_response(self, context, **response_kwargs):
+        """Answer 410 for an invitation nobody can use."""
+        if self.state == InvitationBackend.UNUSABLE:
+            response_kwargs["status"] = 410
+        return super().render_to_response(context, **response_kwargs)
+
+    def post(self, request, *args, **kwargs) -> HttpResponse:
+        """Accept the invitation, or send the invited address's confirmation email.
+
+        Only the person whose account holds the address, confirmed, becomes a
+        member. Anyone else, and anyone who opens a link that cannot be used, is
+        shown the page for their state and changes nothing.
+
+        Args:
+            request: The request.
+            *args: The view's positional arguments.
+            **kwargs: The address's arguments, with the invitation's ``guid``.
+
+        Returns:
+            A redirect to the organisation after joining, or to this page after
+            the confirmation email was sent, otherwise the page.
+        """
+        if "confirm_address" in request.POST:
+            if self.state == InvitationBackend.UNCONFIRMED and self.invitation:
+                return self.confirm_address(self.invitation)
+        else:
+            self.state = self.backend.accept(kwargs["guid"], request.user)
+            if self.state == InvitationBackend.JOINED and self.invitation is not None:
+                messages.success(request, _("You joined the organisation."))
+                return HttpResponseRedirect(
+                    reverse(
+                        "account_organization", args=[self.invitation.organization_id]
+                    )
+                )
+        response: HttpResponse = self.render_to_response(
+            self.get_context_data(**kwargs)
+        )
+        return response
+
+    def confirm_address(self, invitation: OrganizationInvitation) -> HttpResponse:
+        """Send allauth's confirmation email for the invited address.
+
+        Args:
+            invitation: The invitation, sent to an address the person has not
+                confirmed.
+
+        Returns:
+            A redirect back to this page.
+        """
+        from allauth.account.internal.flows.email_verification import (
+            send_verification_email_to_address,
+        )
+        from allauth.account.models import EmailAddress
+
+        address = EmailAddress.objects.get_for_user(
+            self.request.user, invitation.invitee_identifier
+        )
+        if send_verification_email_to_address(self.request, address):
+            messages.success(self.request, _("A confirmation email was sent."))
+        else:
+            messages.warning(
+                self.request, _("A confirmation email was sent a moment ago.")
+            )
+        return HttpResponseRedirect(self.request.path)
 
 
 class RemindView(OrganizationMixin, View):

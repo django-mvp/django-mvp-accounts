@@ -844,8 +844,9 @@ one email with an HTML part on the site's email layout and a plain text part. It
 `invite(request, organization, address, sender)` does it. The email goes out from
 `DEFAULT_FROM_EMAIL` with no reply address, after the write commits, and names the person who
 invited by their full name, or their email address when they have no name. Its link goes to the
-invitation page, routed as `account_organization_invitation` and answered by `InvitationView`. The backend serves no URLs, and no
-django-organizations setting names it.
+invitation page, routed as `account_organization_invitation` and answered by `InvitationView`
+(see "Join an organisation"). The backend serves no URLs, and no django-organizations setting
+names it.
 
 To change the email, write templates at the same paths in your project's template directory:
 `mvp_accounts/email/organization_invitation.html` and `mvp_accounts/email/organization_invitation.txt`.
@@ -857,6 +858,38 @@ Each pending invitation has a Remind button for owners and admins. `RemindView`,
 `account_organization_remind`, takes a POST only and sends the same email again, leaving the
 invitation as it was. An invitation that is accepted, or belongs to another organisation, is a 404.
 `InvitationBackend.remind(request, invitation)` sends it.
+
+### Join an organisation
+
+The invitation's link opens `InvitationView`, routed as `account_organization_invitation`. The
+page is one of six states, each marked on the page with a `data-state` attribute:
+
+- `open`: the person is signed in with an account that holds the invited address, confirmed. The
+  page names the organisation and who invited them, and Accept makes them a member with the
+  member role and takes them to the organisation's page. "Not now" goes to the Account Center and
+  leaves the invitation pending.
+- `unconfirmed`: the account lists the address and has not confirmed it. The page offers allauth's
+  confirmation email and a link to the email addresses page, and accepting, even by POST, does
+  nothing until it is confirmed.
+- `other_address`: the account does not hold the address. The page says the invitation was sent
+  to another address and nobody joins.
+- `member`: the person already belongs. The page says so and the invitation stays pending.
+- `unusable`: the invitation was accepted, its organisation is gone or not active, or the link
+  names nothing. The answer is a 410, the same for each reason.
+- `signed_out`: the visitor is not signed in.
+
+The `signed_out`, `other_address` and `unusable` pages name neither the organisation, nor who
+invited, nor the invited address, so a forwarded or stale link tells a stranger nothing. Accepting
+is a POST only, and it reads the state again inside a transaction that locks the invitation, so a
+second POST, or two at once, make one member.
+
+`InvitationBackend` decides all of this. `get_invitation(guid)` reads the link's invitation,
+`get_state(invitation, user)` returns one of `SIGNED_OUT`, `OPEN`, `UNCONFIRMED`, `OTHER_ADDRESS`,
+`MEMBER` or `UNUSABLE`, and `accept(guid, user)` returns `JOINED` when the person became a member,
+otherwise the state that stopped them. `holds_address(user, address)` is allauth's
+`has_verified_email` where allauth is installed, and otherwise compares the address with the
+account's own email, in any case. `holds_unconfirmed(user, address)` says whether allauth lists the
+address for the person as unconfirmed.
 
 ### Rename or delete an organisation
 

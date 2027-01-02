@@ -243,3 +243,23 @@ A 404 names neither the organisation nor the inviter.
 **Revisit if:** the invitation page is built differently from the plan.
 
 **ADR:** none - a placeholder decides no structure.
+
+## D31 — The invitation page has six states, and a dead link answers the same to everyone
+
+**Decision:** `InvitationBackend.get_state` returns `signed_out`, `open`, `unconfirmed`,
+`other_address`, `member` or `unusable`. The address held unconfirmed is a state of its own, not a
+flag on `other_address`. An invitation that cannot be used answers 410 before anything else is
+asked, so a visitor who is not signed in sees it too, rather than being offered a sign-up that
+leads nowhere. Accepting is `InvitationBackend.accept`, which reads the state again inside a
+transaction and reads a concurrent `IntegrityError` as `member`. One template draws the page: the
+entrance layout for a visitor, and the account layout, whose `content` block the page wraps, for a
+signed-in person.
+
+**Why:** a state of its own keeps the page's branches to a name each, and the unconfirmed person's
+page names an address that is theirs while the other-address page names nothing. A link that is
+dead for one person is dead for all, and says so the same way.
+
+**Revisit if:** a project wants a person to be able to decline an invitation, which would need a
+record D19 decided against.
+
+**ADR:** none - this applies D10, D18 and D23.

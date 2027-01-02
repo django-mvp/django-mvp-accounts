@@ -6,12 +6,12 @@ fills them:
 
 - **Entrance pages.** Sign-in, sign-up, password reset, email verification and the second step of
   a two-factor sign-in render on an entrance layout that a project can replace. See
-  [Choosing the entrance layout](../../README.md#choosing-the-entrance-layout).
+  [Choosing the entrance layout](../developer/entrance-layout.md).
 - **Account Center.** allauth's account management pages render inside the Account Center, and
   this package adds a menu entry and a landing-page card for each one the project has routed. See
-  [What appears in the Account Center](../../README.md#what-appears-in-the-account-center).
+  [What appears in the Account Center](../developer/account-center.md).
 - **Emails.** allauth's emails get an HTML part on django-mvp's email layout. See
-  [Emails](../../README.md#emails).
+  [Emails](../developer/emails.md).
 
 The Account Center, the "Account Center" and "Log out" entries in the user menu, and the sign-out
 form belong to django-mvp. Another installed app adds its own card by shipping a template named

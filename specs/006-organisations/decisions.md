@@ -171,3 +171,12 @@ underscore names. `add_user` stores exactly what `create_organization` stores: a
 and the owner record pointing at it.
 
 **Revisit if:** django-organizations changes which person `add_user` makes the owner.
+
+## D26 — The Account group without allauth holds organisations and API tokens
+
+`tests/test_without_allauth.py` pinned the Account group of a project without allauth to the API
+tokens entry alone. Organisations are routed there too (US1 scenario 4), so the group holds
+`organizations` then `api_tokens`, and the assertion says so. The test is renamed to say what it
+checks.
+
+**ADR:** none — a test follows a behaviour the specification sets.

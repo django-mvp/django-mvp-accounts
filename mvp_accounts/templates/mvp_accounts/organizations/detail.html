@@ -10,6 +10,26 @@
                     icon="add"
                     class="whitespace-nowrap"
                     text="{% trans "Invite" %}" />
+          <c-mvp.dropdown halign="end" content_class="p-1" data-organization-actions>
+            <c-slot name="button">
+              <c-button tabindex="0"
+                        role="button"
+                        ghost
+                        square
+                        icon="ellipsis"
+                        aria-label="{% trans "More actions" %}" />
+            </c-slot>
+            <c-menu class="w-full" only>
+              <c-menu.item icon="edit" href="{% url "account_organization_rename" organization.pk %}" only>
+                <span>{% trans "Rename" %}</span>
+              </c-menu.item>
+              {% if is_owner %}
+                <c-menu.item icon="delete" href="{% url "account_organization_delete" organization.pk %}" only>
+                  <span>{% trans "Delete" %}</span>
+                </c-menu.item>
+              {% endif %}
+            </c-menu>
+          </c-mvp.dropdown>
         </c-slot>
       {% endif %}
     </c-mvp.page.title>

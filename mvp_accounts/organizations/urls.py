@@ -4,11 +4,13 @@ from django.urls import path
 
 from mvp_accounts.organizations.views import (
     CreateOrganizationView,
+    DeleteOrganizationView,
     InvitationView,
     InviteView,
     OrganizationsView,
     OrganizationView,
     RemindView,
+    RenameOrganizationView,
 )
 
 urlpatterns = [
@@ -27,5 +29,15 @@ urlpatterns = [
         "<int:pk>/invitations/<int:invitation_pk>/remind/",
         RemindView.as_view(),
         name="account_organization_remind",
+    ),
+    path(
+        "<int:pk>/rename/",
+        RenameOrganizationView.as_view(),
+        name="account_organization_rename",
+    ),
+    path(
+        "<int:pk>/delete/",
+        DeleteOrganizationView.as_view(),
+        name="account_organization_delete",
     ),
 ]

@@ -772,3 +772,172 @@ class TestRemindView:
             for row in page.select("[data-invitation]")
         }
         assert forms == {str(i.pk): [self.url_for(i)] for i in invitations}
+
+
+def menu_hrefs(response) -> list[str]:
+    """The addresses in the organisation's "more" menu, in the order it draws them."""
+    page = BeautifulSoup(response.content.decode(), "html.parser")
+    return [link["href"] for link in page.select("[data-organization-actions] a[href]")]
+
+
+class TestRenameOrganizationView:
+    def url_for(self, organization) -> str:
+        return reverse("account_organization_rename", args=[organization.pk])
+
+    def test_a_visitor_is_sent_to_sign_in(self, client, organization_roles) -> None:
+        url = self.url_for(organization_roles.organization)
+
+        response = client.get(url)
+
+        assert response.status_code == 302
+        assert response["Location"] == f"{resolve_url('account_login')}?next={url}"
+
+    def test_a_member_who_is_not_an_admin_is_refused_and_nothing_changes(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        original = roles.organization.name
+        client.force_login(roles.member)
+        url = self.url_for(roles.organization)
+
+        got = client.get(url)
+        posted = client.post(url, {"name": "Renamed"})
+
+        assert (got.status_code, posted.status_code) == (403, 403)
+        roles.organization.refresh_from_db()
+        assert roles.organization.name == original
+
+    @pytest.mark.parametrize("role", ["owner", "admin"])
+    def test_an_owner_and_an_admin_rename_it_and_every_member_sees_the_new_name(
+        self, client, organization_roles, role
+    ) -> None:
+        roles = organization_roles
+        client.force_login(getattr(roles, role))
+        url = self.url_for(roles.organization)
+
+        shown = client.get(url)
+        response = client.post(url, {"name": "Renamed"})
+
+        assert shown.context["form"]["name"].value() == roles.organization.name
+        assert response.status_code == 302
+        assert response["Location"] == reverse(
+            "account_organization", args=[roles.organization.pk]
+        )
+        levels = [message.level for message in get_messages(response.wsgi_request)]
+        assert levels == [messages.SUCCESS]
+        client.force_login(roles.member)
+        page = client.get(response["Location"])
+        assert page.context["organization"].name == "Renamed"
+
+    def test_a_refused_name_changes_nothing_and_is_shown_on_its_field(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        original = roles.organization.name
+        client.force_login(roles.admin)
+
+        response = client.post(self.url_for(roles.organization), {"name": " "})
+
+        assert response.status_code == 200
+        assert response.context["form"].has_error("name", code="required")
+        assert response.context["organization"].name == original
+        roles.organization.refresh_from_db()
+        assert roles.organization.name == original
+
+    def test_the_menu_offers_renaming_to_an_admin_and_not_to_a_member(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        detail = reverse("account_organization", args=[roles.organization.pk])
+
+        client.force_login(roles.admin)
+        as_admin = menu_hrefs(client.get(detail))
+        client.force_login(roles.member)
+        as_member = menu_hrefs(client.get(detail))
+
+        assert self.url_for(roles.organization) in as_admin
+        assert as_member == []
+
+
+class TestDeleteOrganizationView:
+    def url_for(self, organization) -> str:
+        return reverse("account_organization_delete", args=[organization.pk])
+
+    def test_a_visitor_is_sent_to_sign_in(self, client, organization_roles) -> None:
+        url = self.url_for(organization_roles.organization)
+
+        response = client.get(url)
+
+        assert response.status_code == 302
+        assert response["Location"] == f"{resolve_url('account_login')}?next={url}"
+
+    @pytest.mark.parametrize("role", ["admin", "member"])
+    def test_anyone_but_the_owner_is_refused_on_get_and_post(
+        self, client, organization_roles, role
+    ) -> None:
+        roles = organization_roles
+        client.force_login(getattr(roles, role))
+        url = self.url_for(roles.organization)
+
+        got = client.get(url)
+        posted = client.post(url)
+
+        assert (got.status_code, posted.status_code) == (403, 403)
+        assert Organization.objects.filter(pk=roles.organization.pk).exists()
+
+    def test_getting_the_page_deletes_nothing(self, client, organization_roles) -> None:
+        roles = organization_roles
+        client.force_login(roles.owner)
+
+        response = client.get(self.url_for(roles.organization))
+
+        assert response.status_code == 200
+        assert Organization.objects.filter(pk=roles.organization.pk).exists()
+
+    def test_the_owner_deletes_it_and_its_members_and_invitations_go_with_it(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        pending = InvitationFactory(organization=roles.organization)
+        elsewhere = InvitationFactory()
+        client.force_login(roles.owner)
+
+        response = client.post(self.url_for(roles.organization))
+
+        assert response.status_code == 302
+        assert response["Location"] == reverse("account_organizations")
+        levels = [message.level for message in get_messages(response.wsgi_request)]
+        assert levels == [messages.SUCCESS]
+        assert not Organization.objects.filter(pk=roles.organization.pk).exists()
+        assert not OrganizationUser.objects.filter(
+            organization_id=roles.organization.pk
+        ).exists()
+        assert not OrganizationInvitation.objects.filter(pk=pending.pk).exists()
+        assert OrganizationInvitation.objects.filter(pk=elsewhere.pk).exists()
+        assert not Organization.active.get_for_user(roles.member).exists()
+
+    def test_an_organisation_with_no_owner_record_cannot_be_deleted_by_anyone(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        OrganizationOwner.objects.filter(organization=roles.organization).delete()
+        client.force_login(roles.admin)
+
+        response = client.post(self.url_for(roles.organization))
+
+        assert response.status_code == 403
+        assert Organization.objects.filter(pk=roles.organization.pk).exists()
+
+    def test_the_menu_offers_deleting_last_and_only_to_the_owner(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        detail = reverse("account_organization", args=[roles.organization.pk])
+
+        client.force_login(roles.owner)
+        as_owner = menu_hrefs(client.get(detail))
+        client.force_login(roles.admin)
+        as_admin = menu_hrefs(client.get(detail))
+
+        assert as_owner[-1] == self.url_for(roles.organization)
+        assert self.url_for(roles.organization) not in as_admin

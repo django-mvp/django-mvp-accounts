@@ -1,0 +1,23 @@
+{% extends "mvp/account/base.html" %}
+{% load i18n %}
+{% block account.content %}
+  <c-mvp.page>
+    <c-mvp.page.title :title="page.title" />
+    <c-card>
+      <c-card.body>
+        <c-mvp.data_field label="{% trans "Organisation" %}">
+          <span class="wrap-anywhere">{{ organization.name }}</span>
+        </c-mvp.data_field>
+        <c-alert variant="warning" icon="warning" role="note">
+          <span>{% trans "Every member stops belonging to it, and every pending invitation stops working. Deleting it cannot be undone." %}</span>
+        </c-alert>
+      </c-card.body>
+      <c-card.footer>
+        <c-mvp.form method="post" action="{{ request.path }}">
+          <c-button type="submit" variant="error" text="{% trans "Delete organisation" %}" />
+        </c-mvp.form>
+        <c-button href="{% url "account_organization" organization.pk %}" ghost text="{% trans "Cancel" %}" />
+      </c-card.footer>
+    </c-card>
+  </c-mvp.page>
+{% endblock account.content %}

@@ -18,13 +18,14 @@ from django.db.models import (
     Value,
     When,
 )
+from django.forms import ModelForm
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import never_cache
-from django.views.generic import FormView, View
+from django.views.generic import DeleteView, FormView, UpdateView, View
 from mvp.views import MVPTemplateView
 from mvp.views.base import PageMixin
 from organizations.models import Organization, OrganizationOwner, OrganizationUser
@@ -158,6 +159,14 @@ class OrganizationMixin(LoginRequiredMixin):
         A visitor who is not signed in is sent to sign in first, by the
         ``LoginRequiredMixin``.
 
+        Args:
+            request: The request.
+            *args: The view's positional arguments.
+            **kwargs: The address's arguments, with the organisation's ``pk``.
+
+        Returns:
+            The page's response.
+
         Raises:
             Http404: The person does not belong to the organisation, or it is
                 not active.
@@ -190,6 +199,9 @@ class OrganizationMixin(LoginRequiredMixin):
 
         An organisation whose owner's account was deleted has no owner record,
         and is read as having nobody as its owner.
+
+        Returns:
+            True when the organisation's owner record is the person's.
         """
         return bool(
             OrganizationOwner.objects.filter(
@@ -277,15 +289,17 @@ class OrganizationView(OrganizationMixin, MVPTemplateView):
         return invitations
 
     def get_context_data(self, **kwargs):
-        """Add the members, and the pending invitations for an admin."""
+        """Add the members, and what the person may do: invitations for an admin."""
         members = self.get_members()
         is_admin = any(m.is_you and m.is_admin for m in members)
+        is_owner = any(m.is_you and m.is_owner for m in members)
         invitations = list(self.get_invitations()) if is_admin else []
         for invitation in invitations:
             invitation.inviter_name = get_display_name(invitation.invited_by)
         return super().get_context_data(
             members=members,
             is_admin=is_admin,
+            is_owner=is_owner,
             invitations=invitations,
             **kwargs,
         )
@@ -334,6 +348,11 @@ class InvitationView(View):
     def get(self, request, *args, **kwargs):
         """Raise Http404 whatever the link.
 
+        Args:
+            request: The request.
+            *args: The view's positional arguments.
+            **kwargs: The address's arguments.
+
         Raises:
             Http404: Always.
         """
@@ -349,6 +368,14 @@ class RemindView(OrganizationMixin, View):
     def post(self, request, *args, **kwargs) -> HttpResponse:
         """Send the email again, tell the person, and return to the organisation.
 
+        Args:
+            request: The request.
+            *args: The view's positional arguments.
+            **kwargs: The address's arguments.
+
+        Returns:
+            A redirect to the organisation's page.
+
         Raises:
             Http404: The invitation is not one of this organisation's pending
                 invitations.
@@ -362,3 +389,79 @@ class RemindView(OrganizationMixin, View):
         return HttpResponseRedirect(
             reverse("account_organization", args=[self.organization.pk])
         )
+
+
+class RenameOrganizationView(OrganizationMixin, PageMixin, UpdateView):
+    """Ask for a new name, then rename the organisation."""
+
+    template_name = "mvp_accounts/organizations/rename.html"
+    form_class = OrganizationForm
+    page_title = _("Rename the organisation")
+    required_role = OrganizationMixin.ADMIN
+
+    def get_object(self, queryset=None) -> Organization:
+        """Return a fresh copy of the organisation for the form to change.
+
+        The form writes a submitted name onto the object it is given, even one it
+        then refuses, and the page must keep showing the name the organisation
+        still has.
+
+        Args:
+            queryset: Not used.
+
+        Returns:
+            The organisation, read again.
+        """
+        return Organization.objects.get(pk=self.organization.pk)
+
+    def get_breadcrumbs(self) -> list[dict]:
+        """Lead back to the organisation's page."""
+        return [
+            {"text": _("Account Center"), "href": reverse("account-center")},
+            {"text": _("Organisations"), "href": reverse("account_organizations")},
+            {"text": self.organization.name, "href": self.get_success_url()},
+            {"text": _("Rename")},
+        ]
+
+    def get_success_url(self) -> str:
+        """Return to the organisation's page."""
+        return reverse("account_organization", args=[self.organization.pk])
+
+    def form_valid(self, form: ModelForm) -> HttpResponse:
+        """Rename the organisation and tell the person."""
+        messages.success(self.request, _("The organisation was renamed."))
+        return super().form_valid(form)
+
+
+class DeleteOrganizationView(OrganizationMixin, PageMixin, DeleteView):
+    """Ask the owner to confirm, then delete the organisation."""
+
+    template_name = "mvp_accounts/organizations/delete.html"
+    page_title = _("Delete this organisation?")
+    required_role = OrganizationMixin.OWNER
+
+    def get_object(self, queryset=None) -> Organization:
+        """Return the organisation the address names."""
+        return self.organization
+
+    def get_breadcrumbs(self) -> list[dict]:
+        """Lead back to the organisation's page."""
+        return [
+            {"text": _("Account Center"), "href": reverse("account-center")},
+            {"text": _("Organisations"), "href": reverse("account_organizations")},
+            {
+                "text": self.organization.name,
+                "href": reverse("account_organization", args=[self.organization.pk]),
+            },
+            {"text": _("Delete")},
+        ]
+
+    def get_success_url(self) -> str:
+        """Return to the organisations page."""
+        return reverse("account_organizations")
+
+    def form_valid(self, form) -> HttpResponse:
+        """Delete the organisation, with its memberships and invitations."""
+        response = super().form_valid(form)
+        messages.success(self.request, _("The organisation was deleted."))
+        return response

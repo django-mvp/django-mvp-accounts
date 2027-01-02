@@ -810,6 +810,66 @@ may, and your function is not called for one. The same question is asked by
 yourself. Whatever your function returns is read as true or false, and a path that does not
 import raises `ImportError`.
 
+### Create an organisation
+
+A person who may create organisations opens the Organisations page and chooses Create.
+`CreateOrganizationView`, routed as `account_organization_create`, asks for a name, up to the
+length django-organizations allows and with no control characters, and makes the person the
+owner and an admin. Names need not be unique. A person the setting below refuses gets a 403 on
+the page and on the form, and is not shown the button. `OrganizationForm` is the form, and its
+`create(user)` does the work.
+
+### Open an organisation
+
+`OrganizationView`, routed as `account_organization`, shows the members, the owner first, then the
+admins, then the members, each by name, with the row of the person looking marked. Owners and
+admins also see the pending invitations. Only a member can open it. A person who does not belong,
+a superuser included, and an organisation that is not active, get a 404, so nothing tells them the
+organisation exists. A member who lacks the role a page needs gets a 403.
+
+To build a page of your own on the same rules, subclass `OrganizationMixin` in
+`mvp_accounts.organizations.views`. It finds the organisation from `pk` among the person's own,
+and `required_role` is `OrganizationMixin.MEMBER`, `ADMIN` or `OWNER`.
+
+### Invite someone
+
+An owner or an admin chooses Invite on the organisation's page. `InviteView`, routed as
+`account_organization_invite`, asks for an email address through `InviteForm`. It refuses an address
+a member already holds, whether it is their account's or one allauth lists for them, in any
+case, and sends nothing. Inviting an address that already has a pending invitation sends its
+email again and keeps the invitation.
+
+`InvitationBackend`, in `mvp_accounts.organizations.backends`, creates the invitation and sends
+one email with an HTML part on the site's email layout and a plain text part. Its
+`invite(request, organization, address, sender)` does it. The email goes out from
+`DEFAULT_FROM_EMAIL` with no reply address, after the write commits, and names the person who
+invited by their full name, or their email address when they have no name. Its link goes to the
+invitation page, routed as `account_organization_invitation` and answered by `InvitationView`. The backend serves no URLs, and no
+django-organizations setting names it.
+
+To change the email, write templates at the same paths in your project's template directory:
+`mvp_accounts/email/organization_invitation.html` and `mvp_accounts/email/organization_invitation.txt`.
+They receive `organization`, `inviter_name` and `url`.
+
+### Remind an invitee
+
+Each pending invitation has a Remind button for owners and admins. `RemindView`, routed as
+`account_organization_remind`, takes a POST only and sends the same email again, leaving the
+invitation as it was. An invitation that is accepted, or belongs to another organisation, is a 404.
+`InvitationBackend.remind(request, invitation)` sends it.
+
+### Rename or delete an organisation
+
+An owner or an admin chooses Rename from the "more" menu beside the title. `RenameOrganizationView`,
+routed as `account_organization_rename`, asks for the name with the same form as creating, and every
+member sees the new one. Only the owner is offered Delete, last in the same menu.
+`DeleteOrganizationView`, routed as `account_organization_delete`, asks them to confirm on its own
+page, and deleting removes the organisation, its members' membership and its pending invitations. An
+admin gets a 403 on both the page and the POST.
+
+Where a person is named on a page or in the email, `get_display_name(user)` in `mvp_accounts.utils`
+gives their full name, or their email address when they have none.
+
 ## Emails
 
 Every email allauth sends has an HTML part drawn on django-mvp's email layout,

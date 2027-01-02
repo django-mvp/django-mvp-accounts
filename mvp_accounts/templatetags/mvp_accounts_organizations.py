@@ -12,12 +12,15 @@ from mvp_accounts.organizations.current import CurrentOrganization
 
 register = template.Library()
 
+REQUEST_ATTRIBUTE = "organization_switcher_answer"
+
 
 @register.simple_tag(takes_context=True)
 def organization_switcher(context) -> dict:
     """Give a switcher component what it draws.
 
-    Reading stores nothing in the session.
+    Reading stores nothing in the session. The answer is kept on the request,
+    so a page that draws several switchers asks the database once.
 
     Args:
         context: The template context, which holds the request when the page
@@ -36,12 +39,17 @@ def organization_switcher(context) -> dict:
     request = context.get("request")
     if request is None or not apps.is_installed("organizations"):
         return nothing
+    kept: dict | None = getattr(request, REQUEST_ATTRIBUTE, None)
+    if kept is not None:
+        return kept
     chooser = CurrentOrganization()
     current = chooser.get(request)
     if current is None:
         return nothing
-    return {
+    answer = {
         "current": current,
         "organizations": list(chooser.get_organizations(request.user)),
         "may_create": may_create_organizations(request.user),
     }
+    setattr(request, REQUEST_ATTRIBUTE, answer)
+    return answer

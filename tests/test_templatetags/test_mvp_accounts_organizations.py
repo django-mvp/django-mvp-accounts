@@ -4,8 +4,10 @@ import textwrap
 
 import pytest
 from django.contrib.auth.models import AnonymousUser
+from django.db import connection
 from django.template import Context, Template
 from django.test import RequestFactory
+from django.test.utils import CaptureQueriesContext
 
 from mvp_accounts.organizations.current import CurrentOrganization
 from tests.factories import OrganizationFactory, UserFactory
@@ -97,6 +99,22 @@ class TestOrganizationSwitcher:
         render(request)
 
         assert request.session == {}
+
+    def test_a_page_that_uses_it_several_times_costs_the_queries_of_one_use(
+        self, person, beta, alpha
+    ) -> None:
+        once = "{% load mvp_accounts_organizations %}{% organization_switcher as a %}"
+        several = (
+            once + "{% organization_switcher as b %}{% organization_switcher as c %}"
+        )
+        Template(once).render(Context({"request": request_of(person)}))  # warm
+        with CaptureQueriesContext(connection) as one:
+            Template(once).render(Context({"request": request_of(person)}))
+
+        with CaptureQueriesContext(connection) as many:
+            Template(several).render(Context({"request": request_of(person)}))
+
+        assert len(many) == len(one)
 
 
 SCRIPT = textwrap.dedent(

@@ -231,6 +231,21 @@ class OrganizationMixin(LoginRequiredMixin):
             ).exists()
         )
 
+    def remove_member(self, user) -> None:
+        """Take a person out of the organisation and withdraw what they invited.
+
+        django-organizations has no way to withdraw an invitation, and one left
+        behind would let a person who was removed join again by accepting it.
+
+        Args:
+            user: The member who leaves or is removed.
+        """
+        with transaction.atomic():
+            self.organization.remove_user(user)
+            self.organization.organization_invites.filter(
+                invited_by=user, invitee__isnull=True
+            ).delete()
+
     def check_role(self) -> None:
         """Refuse a person who lacks the page's role.
 
@@ -733,8 +748,7 @@ class LeaveOrganizationView(OrganizationMixin, PageMixin, TemplateView):
         if self.is_owner():
             response: HttpResponse = self.get(request, *args, **kwargs)
             return response
-        with transaction.atomic():
-            self.organization.remove_user(request.user)
+        self.remove_member(request.user)
         messages.success(request, _("You left the organisation."))
         return HttpResponseRedirect(reverse("account_organizations"))
 
@@ -850,8 +864,7 @@ class RemoveMemberView(MemberMixin, PageMixin, TemplateView):
         Returns:
             A redirect to the organisation's page.
         """
-        with transaction.atomic():
-            self.organization.remove_user(self.membership.user)
+        self.remove_member(self.membership.user)
         messages.success(request, _("The member was removed."))
         return HttpResponseRedirect(self.get_organization_url())
 

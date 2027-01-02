@@ -1756,6 +1756,25 @@ class TestLeaveOrganizationView:
         assert response.status_code == 302
         assert response["Location"] == f"{resolve_url('account_login')}?next={url}"
 
+    def test_leaving_withdraws_the_invitations_the_person_sent_here(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        elsewhere = OrganizationFactory()
+        elsewhere.add_user(roles.admin)
+        InvitationFactory(organization=roles.organization, invited_by=roles.admin)
+        kept = InvitationFactory(
+            organization=roles.organization, invited_by=roles.owner
+        )
+        other = InvitationFactory(organization=elsewhere, invited_by=roles.admin)
+        client.force_login(roles.admin)
+
+        response = client.post(self.url_for(roles.organization))
+
+        assert response.status_code == 302
+        assert pending_invitations(roles.organization) == [kept]
+        assert pending_invitations(elsewhere) == [other]
+
     def test_the_page_names_the_organisation_posts_to_itself_and_cancel_goes_back(
         self, client, organization_roles
     ) -> None:
@@ -2181,6 +2200,25 @@ class TestRemoveMemberView:
 
         assert (got.status_code, posted.status_code) == (403, 403)
         assert organization_state(roles.organization) == before
+
+    def test_removing_a_member_withdraws_the_invitations_they_sent_here(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        elsewhere = OrganizationFactory()
+        elsewhere.add_user(roles.admin)
+        InvitationFactory(organization=roles.organization, invited_by=roles.admin)
+        kept = InvitationFactory(
+            organization=roles.organization, invited_by=roles.owner
+        )
+        other = InvitationFactory(organization=elsewhere, invited_by=roles.admin)
+        client.force_login(roles.owner)
+
+        response = client.post(self.url_for(roles.organization, roles.admin))
+
+        assert response.status_code == 302
+        assert pending_invitations(roles.organization) == [kept]
+        assert pending_invitations(elsewhere) == [other]
 
     @pytest.mark.parametrize("role", ["owner", "admin"])
     def test_getting_the_page_asks_to_confirm_and_removes_nobody(

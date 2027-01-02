@@ -4,6 +4,7 @@ django-organizations is imported inside the methods, so importing this module
 works in a project that has not installed it.
 """
 
+from django.db.models import QuerySet
 from django.http import HttpRequest
 
 
@@ -20,6 +21,22 @@ class CurrentOrganization:
     """
 
     session_key = "mvp_accounts_organization"
+
+    def get_organizations(self, user) -> QuerySet:
+        """Return the person's active organisations, by name.
+
+        Args:
+            user: The signed-in person.
+
+        Returns:
+            The active organisations the person belongs to.
+        """
+        from organizations.models import Organization
+
+        organizations: QuerySet = Organization.active.get_for_user(user).order_by(
+            "name", "pk"
+        )
+        return organizations
 
     def get(self, request: HttpRequest):
         """Return the organisation the person is working in, or ``None``.
@@ -38,9 +55,7 @@ class CurrentOrganization:
         user = getattr(request, "user", None)
         if user is None or not user.is_authenticated:
             return None
-        from organizations.models import Organization
-
-        organizations = Organization.active.get_for_user(user).order_by("name", "pk")
+        organizations = self.get_organizations(user)
         stored = request.session.get(self.session_key)
         if stored is not None:
             chosen = organizations.filter(pk=stored).first()
@@ -61,12 +76,7 @@ class CurrentOrganization:
         user = getattr(request, "user", None)
         if user is None or not user.is_authenticated:
             return
-        from organizations.models import Organization
-
-        belongs = (
-            Organization.active.get_for_user(user).filter(pk=organization.pk).exists()
-        )
-        if belongs:
+        if self.get_organizations(user).filter(pk=organization.pk).exists():
             request.session[self.session_key] = organization.pk
 
 

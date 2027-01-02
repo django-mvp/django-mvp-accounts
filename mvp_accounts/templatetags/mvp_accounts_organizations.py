@@ -1,8 +1,7 @@
 """Template tags for the organisation switcher components.
 
-django-organizations is imported inside the tag, after the project is found to
-have installed it, so a project without it renders the same templates and draws
-nothing.
+django-organizations is used only after the project is found to have installed
+it, so a project without it renders the same templates and draws nothing.
 """
 
 from django import template
@@ -37,15 +36,12 @@ def organization_switcher(context) -> dict:
     request = context.get("request")
     if request is None or not apps.is_installed("organizations"):
         return nothing
-    current = CurrentOrganization().get(request)
+    chooser = CurrentOrganization()
+    current = chooser.get(request)
     if current is None:
         return nothing
-    from organizations.models import Organization
-
     return {
         "current": current,
-        "organizations": list(
-            Organization.active.get_for_user(request.user).order_by("name", "pk")
-        ),
+        "organizations": list(chooser.get_organizations(request.user)),
         "may_create": may_create_organizations(request.user),
     }

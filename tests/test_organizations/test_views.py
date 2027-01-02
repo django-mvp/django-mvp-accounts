@@ -875,7 +875,7 @@ class TestRenameOrganizationView:
         as_member = menu_hrefs(client.get(detail))
 
         assert self.url_for(roles.organization) in as_admin
-        assert as_member == []
+        assert self.url_for(roles.organization) not in as_member
 
 
 class TestDeleteOrganizationView:

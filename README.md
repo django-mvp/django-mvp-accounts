@@ -833,6 +833,25 @@ colours, and how to check an email in a mail catcher, is in
 
 ## Quickstart
 
+### Roles, sign-up and what the package leaves to you
+
+- The package sets no django-organizations setting, and needs none. Its pages use their own
+  invitation backend, so nothing in your `settings.py` names one.
+- A role says who runs an organisation and nothing more. An owner, an admin and a member have
+  the same access to everything in your project, and what each may do with your own objects is
+  yours to decide.
+- Accepting an invitation needs an address the person has confirmed. A person who signs up from
+  an invitation comes back to it, and where your site does not confirm addresses at sign-up they
+  confirm the address first and open the link again.
+- An organisation whose owner's account was deleted has no owner. Its pages keep working for the
+  members, and only deleting it and handing it over, which are the owner's alone, are
+  unavailable. Delete it in the Django admin or your own code.
+- The package does not rate-limit the invite and remind routes. Inviting any address is the
+  feature, and a reminder sends the email again. Limit them in your project if they are exposed to
+  people you do not trust.
+- Paying for an organisation's places is django-mvp-payments'. This package depends on no payment
+  provider.
+
 <!--
   The smallest complete example: what goes in the view, what goes in the
   template, and what appears on the page. Real code that runs, not a sketch.
@@ -884,6 +903,13 @@ signing in ends at the second-factor step. The demo sets `MFA_TOTP_INSECURE_BYPA
 to `123456`, so that code passes the step without a phone. That is a convenience for
 this demo only: allauth refuses the setting when `DEBUG` is off, and a project of your
 own should not copy it.
+
+It also seeds organisations. Greenfield School belongs to `staff.user@example.com`, with
+`super.user@example.com` as an admin, `regular.user@example.com` as a member and two pending
+invitations whose links are the same after every run. `regular.user@example.com` owns a second
+organisation too, so belongs to two. `social.user@example.com` belongs to none, and so does
+`student.user@students.example.com`, whose address the demo's create-access function refuses.
+The "Working in" page reports `get_current_organization` for whoever is signed in.
 
 ## Changelog
 

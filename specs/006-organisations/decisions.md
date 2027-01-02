@@ -180,3 +180,26 @@ tokens entry alone. Organisations are routed there too (US1 scenario 4), so the 
 checks.
 
 **ADR:** none — a test follows a behaviour the specification sets.
+
+## D27 — The demo's organisations
+
+**Decision:** `seed_demo` makes Greenfield School (owner `staff.user`, admin `super.user`, member
+`regular.user`, two pending invitations with fixed `guid`s) and a second organisation owned by
+`regular.user`, so that person belongs to two. `social.user` belongs to none. A sixth account,
+`student.user@students.example.com`, has the demo password, an unconfirmed address and no
+organisation, and the demo's create-access function, `demo.access.not_a_student`, refuses an
+address at `students.example.com`. Organisations are found by name and invitations by `guid`, so a
+second run changes no row, and the seed runs only when django-organizations is installed. The
+"Working in" page and its route are inside the same guard as the organisation routes. The suite's
+settings delete the create-access setting, as they delete the API tokens one.
+
+**Why:** the spec asks for each state to be tried in a browser, and a name or a `guid` is what a
+second run can find. A person already in the organisation keeps the role they were given there,
+since the seed adds a person only when they do not belong. The student's address is left
+unconfirmed because the demo's optional verification still signs them in, and it shows a person
+the sign-up leaves to confirm.
+
+**Revisit if:** a later story needs more seeded states, such as an organisation with no other
+member for the handover page, which would be another name here.
+
+**ADR:** none - seed data and a demo setting decide no structure for the package.

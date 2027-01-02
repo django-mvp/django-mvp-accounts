@@ -1,6 +1,6 @@
 # ADR 0007 — Organisations come from django-organizations
 
-**Status:** accepted, not yet implemented
+**Status:** accepted
 
 ## Decision
 

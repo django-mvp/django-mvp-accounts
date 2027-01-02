@@ -120,6 +120,43 @@ approve or refuse. django-mcpz decides what it does. This package draws it on th
 layout.
 _Avoid_: authorize page, login page.
 
+**Organisation**:
+A group of accounts with a name, kept by django-organizations. It has one owner and any number
+of other members, and a person may belong to several. The package draws the pages for a
+person's organisations in the Account Center and stores nothing about them itself.
+_Avoid_: team, group (Django's `Group` is authorisation and out of scope), account (a person's
+identity, never a group of them), tenant.
+
+**Member**:
+A person who belongs to an organisation, with the role owner, admin or member. An owner is
+also an admin. A role says who runs the organisation and grants nothing in the host project.
+_Avoid_: user (fine in code), participant, role as a synonym for the person.
+
+**Owner**:
+The one member who has the last word on an organisation: only they may delete it or hand it
+over. They cannot leave until they have handed it over. An organisation whose owner's account
+was deleted has no owner until it is deleted.
+_Avoid_: creator (the first owner is the creator, a later one is not), admin (an owner is an
+admin, and an admin is not an owner).
+
+**Admin**:
+A member who runs the organisation day to day: renaming it, inviting people, reminding
+invitees, changing a member's role and removing members. The owner is also an admin.
+_Avoid_: manager, moderator, staff (a Django account flag that means something else).
+
+**Invitation**:
+An organisation's offer of membership to an email address, sent by an admin and pending until
+the person holding that address, signed in with it confirmed, accepts. It is a link with its
+own page, whether or not the invited person has an account yet.
+_Avoid_: invite as a noun, request (a person asking to join, which does not exist here).
+
+**Current organisation**:
+The organisation a signed-in person is working in. It lasts for the browser session, begins as
+their first organisation by name, and a view of the host project reads it. It is not saved to
+the account.
+_Avoid_: active organisation (django-organizations' word for one that is not switched off),
+selected, default.
+
 ## Terms deliberately not used
 
 **Access control, permissions, groups**: authorisation, meaning who may do

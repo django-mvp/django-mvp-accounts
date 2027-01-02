@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-02 03:18-0600\n"
+"POT-Creation-Date: 2027-01-02 03:56-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -780,7 +780,7 @@ msgid "If it was you, you can sign up for an account using the link below."
 msgstr ""
 
 #: templates/account/email/unknown_account_message.html:10
-#: templates/mvp_accounts/organizations/invitation.html:18
+#: templates/mvp_accounts/organizations/invitation.html:19
 msgid "Sign up"
 msgstr ""
 
@@ -791,7 +791,7 @@ msgstr ""
 
 #: templates/account/login.html:11 templates/account/signup.html:41
 #: templates/account/signup_closed.html:19
-#: templates/mvp_accounts/organizations/invitation.html:21
+#: templates/mvp_accounts/organizations/invitation.html:22
 msgid "Sign in"
 msgstr ""
 
@@ -1022,7 +1022,7 @@ msgid "Home"
 msgstr ""
 
 #: templates/mvp_accounts/organizations/delete.html:8
-#: templates/mvp_accounts/organizations/invitation.html:33
+#: templates/mvp_accounts/organizations/invitation.html:37
 #: templates/mvp_accounts/organizations/leave.html:8
 #: templates/mvp_accounts/organizations/leave_owner.html:8
 msgid "Organisation"
@@ -1111,60 +1111,61 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/invitation.html:16
+#: templates/mvp_accounts/organizations/invitation.html:17
 msgid "Sign in to see this invitation, or sign up if you have no account yet."
 msgstr ""
 
-#: templates/mvp_accounts/organizations/invitation.html:36
-msgid "Invited by"
+#: templates/mvp_accounts/organizations/invitation.html:25
+#: templates/mvp_accounts/organizations/invitation.html:50
+msgid ""
+"It may have been used already, or the organisation it was for may be gone. "
+"Ask whoever invited you to send another."
 msgstr ""
 
 #: templates/mvp_accounts/organizations/invitation.html:40
+msgid "Invited by"
+msgstr ""
+
+#: templates/mvp_accounts/organizations/invitation.html:44
 #, python-format
 msgid ""
 "This invitation was sent to %(address)s, which you have added to your "
 "account and not yet confirmed. Confirm it, then open the invitation again."
 msgstr ""
 
-#: templates/mvp_accounts/organizations/invitation.html:42
+#: templates/mvp_accounts/organizations/invitation.html:46
 msgid ""
 "This invitation was sent to an address that is not on your account, so you "
 "cannot join with it. Ask whoever invited you to send it to the address you "
 "sign in with, or add that address to your account."
 msgstr ""
 
-#: templates/mvp_accounts/organizations/invitation.html:44
+#: templates/mvp_accounts/organizations/invitation.html:48
 #, python-format
 msgid "You already belong to %(name)s. The invitation stays as it is."
 msgstr ""
 
-#: templates/mvp_accounts/organizations/invitation.html:46
-msgid ""
-"It may have been used already, or the organisation it was for may be gone. "
-"Ask whoever invited you to send another."
-msgstr ""
-
-#: templates/mvp_accounts/organizations/invitation.html:52
+#: templates/mvp_accounts/organizations/invitation.html:56
 msgid "Accept"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/invitation.html:54
+#: templates/mvp_accounts/organizations/invitation.html:58
 msgid "Not now"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/invitation.html:58
+#: templates/mvp_accounts/organizations/invitation.html:62
 msgid "Send a confirmation email"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/invitation.html:60
+#: templates/mvp_accounts/organizations/invitation.html:64
 msgid "Email addresses"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/invitation.html:62
+#: templates/mvp_accounts/organizations/invitation.html:66
 msgid "Open the organisation"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/invitation.html:64
+#: templates/mvp_accounts/organizations/invitation.html:68
 msgid "Back to the Account Center"
 msgstr ""
 

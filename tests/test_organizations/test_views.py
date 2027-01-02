@@ -1585,6 +1585,20 @@ class TestInvitationSignedOut:
 
         assert [urlsplit(link).path for link in links] == [reverse("account_login")]
 
+    def test_a_link_that_cannot_be_used_offers_the_visitor_no_way_in(
+        self, client, organization_roles
+    ) -> None:
+        organization = organization_roles.organization
+        invitation = InvitationFactory(organization=organization)
+        organization.is_active = False
+        organization.save()
+
+        response = client.get(invitation_url(invitation))
+
+        page = BeautifulSoup(response.content.decode(), "html.parser")
+        assert state_of(response) == "unusable"
+        assert page.select("[data-state] a, [data-state] button") == []
+
     def test_a_person_signs_up_confirms_the_address_and_joins_sc_002(
         self, client, organization_roles, mailoutbox, settings
     ) -> None:

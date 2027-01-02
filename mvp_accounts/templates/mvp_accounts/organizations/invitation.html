@@ -13,13 +13,17 @@
     {{ block.super }}
   {% else %}
     <div data-state="{{ state }}" class="flex flex-col gap-4">
-      <p>{% trans "Sign in to see this invitation, or sign up if you have no account yet." %}</p>
-      <div class="flex flex-wrap gap-2">
-        {% if signup_url %}<c-button href="{{ signup_url }}" variant="primary" text="{% trans "Sign up" %}" />{% endif %}
-        <c-button href="{{ login_url }}"
-                  {% if signup_url %}outline{% else %}variant="primary"{% endif %}
-                  text="{% trans "Sign in" %}" />
-      </div>
+      {% if state == "signed_out" %}
+        <p>{% trans "Sign in to see this invitation, or sign up if you have no account yet." %}</p>
+        <div class="flex flex-wrap gap-2">
+          {% if signup_url %}<c-button href="{{ signup_url }}" variant="primary" text="{% trans "Sign up" %}" />{% endif %}
+          <c-button href="{{ login_url }}"
+                    {% if signup_url %}outline{% else %}variant="primary"{% endif %}
+                    text="{% trans "Sign in" %}" />
+        </div>
+      {% else %}
+        <p>{% trans "It may have been used already, or the organisation it was for may be gone. Ask whoever invited you to send another." %}</p>
+      {% endif %}
     </div>
   {% endif %}
 {% endblock content %}

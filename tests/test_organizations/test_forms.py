@@ -30,6 +30,19 @@ class TestOrganizationForm:
             "name", code="max_length"
         )
 
+    @pytest.mark.parametrize("character", ["\u202a", "\u202e", "\u2066", "\u2069"])
+    def test_a_direction_control_in_the_name_is_refused_on_its_field(
+        self, character
+    ) -> None:
+        form = OrganizationForm({"name": f"Green{character}field"})
+
+        assert form.has_error("name", code="control_characters")
+
+    def test_a_joiner_inside_an_emoji_sequence_is_accepted(self) -> None:
+        assert OrganizationForm(
+            {"name": "Makers \U0001f469\u200d\U0001f4bb"}
+        ).is_valid()
+
     @pytest.mark.parametrize("character", ["\n", "\t", "\x7f", "\u0085"])
     def test_a_control_character_in_the_name_is_refused_on_its_field(
         self, character
@@ -133,6 +146,22 @@ class TestInviteForm:
         EmailAddressFactory(user=UserFactory(), email="elsewhere@example.com")
         form = InviteForm(
             {"address": "elsewhere@example.com"},
+            organization=organization_roles.organization,
+        )
+
+        assert form.is_valid()
+
+    def test_an_address_a_member_has_not_confirmed_is_accepted(
+        self, organization_roles
+    ) -> None:
+        EmailAddressFactory(
+            user=organization_roles.member,
+            email="unconfirmed@example.com",
+            primary=False,
+            verified=False,
+        )
+        form = InviteForm(
+            {"address": "unconfirmed@example.com"},
             organization=organization_roles.organization,
         )
 

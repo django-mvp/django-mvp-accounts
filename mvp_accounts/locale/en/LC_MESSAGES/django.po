@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-02 04:06-0600\n"
+"POT-Creation-Date: 2027-01-02 04:09-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -406,40 +406,40 @@ msgstr ""
 msgid "%(inviter)s invited you to join %(organization)s"
 msgstr ""
 
-#: organizations/forms.py:45
+#: organizations/forms.py:56
 msgid "The name cannot hold control characters."
 msgstr ""
 
-#: organizations/forms.py:75
+#: organizations/forms.py:86
 msgid "Email address"
 msgstr ""
 
-#: organizations/forms.py:95
+#: organizations/forms.py:106
 msgid "That person is already a member of this organisation."
 msgstr ""
 
-#: organizations/forms.py:136
+#: organizations/forms.py:147
 msgid "Role"
 msgstr ""
 
-#: organizations/forms.py:137
+#: organizations/forms.py:148
 #: templates/mvp_accounts/organizations/detail.html:67
 #: templates/mvp_accounts/organizations/list.html:31
 msgid "Admin"
 msgstr ""
 
-#: organizations/forms.py:137
+#: organizations/forms.py:148
 #: templates/mvp_accounts/organizations/detail.html:69
 #: templates/mvp_accounts/organizations/list.html:33
 #: templates/mvp_accounts/organizations/remove_member.html:8
 msgid "Member"
 msgstr ""
 
-#: organizations/forms.py:168
+#: organizations/forms.py:179
 msgid "New owner"
 msgstr ""
 
-#: organizations/forms.py:169
+#: organizations/forms.py:180
 msgid "Search the members"
 msgstr ""
 

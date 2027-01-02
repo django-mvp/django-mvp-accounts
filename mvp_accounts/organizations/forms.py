@@ -23,7 +23,13 @@ class OrganizationForm(forms.ModelForm):
     Names need not be unique. Creating goes through ``create``, which makes the
     person the owner. Renaming gives the form the organisation and calls
     ``save``.
+
+    Attributes:
+        direction_controls: The characters that embed, override or isolate the
+            direction of text, which a name cannot hold.
     """
+
+    direction_controls = "\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"
 
     class Meta:
         model = Organization
@@ -37,10 +43,15 @@ class OrganizationForm(forms.ModelForm):
 
         Raises:
             ValidationError: The name holds a control character, such as a
-                line break or a tab.
+                line break or a tab, or one that changes the direction of the
+                text around it.
         """
         name: str = self.cleaned_data["name"]
-        if any(unicodedata.category(character) == "Cc" for character in name):
+        if any(
+            unicodedata.category(character) == "Cc"
+            or character in self.direction_controls
+            for character in name
+        ):
             raise forms.ValidationError(
                 _("The name cannot hold control characters."),
                 code="control_characters",
@@ -86,8 +97,8 @@ class InviteForm(forms.Form):
             The address, trimmed and in lower case.
 
         Raises:
-            ValidationError: A member's account email or confirmed or
-                unconfirmed allauth address is the same, in any case.
+            ValidationError: A member's account email or confirmed allauth
+                address is the same, in any case.
         """
         address: str = self.cleaned_data["address"].strip().lower()
         if self.is_held_by_a_member(address):
@@ -105,7 +116,7 @@ class InviteForm(forms.Form):
 
         Returns:
             True when a member's account email, or an address allauth lists for
-            them, matches it.
+            them and they have confirmed, matches it.
         """
         members = self.organization.users.all()
         user_model = members.model
@@ -118,7 +129,7 @@ class InviteForm(forms.Form):
 
         return bool(
             EmailAddress.objects.filter(
-                user__in=members, email__iexact=address
+                user__in=members, email__iexact=address, verified=True
             ).exists()
         )
 

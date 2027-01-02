@@ -779,6 +779,25 @@ class TestInviteView:
         assert pending_invitations(roles.organization) == []
         assert mailoutbox == []
 
+    def test_an_address_a_member_has_not_confirmed_is_invited(
+        self, client, organization_roles
+    ) -> None:
+        roles = organization_roles
+        EmailAddressFactory(
+            user=roles.member,
+            email="unconfirmed@example.com",
+            primary=False,
+            verified=False,
+        )
+        client.force_login(roles.admin)
+
+        response = client.post(
+            self.url_for(roles.organization), {"address": "unconfirmed@example.com"}
+        )
+
+        assert response.status_code == 302
+        assert len(pending_invitations(roles.organization)) == 1
+
     def test_inviting_an_address_again_sends_its_email_again_on_the_same_invitation(
         self, client, organization_roles, mailoutbox, django_capture_on_commit_callbacks
     ) -> None:

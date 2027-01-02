@@ -816,7 +816,7 @@ import raises `ImportError`.
 
 A person who may create organisations opens the Organisations page and chooses Create.
 `CreateOrganizationView`, routed as `account_organization_create`, asks for a name, up to the
-length django-organizations allows and with no control characters, and makes the person the
+length django-organizations allows and with no control or text-direction characters, and makes the person the
 owner and an admin. Names need not be unique. A person the setting below refuses gets a 403 on
 the page and on the form, and is not shown the button. `OrganizationForm` is the form, and its
 `create(user)` does the work.
@@ -837,8 +837,8 @@ and `required_role` is `OrganizationMixin.MEMBER`, `ADMIN` or `OWNER`.
 
 An owner or an admin chooses Invite on the organisation's page. `InviteView`, routed as
 `account_organization_invite`, asks for an email address through `InviteForm`. It refuses an address
-a member already holds, whether it is their account's or one allauth lists for them, in any
-case, and sends nothing. Inviting an address that already has a pending invitation sends its
+a member already holds, whether it is their account's or one allauth lists for them and they
+have confirmed, in any case, and sends nothing. Inviting an address that already has a pending invitation sends its
 email again and keeps the invitation.
 
 `InvitationBackend`, in `mvp_accounts.organizations.backends`, creates the invitation and sends

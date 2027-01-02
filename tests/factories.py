@@ -371,7 +371,7 @@ def entry_of(menu, name: str):
 
 
 def readme_example(heading: str) -> str:
-    """Return the first fenced block under the AI assistant guide's heading ``heading``."""
+    """Return the first fenced block under the guide's heading ``heading``."""
     text = ASSISTANT_GUIDE.read_text()
     after = text.split(f"### {heading}\n", 1)[1]
     return after.split("```", 2)[1].split("\n", 1)[1]

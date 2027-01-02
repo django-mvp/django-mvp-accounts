@@ -38,6 +38,11 @@ def beta(person):
     return organization
 
 
+@pytest.fixture
+def gamma(person):
+    return OrganizationFactory(name="Gamma", owner=person)
+
+
 class TestCurrentOrganizationGet:
     def test_a_visitor_has_none(self, db, alpha) -> None:
         assert CurrentOrganization().get(request_for(AnonymousUser())) is None
@@ -48,16 +53,16 @@ class TestCurrentOrganizationGet:
     def test_a_person_with_one_and_no_choice_works_in_it(self, person, alpha) -> None:
         assert CurrentOrganization().get(request_for(person)) == alpha
 
-    def test_with_no_choice_it_is_the_first_by_name(self, person, alpha, beta) -> None:
+    def test_with_no_choice_it_is_the_first_by_name(self, person, beta, alpha) -> None:
         assert CurrentOrganization().get(request_for(person)) == alpha
 
     def test_a_stored_choice_the_person_still_belongs_to_is_kept(
-        self, person, alpha, beta
+        self, person, beta, alpha
     ) -> None:
         assert CurrentOrganization().get(request_for(person, stored=beta)) == beta
 
     def test_a_stored_choice_the_person_left_falls_back_to_the_first(
-        self, person, alpha, beta
+        self, person, beta, gamma, alpha
     ) -> None:
         stored = request_for(person, stored=beta)
         beta.remove_user(person)
@@ -65,7 +70,7 @@ class TestCurrentOrganizationGet:
         assert CurrentOrganization().get(stored) == alpha
 
     def test_a_stored_choice_that_was_deleted_falls_back_to_the_first(
-        self, person, alpha, beta
+        self, person, beta, alpha
     ) -> None:
         stored = request_for(person, stored=beta)
         beta.delete()
@@ -73,7 +78,7 @@ class TestCurrentOrganizationGet:
         assert CurrentOrganization().get(stored) == alpha
 
     def test_a_stored_choice_made_inactive_falls_back_to_the_first(
-        self, person, alpha, beta
+        self, person, beta, alpha
     ) -> None:
         stored = request_for(person, stored=beta)
         beta.is_active = False
@@ -97,7 +102,7 @@ class TestCurrentOrganizationGet:
 
 class TestCurrentOrganizationSet:
     def test_it_stores_an_organisation_the_person_belongs_to(
-        self, person, alpha, beta
+        self, person, beta, alpha
     ) -> None:
         request = request_for(person)
 
@@ -115,7 +120,7 @@ class TestCurrentOrganizationSet:
 
         assert request.session == {SESSION_KEY: alpha.pk}
 
-    def test_it_changes_nothing_for_an_inactive_one(self, person, alpha, beta) -> None:
+    def test_it_changes_nothing_for_an_inactive_one(self, person, beta, alpha) -> None:
         beta.is_active = False
         beta.save()
         request = request_for(person)
@@ -133,7 +138,7 @@ class TestCurrentOrganizationSet:
 
 
 class TestGetCurrentOrganization:
-    def test_it_answers_as_the_class_does(self, person, alpha, beta) -> None:
+    def test_it_answers_as_the_class_does(self, person, beta, alpha) -> None:
         request = request_for(person, stored=beta)
 
         assert get_current_organization(request) == CurrentOrganization().get(request)

@@ -54,12 +54,12 @@ def beta(person):
 
 class TestOrganizationSwitcher:
     def test_it_gives_the_current_organisation_and_all_of_theirs_by_name(
-        self, person, alpha, beta
+        self, person, beta, alpha
     ) -> None:
         assert render(request_of(person)) == "Alpha|Alpha,Beta,|True"
 
     def test_the_current_organisation_is_the_one_they_chose(
-        self, person, alpha, beta
+        self, person, beta, alpha
     ) -> None:
         assert render(request_of(person, chosen=beta)) == "Beta|Alpha,Beta,|True"
 

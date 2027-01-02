@@ -59,7 +59,7 @@ def beta(person):
 @pytest.mark.parametrize("source", [BAR, ROWS])
 class TestSwitcherComponents:
     def test_the_current_organisation_is_marked_and_not_offered_as_a_switch(
-        self, render, person, alpha, beta, source
+        self, render, person, beta, alpha, source
     ) -> None:
         page = render_for(render, source, person, chosen=beta)
 
@@ -68,7 +68,7 @@ class TestSwitcherComponents:
         assert set(switch_targets(page)) == {str(alpha.pk)}
 
     def test_the_first_by_name_is_current_before_any_switch(
-        self, render, person, alpha, beta, source
+        self, render, person, beta, alpha, source
     ) -> None:
         page = render_for(render, source, person)
 
@@ -76,7 +76,7 @@ class TestSwitcherComponents:
         assert [tag["data-current-organization"] for tag in current] == [str(alpha.pk)]
 
     def test_each_other_organisation_is_a_form_posting_to_the_switch_view(
-        self, render, person, alpha, beta, source
+        self, render, person, beta, alpha, source
     ) -> None:
         page = render_for(render, source, person)
 
@@ -118,7 +118,7 @@ class TestSwitcherComponents:
         assert page.find(True) is None
 
     def test_a_project_that_has_not_routed_the_switch_gets_nothing(
-        self, render, settings, person, alpha, beta, source
+        self, render, settings, person, beta, alpha, source
     ) -> None:
         settings.ROOT_URLCONF = "tests.urls_without_organizations"
 
@@ -129,7 +129,7 @@ class TestSwitcherComponents:
 
 class TestSwitcherBar:
     def test_the_button_names_the_organisation_the_person_works_in(
-        self, render, person, alpha, beta
+        self, render, person, beta, alpha
     ) -> None:
         page = render_for(render, BAR, person, chosen=beta)
 
@@ -139,7 +139,7 @@ class TestSwitcherBar:
 
 class TestPlacedTogether:
     def test_both_on_one_page_post_through_forms_of_their_own(
-        self, render, person, alpha, beta
+        self, render, person, beta, alpha
     ) -> None:
         page = render_for(render, BOTH, person)
 

@@ -27,7 +27,7 @@ from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, resolve_url
 from django.urls import reverse
 from django.utils.decorators import method_decorator
-from django.utils.http import urlencode
+from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import never_cache
 from django.views.generic import DeleteView, FormView, TemplateView, UpdateView, View
@@ -42,11 +42,13 @@ from organizations.models import (
 
 from mvp_accounts.organizations.access import may_create_organizations
 from mvp_accounts.organizations.backends import InvitationBackend
+from mvp_accounts.organizations.current import CurrentOrganization
 from mvp_accounts.organizations.forms import (
     HandoverForm,
     InviteForm,
     OrganizationForm,
     RoleForm,
+    SwitchForm,
 )
 from mvp_accounts.utils import get_display_name
 
@@ -522,6 +524,61 @@ class InvitationView(MVPTemplateView):
                 self.request, _("A confirmation email was sent a moment ago.")
             )
         return HttpResponseRedirect(self.request.path)
+
+
+@method_decorator(never_cache, name="dispatch")
+class SwitchOrganizationView(LoginRequiredMixin, View):
+    """Choose the organisation the person works in, and return them to the page."""
+
+    http_method_names = ["post", "options"]
+
+    def post(self, request, *args, **kwargs) -> HttpResponse:
+        """Switch to the chosen organisation when the person belongs to it.
+
+        Args:
+            request: The request, with the chosen ``organization`` and the
+                address to return to as ``next``.
+            *args: The view's positional arguments.
+            **kwargs: The address's arguments.
+
+        Returns:
+            A redirect to ``next`` when it is an address on this site, otherwise
+            to the organisations page. A choice that is missing, malformed, not
+            one of the person's active organisations, changes nothing and
+            leaves an error message.
+        """
+        form = SwitchForm(request.POST)
+        organization = None
+        if form.is_valid():
+            organization = (
+                Organization.active.get_for_user(request.user)
+                .filter(pk=form.cleaned_data["organization"])
+                .first()
+            )
+        if organization is None:
+            messages.error(request, _("You do not belong to that organisation."))
+        else:
+            CurrentOrganization().set(request, organization)
+        return HttpResponseRedirect(self.get_success_url(form))
+
+    def get_success_url(self, form: SwitchForm) -> str:
+        """Return where to send the person: ``next`` if it is on this site.
+
+        Args:
+            form: The submitted form, valid or not.
+
+        Returns:
+            The address ``next`` names when it is safe, otherwise the
+            organisations page.
+        """
+        target: str = form.data.get("next", "")
+        if target and url_has_allowed_host_and_scheme(
+            target,
+            allowed_hosts={self.request.get_host()},
+            require_https=self.request.is_secure(),
+        ):
+            return target
+        return reverse("account_organizations")
 
 
 class RemindView(OrganizationMixin, View):

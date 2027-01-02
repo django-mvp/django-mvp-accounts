@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 20:44-0600\n"
+"POT-Creation-Date: 2027-01-02 04:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -359,12 +359,12 @@ msgstr ""
 msgid "Account"
 msgstr ""
 
-#: menus.py:176 organizations/views.py:59 organizations/views.py:66
-#: organizations/views.py:134 organizations/views.py:259
-#: organizations/views.py:335 organizations/views.py:415
-#: organizations/views.py:586 organizations/views.py:616
-#: organizations/views.py:662 organizations/views.py:784
-#: organizations/views.py:831 templates/mvp/account/overview.html:65
+#: menus.py:176 organizations/views.py:61 organizations/views.py:68
+#: organizations/views.py:136 organizations/views.py:261
+#: organizations/views.py:337 organizations/views.py:417
+#: organizations/views.py:643 organizations/views.py:673
+#: organizations/views.py:719 organizations/views.py:841
+#: organizations/views.py:888 templates/mvp/account/overview.html:65
 #: templates/mvp/account/overview.html:66
 msgid "Organisations"
 msgstr ""
@@ -409,177 +409,181 @@ msgstr ""
 msgid "Member"
 msgstr ""
 
-#: organizations/forms.py:157
+#: organizations/forms.py:168
 msgid "New owner"
 msgstr ""
 
-#: organizations/forms.py:158
+#: organizations/forms.py:169
 msgid "Search the members"
 msgstr ""
 
-#: organizations/views.py:60
+#: organizations/views.py:62
 msgid "The groups you belong to, and the part you play in each."
 msgstr ""
 
-#: organizations/views.py:65 organizations/views.py:133
-#: organizations/views.py:258 organizations/views.py:334
-#: organizations/views.py:414 organizations/views.py:585
-#: organizations/views.py:615 organizations/views.py:661
-#: organizations/views.py:783 organizations/views.py:830 tokens/views.py:90
+#: organizations/views.py:67 organizations/views.py:135
+#: organizations/views.py:260 organizations/views.py:336
+#: organizations/views.py:416 organizations/views.py:642
+#: organizations/views.py:672 organizations/views.py:718
+#: organizations/views.py:840 organizations/views.py:887 tokens/views.py:90
 #: tokens/views.py:217 tokens/views.py:232
 msgid "Account Center"
 msgstr ""
 
-#: organizations/views.py:122
+#: organizations/views.py:124
 msgid "Create an organisation"
 msgstr ""
 
-#: organizations/views.py:135
+#: organizations/views.py:137
 #: templates/mvp_accounts/organizations/create.html:10
 #: templates/mvp_accounts/organizations/list.html:12 tokens/views.py:219
 msgid "Create"
 msgstr ""
 
-#: organizations/views.py:145
+#: organizations/views.py:147
 msgid "The organisation was created."
 msgstr ""
 
-#: organizations/views.py:328
+#: organizations/views.py:330
 msgid "Invite someone"
 msgstr ""
 
-#: organizations/views.py:337
+#: organizations/views.py:339
 #: templates/mvp_accounts/organizations/detail.html:12
 msgid "Invite"
 msgstr ""
 
-#: organizations/views.py:356
+#: organizations/views.py:358
 msgid "The invitation was sent."
 msgstr ""
 
-#: organizations/views.py:380
+#: organizations/views.py:382
 msgid "You have an invitation"
 msgstr ""
 
-#: organizations/views.py:381
+#: organizations/views.py:383
 #: templates/account/email/email_confirmation_message.html:8
 #: templates/account/email/email_confirmation_message.html:14
 msgid "Confirm your email address"
 msgstr ""
 
-#: organizations/views.py:382
+#: organizations/views.py:384
 msgid "This invitation is for another address"
 msgstr ""
 
-#: organizations/views.py:383
+#: organizations/views.py:385
 msgid "You already belong to this organisation"
 msgstr ""
 
-#: organizations/views.py:384
+#: organizations/views.py:386
 msgid "This invitation can no longer be used"
 msgstr ""
 
-#: organizations/views.py:406
+#: organizations/views.py:408
 #, python-format
 msgid "Join %(organization)s"
 msgstr ""
 
-#: organizations/views.py:416
+#: organizations/views.py:418
 msgid "Invitation"
 msgstr ""
 
-#: organizations/views.py:489
+#: organizations/views.py:491
 msgid "You joined the organisation."
 msgstr ""
 
-#: organizations/views.py:519
+#: organizations/views.py:521
 msgid "A confirmation email was sent."
 msgstr ""
 
-#: organizations/views.py:522
+#: organizations/views.py:524
 msgid "A confirmation email was sent a moment ago."
 msgstr ""
 
-#: organizations/views.py:553
+#: organizations/views.py:559
+msgid "You do not belong to that organisation."
+msgstr ""
+
+#: organizations/views.py:610
 msgid "The invitation was sent again."
 msgstr ""
 
-#: organizations/views.py:564
+#: organizations/views.py:621
 msgid "Rename the organisation"
 msgstr ""
 
-#: organizations/views.py:588
+#: organizations/views.py:645
 #: templates/mvp_accounts/organizations/detail.html:26
 msgid "Rename"
 msgstr ""
 
-#: organizations/views.py:597
+#: organizations/views.py:654
 msgid "The organisation was renamed."
 msgstr ""
 
-#: organizations/views.py:605
+#: organizations/views.py:662
 msgid "Delete this organisation?"
 msgstr ""
 
-#: organizations/views.py:621
+#: organizations/views.py:678
 #: templates/mvp_accounts/organizations/detail.html:39
 msgid "Delete"
 msgstr ""
 
-#: organizations/views.py:631
+#: organizations/views.py:688
 msgid "The organisation was deleted."
 msgstr ""
 
-#: organizations/views.py:644
+#: organizations/views.py:701
 msgid "Leave this organisation?"
 msgstr ""
 
-#: organizations/views.py:655
+#: organizations/views.py:712
 msgid "You own this organisation"
 msgstr ""
 
-#: organizations/views.py:667
+#: organizations/views.py:724
 #: templates/mvp_accounts/organizations/detail.html:35
 msgid "Leave"
 msgstr ""
 
-#: organizations/views.py:687
+#: organizations/views.py:744
 msgid "You left the organisation."
 msgstr ""
 
-#: organizations/views.py:750
+#: organizations/views.py:807
 msgid "The role was changed."
 msgstr ""
 
-#: organizations/views.py:752
+#: organizations/views.py:809
 msgid "Choose admin or member."
 msgstr ""
 
-#: organizations/views.py:766
+#: organizations/views.py:823
 msgid "Remove this member?"
 msgstr ""
 
-#: organizations/views.py:789
+#: organizations/views.py:846
 #: templates/mvp_accounts/organizations/remove_member.html:15
 msgid "Remove member"
 msgstr ""
 
-#: organizations/views.py:809
+#: organizations/views.py:866
 msgid "The member was removed."
 msgstr ""
 
-#: organizations/views.py:824
+#: organizations/views.py:881
 #: templates/mvp_accounts/organizations/detail.html:31
 #: templates/mvp_accounts/organizations/handover.html:20
 #: templates/mvp_accounts/organizations/leave_owner.html:14
 msgid "Hand over ownership"
 msgstr ""
 
-#: organizations/views.py:833
+#: organizations/views.py:890
 msgid "Hand over"
 msgstr ""
 
-#: organizations/views.py:852
+#: organizations/views.py:909
 msgid "Ownership was handed over."
 msgstr ""
 
@@ -859,6 +863,20 @@ msgstr ""
 
 #: templates/cotton/mvp_accounts/entrance/card.html:13
 msgid "or"
+msgstr ""
+
+#: templates/cotton/mvp_accounts/organizations/switcher.html:12
+#, python-format
+msgid "Working in %(name)s. Switch organisation."
+msgstr ""
+
+#: templates/cotton/mvp_accounts/organizations/switcher_rows.html:10
+#: templates/mvp_accounts/organizations/list.html:19
+msgid "Your organisations"
+msgstr ""
+
+#: templates/cotton/mvp_accounts/organizations/switcher_rows.html:27
+msgid "All organisations"
 msgstr ""
 
 #: templates/cotton/mvp_accounts/token/created.html:14
@@ -1142,10 +1160,6 @@ msgstr ""
 msgid ""
 "An owner cannot leave. Hand ownership to another member first, or delete the "
 "organisation."
-msgstr ""
-
-#: templates/mvp_accounts/organizations/list.html:19
-msgid "Your organisations"
 msgstr ""
 
 #: templates/mvp_accounts/organizations/list.html:38

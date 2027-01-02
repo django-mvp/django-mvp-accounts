@@ -951,6 +951,44 @@ on as an admin. A value that is not another member of this organisation is refus
 nothing changes. An organisation with nobody else in it shows the page without the form and offers
 deleting. An admin or a member gets a 403 on the page and the POST, and is offered no link to it.
 
+### Switch organisation
+
+A person in more than one organisation chooses the one they work in with `SwitchOrganizationView`,
+routed as `account_organization_switch`. It takes a POST with the organisation's primary key as
+`organization` and, as `next`, the address to return to. `SwitchForm` validates both fields. The
+choice is the one `get_current_organization` returns from then on, on every page, until they choose
+again or the session ends. A person who does not belong to the organisation, an organisation that is
+not active and a value that is not a primary key change nothing, and leave an error message. `next`
+is followed only when it is an address on this site, over https when the request is secure,
+otherwise the person is returned to the organisations page. A visitor is sent to sign in and a GET
+is a 405.
+
+Two components draw the switcher, and a project places them (see the next section). Each draws
+nothing for a visitor, for a person in no organisation and in a project that has not routed the
+switch view:
+
+- `mvp_accounts.organizations.switcher` is for the navigation bar. The button is the organisation
+  the person works in, and the panel under it is no wider than it needs to be: their organisations,
+  a button for each that switches to it, and a link to the organisations page.
+- `mvp_accounts.organizations.switcher_rows` is the same list as rows for a menu, such as the
+  account menu. Its `form_id` attribute is the id of the form its buttons submit, which each
+  placement on one page needs to be its own.
+
+Both read what they draw from the `organization_switcher` tag in the `mvp_accounts_organizations`
+library, which a template of your own may use too:
+
+```django
+{% load mvp_accounts_organizations %}
+{% organization_switcher as switcher %}
+{% if switcher.current %}Working in {{ switcher.current.name }}{% endif %}
+```
+
+It gives `current`, the organisation the person works in, `organizations`, their active
+organisations by name, and `may_create`, whether `MVP_ACCOUNTS_ORGANIZATION_CREATE_ACCESS` lets
+them create one. Without a request, for a visitor, for a person in no organisation and in a
+project without django-organizations, `current` is `None`, `organizations` is empty and `may_create`
+is `False`. It never writes the session.
+
 ## Emails
 
 Every email allauth sends has an HTML part drawn on django-mvp's email layout,

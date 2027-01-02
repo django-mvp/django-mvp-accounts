@@ -1,0 +1,35 @@
+{# @description The rows that switch organisation, for a menu: the one the person works in, their others as buttons that switch, and a link to the organisations page. Draws nothing for a person in no organisation, for a visitor, and where the switch route is not included. #}
+{# @prop form_id:text | default:"organizationSwitchForm" | description:"The id of the form the rows submit. Give each placement on a page its own." #}
+{# Place it in the default slot of the account menu, or inside a menu component. #}
+{% load i18n mvp_accounts_organizations %}
+<c-vars form_id="organizationSwitchForm" />
+{% organization_switcher as switcher %}
+{% url "account_organization_switch" as switch_url %}
+{% url "account_organizations" as organizations_url %}
+{% if switcher.current and switch_url %}
+  <c-menu.title text="{% trans "Your organisations" %}" />
+  {% for organization in switcher.organizations %}
+    {% if organization.pk == switcher.current.pk %}
+      <c-menu.item active
+                   icon="check"
+                   data-current-organization="{{ organization.pk }}"
+                   :text="organization.name" />
+    {% else %}
+      <c-menu.item type="submit"
+                   form="{{ form_id }}"
+                   name="organization"
+                   value="{{ organization.pk }}"
+                   data-organization-switch="{{ organization.pk }}"
+                   :text="organization.name" />
+    {% endif %}
+  {% endfor %}
+  {% if organizations_url %}
+    <c-menu.item href="{{ organizations_url }}" icon="people" text="{% trans "All organisations" %}" />
+  {% endif %}
+  <li class="hidden">
+    <form method="post" id="{{ form_id }}" action="{{ switch_url }}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    </form>
+  </li>
+{% endif %}

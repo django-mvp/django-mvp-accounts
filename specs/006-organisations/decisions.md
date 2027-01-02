@@ -361,3 +361,25 @@ is accepted. A second pin on a package nothing else here names would have to mov
 requiring it.
 
 **ADR:** none - this follows the existing handling of `flex_menu`.
+
+## D38 — The switch view answers a bad choice with a message and a redirect, and the bar's panel reuses the menu rows
+
+**Decision:** `SwitchOrganizationView` redirects every POST. A choice that is missing, not a
+primary key, not one of the person's active organisations, or not theirs at all changes nothing and
+adds an error message saying they do not belong to that organisation, and the person is sent to the
+same place a good choice goes. The view never answers 404 or 403, so a person cannot tell a
+stranger's organisation from one that does not exist. The tag `organization_switcher` in
+`mvp_accounts_organizations` gives a component `current`, `organizations` and `may_create`, and
+draws nothing at all, without raising, when there is no request, no current organisation or no
+django-organizations. The navigation bar component's panel is a menu holding the account menu's rows
+component, and each placement takes a form id of its own, because the rows submit a form outside the
+menu and one page holds both placements.
+
+**Why:** the switcher is in every page's shell, so a stale page (an organisation deleted since it
+was drawn) should land on a page with a message rather than an error. One set of rows means the
+two placements cannot drift apart. A submit button outside its form keeps a form out of the list's
+markup, which a menu cannot hold.
+
+**Revisit if:** a project needs the switch to answer a fetch request with JSON.
+
+**ADR:** none - this applies the plan's ruling on the switcher and FR-014.

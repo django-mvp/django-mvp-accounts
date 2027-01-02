@@ -138,6 +138,17 @@ class RoleForm(forms.Form):
     )
 
 
+class SwitchForm(forms.Form):
+    """Ask which organisation the person is to work in, and where to go after.
+
+    ``next`` is not checked here: the view sends the person on only when it is
+    an address on this site.
+    """
+
+    organization = forms.IntegerField(min_value=1, max_value=2**63 - 1)
+    next = forms.CharField(required=False)
+
+
 class HandoverForm(forms.Form):
     """Ask which other member is to become the organisation's owner.
 

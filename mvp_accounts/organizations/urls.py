@@ -15,12 +15,18 @@ from mvp_accounts.organizations.views import (
     RemindView,
     RemoveMemberView,
     RenameOrganizationView,
+    SwitchOrganizationView,
 )
 
 urlpatterns = [
     path("", OrganizationsView.as_view(), name="account_organizations"),
     path(
         "create/", CreateOrganizationView.as_view(), name="account_organization_create"
+    ),
+    path(
+        "switch/",
+        SwitchOrganizationView.as_view(),
+        name="account_organization_switch",
     ),
     path(
         "invitations/<uuid:guid>/",

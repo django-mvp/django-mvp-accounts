@@ -2132,3 +2132,149 @@ class TestHandoverView:
         )
 
         assert self.url_for(roles.organization) in hrefs_in(response)
+
+
+class TestSwitchOrganizationView:
+    URL = "/account/organizations/switch/"
+
+    @pytest.fixture
+    def person(self, signed_in_client):
+        return signed_in_client.user
+
+    @pytest.fixture
+    def alpha(self, person):
+        return OrganizationFactory(name="Alpha", owner=person)
+
+    @pytest.fixture
+    def beta(self, person):
+        organization = OrganizationFactory(name="Beta", owner=UserFactory())
+        organization.add_user(person)
+        return organization
+
+    @staticmethod
+    def working_in(client):
+        """What a page of the demo reports as the organisation worked in."""
+        return client.get(reverse("working_in")).context["organization"]
+
+    def test_the_route_is_named_and_points_at_the_switch_address(self) -> None:
+        assert reverse("account_organization_switch") == self.URL
+
+    def test_a_visitor_is_sent_to_sign_in(self, client, db) -> None:
+        response = client.post(self.URL, {"organization": "1"})
+
+        assert response.status_code == 302
+        assert response["Location"].startswith(resolve_url("account_login"))
+
+    def test_only_a_post_is_answered(self, signed_in_client) -> None:
+        assert signed_in_client.get(self.URL).status_code == 405
+
+    def test_it_switches_and_the_choice_holds_on_other_pages(
+        self, signed_in_client, alpha, beta
+    ) -> None:
+        assert self.working_in(signed_in_client) == alpha
+
+        signed_in_client.post(self.URL, {"organization": beta.pk})
+
+        assert self.working_in(signed_in_client) == beta
+        assert signed_in_client.get(reverse("overview")).status_code == 200
+        assert self.working_in(signed_in_client) == beta
+
+    def test_what_a_host_view_reads_is_what_was_chosen(
+        self, signed_in_client, person, alpha, beta
+    ) -> None:
+        signed_in_client.post(self.URL, {"organization": beta.pk})
+
+        request = RequestFactory().get("/")
+        request.user = person
+        request.session = signed_in_client.session
+        assert get_current_organization(request) == beta
+
+    def test_it_can_switch_back(self, signed_in_client, alpha, beta) -> None:
+        signed_in_client.post(self.URL, {"organization": beta.pk})
+        signed_in_client.post(self.URL, {"organization": alpha.pk})
+
+        assert self.working_in(signed_in_client) == alpha
+
+    def test_an_organisation_the_person_does_not_belong_to_changes_nothing(
+        self, signed_in_client, alpha, beta
+    ) -> None:
+        signed_in_client.post(self.URL, {"organization": beta.pk})
+        stranger = OrganizationFactory(name="Aardvark")
+
+        response = signed_in_client.post(self.URL, {"organization": stranger.pk})
+
+        assert self.working_in(signed_in_client) == beta
+        assert response.status_code == 302
+        levels = [message.level for message in get_messages(response.wsgi_request)]
+        assert levels == [messages.ERROR]
+
+    def test_an_inactive_organisation_changes_nothing(
+        self, signed_in_client, person, alpha
+    ) -> None:
+        dormant = OrganizationFactory(name="Aardvark", owner=person, is_active=False)
+
+        signed_in_client.post(self.URL, {"organization": dormant.pk})
+
+        assert self.working_in(signed_in_client) == alpha
+
+    @pytest.mark.parametrize("value", [None, "", "abc", "-1", "99999999999999999999"])
+    def test_a_missing_or_malformed_choice_changes_nothing(
+        self, signed_in_client, alpha, beta, value
+    ) -> None:
+        data = {} if value is None else {"organization": value}
+
+        response = signed_in_client.post(self.URL, data)
+
+        assert response.status_code == 302
+        assert self.working_in(signed_in_client) == alpha
+
+    def test_it_returns_to_the_page_the_person_came_from(
+        self, signed_in_client, beta
+    ) -> None:
+        response = signed_in_client.post(
+            self.URL, {"organization": beta.pk, "next": "/account/tokens/?page=2"}
+        )
+
+        assert response["Location"] == "/account/tokens/?page=2"
+
+    @pytest.mark.parametrize(
+        "target",
+        [
+            "https://evil.example/",
+            "//evil.example/",
+            "javascript:alert(1)",
+            "",
+        ],
+    )
+    def test_an_address_off_the_site_is_ignored(
+        self, signed_in_client, beta, target
+    ) -> None:
+        response = signed_in_client.post(
+            self.URL, {"organization": beta.pk, "next": target}
+        )
+
+        assert response["Location"] == reverse("account_organizations")
+
+    def test_an_address_on_this_host_is_followed(self, signed_in_client, beta) -> None:
+        response = signed_in_client.post(
+            self.URL,
+            {"organization": beta.pk, "next": "http://testserver/account/tokens/"},
+        )
+
+        assert response["Location"] == "http://testserver/account/tokens/"
+
+    def test_an_insecure_address_is_ignored_on_a_secure_request(
+        self, signed_in_client, beta
+    ) -> None:
+        response = signed_in_client.post(
+            self.URL,
+            {"organization": beta.pk, "next": "http://testserver/account/tokens/"},
+            secure=True,
+        )
+
+        assert response["Location"] == reverse("account_organizations")
+
+    def test_it_is_not_cached(self, signed_in_client, beta) -> None:
+        response = signed_in_client.post(self.URL, {"organization": beta.pk})
+
+        assert "no-store" in response["Cache-Control"]

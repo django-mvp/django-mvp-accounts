@@ -4,10 +4,13 @@ import textwrap
 
 import pytest
 from bs4 import BeautifulSoup
+from django.contrib import messages
+from django.contrib.messages import get_messages
 from django.db import connection
 from django.shortcuts import resolve_url
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from organizations.models import Organization
 
 from tests.factories import OrganizationFactory, UserFactory
 
@@ -174,3 +177,104 @@ class TestOrganizationsWithoutAllauth:
         assert status == 200
         assert f'href="{result["url"]}"' in page
         assert cards.select(f'a[href="{result["url"]}"]')
+
+
+CREATE_URL = "/account/organizations/create/"
+
+
+def hrefs_in(response) -> set[str]:
+    """Every address a link on the page goes to."""
+    page = BeautifulSoup(response.content.decode(), "html.parser")
+    return {link["href"] for link in page.select("a[href]")}
+
+
+class TestCreateOrganizationView:
+    def test_a_visitor_is_sent_to_sign_in(self, client, db) -> None:
+        response = client.get(reverse("account_organization_create"))
+
+        assert response.status_code == 302
+        assert response["Location"] == (
+            f"{resolve_url('account_login')}?next={CREATE_URL}"
+        )
+
+    def test_the_form_is_shown_to_a_person_who_may_create(
+        self, signed_in_client
+    ) -> None:
+        response = signed_in_client.get(reverse("account_organization_create"))
+
+        assert response.status_code == 200
+        assert list(response.context["form"].fields) == ["name"]
+
+    def test_creating_makes_the_person_the_owner_and_lists_it(
+        self, signed_in_client
+    ) -> None:
+        person = signed_in_client.user
+
+        response = signed_in_client.post(
+            reverse("account_organization_create"), {"name": "Greenfield"}
+        )
+
+        organization = Organization.objects.get(name="Greenfield")
+        assert organization.is_owner(person)
+        assert response.status_code == 302
+        assert response["Location"] == reverse("account_organizations")
+        listed = rows_of(signed_in_client.get(response["Location"]))
+        assert listed == {str(organization.pk): {"role": "owner", "members": "1"}}
+
+    def test_creating_adds_a_success_message(self, signed_in_client) -> None:
+        response = signed_in_client.post(
+            reverse("account_organization_create"), {"name": "Greenfield"}
+        )
+
+        levels = [message.level for message in get_messages(response.wsgi_request)]
+        assert levels == [messages.SUCCESS]
+
+    def test_a_refused_name_creates_nothing_and_shows_the_error_on_its_field(
+        self, signed_in_client
+    ) -> None:
+        response = signed_in_client.post(
+            reverse("account_organization_create"), {"name": " "}
+        )
+
+        assert response.status_code == 200
+        assert response.context["form"].has_error("name", code="required")
+        assert not Organization.objects.exists()
+
+    def test_a_person_the_project_does_not_let_create_is_refused_on_get_and_post(
+        self, signed_in_client, settings
+    ) -> None:
+        settings.MVP_ACCOUNTS_ORGANIZATION_CREATE_ACCESS = "tests.access.staff_only"
+        url = reverse("account_organization_create")
+
+        got = signed_in_client.get(url)
+        posted = signed_in_client.post(url, {"name": "Greenfield"})
+
+        assert (got.status_code, posted.status_code) == (403, 403)
+        assert not Organization.objects.exists()
+
+    def test_a_person_the_project_lets_create_is_not_refused(
+        self, signed_in_client, settings
+    ) -> None:
+        settings.MVP_ACCOUNTS_ORGANIZATION_CREATE_ACCESS = "tests.access.staff_only"
+        signed_in_client.user.is_staff = True
+        signed_in_client.user.save()
+
+        response = signed_in_client.get(reverse("account_organization_create"))
+
+        assert response.status_code == 200
+
+    def test_the_list_links_to_creating_for_a_person_who_may(
+        self, signed_in_client
+    ) -> None:
+        response = signed_in_client.get(reverse("account_organizations"))
+
+        assert reverse("account_organization_create") in hrefs_in(response)
+
+    def test_the_list_offers_no_link_to_creating_to_a_person_who_may_not(
+        self, signed_in_client, settings
+    ) -> None:
+        settings.MVP_ACCOUNTS_ORGANIZATION_CREATE_ACCESS = "tests.access.staff_only"
+
+        response = signed_in_client.get(reverse("account_organizations"))
+
+        assert reverse("account_organization_create") not in hrefs_in(response)

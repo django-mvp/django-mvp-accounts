@@ -1,0 +1,17 @@
+{% extends "mvp/account/base.html" %}
+{% load i18n %}
+{% block account.content %}
+  <c-mvp.page>
+    <c-mvp.page.title :title="page.title" />
+    <c-card>
+      <c-card.body>
+        <c-mvp.form method="post" action="{{ request.path }}" :form-obj="form" class="flex flex-col gap-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <c-button type="submit" variant="primary" text="{% trans "Create" %}" />
+            <c-button href="{% url "account_organizations" %}" ghost text="{% trans "Cancel" %}" />
+          </div>
+        </c-mvp.form>
+      </c-card.body>
+    </c-card>
+  </c-mvp.page>
+{% endblock account.content %}

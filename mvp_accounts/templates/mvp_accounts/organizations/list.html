@@ -2,7 +2,17 @@
 {% load i18n %}
 {% block account.content %}
   <c-mvp.page>
-    <c-mvp.page.title :title="page.title" lead="{{ page.title_args.lead }}" inline_actions />
+    <c-mvp.page.title :title="page.title" lead="{{ page.title_args.lead }}" inline_actions>
+      {% if may_create %}
+        <c-slot name="actions">
+          <c-button href="{% url "account_organization_create" %}"
+                    variant="primary"
+                    icon="add"
+                    class="whitespace-nowrap"
+                    text="{% trans "Create" %}" />
+        </c-slot>
+      {% endif %}
+    </c-mvp.page.title>
     <c-card>
       <c-card.body>
         {% if organizations %}

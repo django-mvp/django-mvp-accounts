@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 17:22-0600\n"
+"POT-Creation-Date: 2027-01-01 18:45-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -184,6 +184,7 @@ msgid "To reconnect %(name)s, follow the steps under Connect an assistant."
 msgstr ""
 
 #: integrations/mcp/templates/mvp_accounts/assistant/disconnect.html:17
+#: templates/mvp_accounts/organizations/create.html:11
 #: templates/mvp_accounts/tokens/create.html:15
 #: templates/mvp_accounts/tokens/revoke.html:32
 msgid "Cancel"
@@ -352,8 +353,8 @@ msgstr ""
 msgid "Account"
 msgstr ""
 
-#: menus.py:176 organizations/views.py:32 organizations/views.py:39
-#: templates/mvp/account/overview.html:65
+#: menus.py:176 organizations/views.py:39 organizations/views.py:46
+#: organizations/views.py:114 templates/mvp/account/overview.html:65
 #: templates/mvp/account/overview.html:66
 msgid "Organisations"
 msgstr ""
@@ -364,13 +365,31 @@ msgstr ""
 msgid "API tokens"
 msgstr ""
 
-#: organizations/views.py:33
+#: organizations/forms.py:40
+msgid "The name cannot hold control characters."
+msgstr ""
+
+#: organizations/views.py:40
 msgid "The groups you belong to, and the part you play in each."
 msgstr ""
 
-#: organizations/views.py:38 tokens/views.py:90 tokens/views.py:217
-#: tokens/views.py:232
+#: organizations/views.py:45 organizations/views.py:113 tokens/views.py:90
+#: tokens/views.py:217 tokens/views.py:232
 msgid "Account Center"
+msgstr ""
+
+#: organizations/views.py:102
+msgid "Create an organisation"
+msgstr ""
+
+#: organizations/views.py:115
+#: templates/mvp_accounts/organizations/create.html:10
+#: templates/mvp_accounts/organizations/list.html:12 tokens/views.py:219
+msgid "Create"
+msgstr ""
+
+#: organizations/views.py:125
+msgid "The organisation was created."
 msgstr ""
 
 #: templates/account/email/account_already_exists_message.html:3
@@ -741,34 +760,34 @@ msgstr ""
 msgid "Home"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/list.html:9
+#: templates/mvp_accounts/organizations/list.html:19
 msgid "Your organisations"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/list.html:19
+#: templates/mvp_accounts/organizations/list.html:29
 msgid "Owner"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/list.html:21
+#: templates/mvp_accounts/organizations/list.html:31
 msgid "Admin"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/list.html:23
+#: templates/mvp_accounts/organizations/list.html:33
 msgid "Member"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/list.html:28
+#: templates/mvp_accounts/organizations/list.html:38
 #, python-format
 msgid "%(count)s member"
 msgid_plural "%(count)s members"
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/mvp_accounts/organizations/list.html:40
+#: templates/mvp_accounts/organizations/list.html:50
 msgid "You belong to no organisations"
 msgstr ""
 
-#: templates/mvp_accounts/organizations/list.html:41
+#: templates/mvp_accounts/organizations/list.html:51
 msgid "An organisation you create or are invited to appears here."
 msgstr ""
 
@@ -921,10 +940,6 @@ msgstr ""
 
 #: tokens/views.py:184
 msgid "No token was created. You already hold as many as this site allows."
-msgstr ""
-
-#: tokens/views.py:219
-msgid "Create"
 msgstr ""
 
 #: tokens/views.py:227

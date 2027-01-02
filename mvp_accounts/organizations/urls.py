@@ -2,8 +2,11 @@
 
 from django.urls import path
 
-from mvp_accounts.organizations.views import OrganizationsView
+from mvp_accounts.organizations.views import CreateOrganizationView, OrganizationsView
 
 urlpatterns = [
     path("", OrganizationsView.as_view(), name="account_organizations"),
+    path(
+        "create/", CreateOrganizationView.as_view(), name="account_organization_create"
+    ),
 ]
